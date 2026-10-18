@@ -13,7 +13,7 @@ The prototype at https://bogrodnik.github.io/Tower/ is a **visual reference only
 Current state: scaffold only, made up of the header/footer shell, a blank home page and `GET /api/health`.
 
 ## Commands
-
+test
 ```sh
 docker compose up -d                  # local Postgres on :5432
 dotnet run --project Database         # apply new SQL scripts
