@@ -6,17 +6,16 @@ Tower is the Arkheron database and community hub. It's a monorepo with three par
 
 - **Client/**: React 19 + Vite + MUI 9 + React Router 8. JavaScript only, never TypeScript.
 - **Server/**: ASP.NET Core Web API on .NET 10 with controllers and EF Core (Npgsql).
-- **Database/**: SQL scripts plus a small C# console app that applies them with DbUp. Postgres 18.
+- **Database/**: SQL scripts that define the schema, applied by hand. Postgres 18.
 
 The prototype at https://bogrodnik.github.io/Tower/ is a **visual reference only**, for colors, layout and feel. Don't copy its code or structure, and don't build its features unless asked.
 
-Current state: scaffold only, made up of the header/footer shell, a blank home page and `GET /api/health`.
+Current state: the header/footer shell, a blank home page, `GET /api/health`, and the core data model (eternals, items and abilities, versioned by patch) with no data loaded and no endpoints yet.
 
 ## Commands
-test
+
 ```sh
 docker compose up -d                  # local Postgres on :5432
-dotnet run --project Database         # apply new SQL scripts
 dotnet run --project Server           # API on http://localhost:5080
 cd Client && npm run dev              # client on http://localhost:5173, proxies /api to :5080
 ```
@@ -126,22 +125,30 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - `models/` holds entity classes that map 1:1 to tables, plus request/response models. Never return entities from a controller; map them to response models first.
 - Use async throughout and pass `CancellationToken`. Use `AsNoTracking()` for read-only queries.
 - The connection string is `ConnectionStrings:Tower`. Only the local Docker credentials belong in `appsettings.Development.json`.
-- Tests use NUnit in `Tests/`. `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and applies every Database script. `TowerApiFactory` runs the API in memory against it.
+- Tests use NUnit in `Tests/`. `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema from the `Database/` scripts. `TowerApiFactory` runs the API in memory against it.
 
 ## Database
 
 - The SQL in `Database/` owns the schema. EF Core only maps onto it. Never use `dotnet ef migrations`, `EnsureCreated` or `Migrate`.
-- Each change is a new script: `Database/enums/NNNN_description.sql` or `Database/tables/NNNN_description.sql`, with 4-digit numbers counted per folder. Scripts are embedded resources that run in name order, so all of `enums/` runs before `tables/`.
-- **Once a script is merged, never edit, rename or delete it.** Write a new script instead.
-- Use snake_case names: plural tables (`items`), singular enum types (`item_rarity`). `UseSnakeCaseNamingConvention()` maps C# names to these, for example `DbSet<Item> Items` → `items`.
-- Default primary key: `id bigint generated always as identity primary key`. Use `timestamptz` for timestamps.
-- A Postgres enum needs three things: `CREATE TYPE` in `enums/`, a matching C# enum in `Server/models`, and a registration in `Program.cs`: `UseNpgsql(..., o => o.MapEnum<ItemRarity>("item_rarity"))`.
-- Each script runs in its own transaction. A value added with `ALTER TYPE ... ADD VALUE` can't be used until that transaction commits, so put it in its own script.
+- There's no migrator. Each file holds the current definition of one object: `Database/Enums/<TypeName>.sql` or `Database/Tables/<TableName>.sql`, with no number prefix. To change the schema, edit that file and write the matching `ALTER` for the user to run by hand against each database. Never run it yourself.
+- A table script creates only its own table and that table's indexes, and the file is named after the table. Tests build a fresh database from these files: all of `Enums/`, then the tables, each after the tables it `references`.
+- `Database/Seed.sql` loads the initial game data (patch 1.0.0) as a single DO block, run once on an empty database. A test runs it, so a schema change must update it too.
+- **Names are PascalCase with no underscores:** plural tables (`Items`), columns (`GameIdentifier`), singular enum types (`ItemSlot`), enum values (`'Consumable'`), and the names of constraints and indexes you declare (`"AbilityVersionsAbilityIdPatchIdKey"`, `"ItemsEternalIdIndex"`). Postgres's generated names for primary keys, foreign keys and single-column `unique` are fine.
+- Postgres folds unquoted names to lowercase, so always double-quote them, in scripts and in any raw SQL: `select "Name" from "Items"`. EF Core's default names match, so no naming convention is configured.
+- Default primary key: `"Id" integer generated always as identity primary key`. The dataset is small, so use `integer` for keys, not `bigint`. `Eternals` is the exception: its `Id` is the game's E number (E04 → 4), set explicitly. Use `timestamptz` for timestamps.
+- Keep tables normalized:
+  - No either/or nullable foreign keys. When a row can belong to different kinds of owner, the owners point at it instead (`Eternals.AbilityId`, `ItemAbilities`).
+  - Prefer a column that only some rows use over a separate subtype table, such as `ItemVersions.MaxStackCount`, which only matters for consumables.
+  - Optional numbers that vary by ability level (cooldown, ammo, reload time) are `AbilityStats` rows with a `Unit`, not nullable columns.
+  - Don't store what can be derived.
+- A Postgres enum needs three things: `CREATE TYPE` in `Enums/`, a C# enum in `Server/models` whose member names match its values exactly, and a registration in `Program.cs`: `.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)`. Without the null name translator, Npgsql would expect snake_case values.
+- A value added with `ALTER TYPE ... ADD VALUE` can't be used in the transaction that adds it.
+- Game data is versioned by patch. Each entity has a stable identity table (`Eternals`, `Items`, `Abilities`) and a `...Versions` table. A version row is written only for a patch that changed something, and the state as of a patch is each entity's latest version released on or before it. An `AbilityVersions` row is a full snapshot: its levels, stats and mechanics hang off it. Correct data-entry mistakes in place; only real game changes get a new version.
 
 ## Configuration and deployment
 
 - The app ships as one container (`Dockerfile`). The API serves the built client from `wwwroot` and returns `index.html` for any route that isn't an API route or a file, so client routes work on refresh. Unknown `/api` routes return 404.
-- Postgres runs as its own Railway service with no public access, reached only over the private network. It is never part of the app image. The image contains the migrator from `Database/` at `/app/migrator`, which Railway runs as the pre-deploy command so new SQL scripts deploy automatically.
+- Postgres runs as its own Railway service with no public access, reached only over the private network. It is never part of the app image. Schema changes aren't part of a deploy: they're applied to it by hand, before the code that needs them ships.
 - If Server gains a reference to a new project, add that project's `.csproj` to the restore step in the `Dockerfile`.
 - Configuration comes from appsettings plus environment variables (`Section__Key`). There's no `.env` file. A new setting gets a key in `appsettings.json` (empty if it's a secret), `dotnet user-secrets` for local secrets, and a Railway variable for production. Document it in the README's Configuration table.
 - Never commit secrets, and never put them in the `Dockerfile` or in `VITE_*` variables. Vite compiles those into the public JavaScript.

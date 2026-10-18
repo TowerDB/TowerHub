@@ -30,7 +30,11 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Server\Tower.Server.csproj" />
-    <ProjectReference Include="..\Database\Tower.Database.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- TestDatabase builds the schema from these. -->
+    <None Include="..\Database\**\*.sql" LinkBase="Database" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

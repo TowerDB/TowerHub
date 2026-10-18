@@ -14,7 +14,7 @@ export default function Footer() {
             The Arkheron database and community hub.
           </Typography>
           <Typography variant="caption" sx={styles.copyright}>
-            © {new Date().getFullYear()} Tower. Not affiliated with Arkheron.
+            © {new Date().getFullYear()} Tower. Not affiliated with Bonfire Studios or Arkheron.
           </Typography>
         </Stack>
       </Container>

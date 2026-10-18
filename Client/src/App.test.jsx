@@ -8,6 +8,6 @@ describe('App', () => {
 
     expect(screen.getByRole('banner')).toHaveTextContent('TOWER');
     expect(screen.getByRole('main')).toBeInTheDocument();
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('Not affiliated with Arkheron');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Not affiliated with Bonfire Studios or Arkheron');
   });
 });

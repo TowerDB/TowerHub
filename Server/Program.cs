@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql.NameTranslation;
 using Tower.Server.Accessors;
+using Tower.Server.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -7,11 +9,16 @@ builder.Services.AddControllers();
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
-// Database/ owns the schema; EF Core only maps onto it.
+// Database/ owns the schema; EF Core only maps onto it. EF's default names already match its PascalCase.
+// Npgsql would snake_case enum names and values, so keep them as written.
+var keepNames = new NpgsqlNullNameTranslator();
 builder.Services.AddDbContext<TowerDbContext>((services, options) => options
-    .UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Tower")
-        ?? throw new InvalidOperationException("Connection string 'Tower' is not configured."))
-    .UseSnakeCaseNamingConvention());
+    .UseNpgsql(
+        services.GetRequiredService<IConfiguration>().GetConnectionString("Tower")
+            ?? throw new InvalidOperationException("Connection string 'Tower' is not configured."),
+        npgsql => npgsql
+            .MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)
+            .MapEnum<Unit>("Unit", nameTranslator: keepNames)));
 
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<TowerDbContext>();

@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** scaffold only. The site has a header, a footer and a blank home page; the API has one health-check endpoint. No features yet.
+**Status:** early. The site has a header, a footer and a blank home page; the API has one health-check endpoint. The database has the core data model (eternals, items and abilities, versioned by patch) but no data yet.
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 
@@ -12,7 +12,7 @@ The [original prototype](https://bogrodnik.github.io/Tower/) is the visual refer
 | -------- | -------------------------------------------------------------------- |
 | Client   | React 19 (JavaScript), Vite, MUI 9, React Router 8                   |
 | API      | ASP.NET Core Web API on .NET 10, EF Core with Npgsql                 |
-| Database | PostgreSQL 18; the schema is plain SQL scripts, applied by DbUp       |
+| Database | PostgreSQL 18; the schema is plain SQL scripts, applied by hand       |
 | Tests    | Vitest + Testing Library (client), NUnit + Testcontainers (API)      |
 | CI       | GitHub Actions                                                       |
 
@@ -28,13 +28,16 @@ The [original prototype](https://bogrodnik.github.io/Tower/) is the visual refer
 # 1. Start Postgres on localhost:5432
 docker compose up -d
 
-# 2. Apply the database scripts
-dotnet run --project Database
+# 2. Create the schema (see "Changing the database" for the order)
+docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Enums/ItemSlot.sql
 
-# 3. Start the API on http://localhost:5080
+# 3. Load the game data
+docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Seed.sql
+
+# 4. Start the API on http://localhost:5080
 dotnet run --project Server
 
-# 4. In a second terminal, start the client on http://localhost:5173
+# 5. In a second terminal, start the client on http://localhost:5173
 cd Client
 npm install
 npm run dev
@@ -53,9 +56,10 @@ Client/                  React app
     components/          Reusable UI: Layout, Header, Footer, ThemeProvider
     pages/               One component per route (HomePage)
     utilities/           Theme, hooks and helpers (theme.js, useTheme.js)
-Database/                C# console app that applies the SQL scripts to Postgres
-  enums/                 CREATE TYPE ... AS ENUM scripts
-  tables/                CREATE TABLE / ALTER TABLE scripts
+Database/                SQL that defines the schema, applied by hand
+  Enums/                 One CREATE TYPE ... AS ENUM per file, named after the type
+  Tables/                One CREATE TABLE per file, named after the table
+  Seed.sql               Initial game data, run once on an empty database
 Server/                  ASP.NET Core Web API
   controllers/           HTTP endpoints, kept thin
   models/                Entity classes (one per table) and request/response models
@@ -63,8 +67,8 @@ Server/                  ASP.NET Core Web API
   utilities/             Shared helpers
 Tests/                   NUnit tests for the API, run against a real Postgres in Docker
 compose.yaml             Local Postgres container
-Dockerfile               Production container: API, built client and migrator
-Tower.slnx               .NET solution (Database, Server, Tests)
+Dockerfile               Production container: API and built client
+Tower.slnx               .NET solution (Server, Tests)
 ```
 
 ## Common commands
@@ -84,23 +88,26 @@ Client, from `Client/`:
 | Command                         | What it does                                  |
 | ------------------------------- | --------------------------------------------- |
 | `dotnet run --project Server`   | Run the API                                   |
-| `dotnet run --project Database` | Apply any new SQL scripts                     |
 | `dotnet test`                   | Run the NUnit tests (Docker must be running)  |
 | `dotnet format`                 | Format C# according to `.editorconfig`        |
 
 ## Changing the database
 
-The schema is defined by the SQL files in `Database/`, not by C# code.
+The schema is defined by the SQL files in `Database/`, not by C# code. There's no migrator: each file holds the current definition of one enum type or table, and changes are applied to each database by hand.
 
-1. Add a new script named `NNNN_description.sql`, using the next number in that folder:
-   - `Database/enums/0001_create_item_rarity.sql` for a Postgres enum type
-   - `Database/tables/0001_create_items.sql` for a table, or a later `ALTER TABLE` change
-2. Run `dotnet run --project Database`. Only scripts that haven't run yet are applied, and each one is recorded in the `schema_versions` table.
-3. Add or update the matching entity class in `Server/models` and its `DbSet` in `Server/accessors/TowerDbContext.cs`.
+- **New enum or table:** add `Database/Enums/<TypeName>.sql` or `Database/Tables/<TableName>.sql`, then run it.
+- **Change to an existing one:** edit its file so it stays the current definition, then run the matching `ALTER` against each database.
+- In both cases, add or update the entity class in `Server/models` and its `DbSet` in `Server/Accessors/TowerDbContext.cs`.
 
-Scripts run in name order: everything in `enums/` first, then everything in `tables/`.
+To build a database from scratch, run every script in `Enums/` first, then the scripts in `Tables/`, each after any table it references. To run one against the local database:
 
-**Never edit a script once it has been merged.** It has already run against other databases and won't run again. Write a new script that makes the change instead.
+```sh
+docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Tables/Patches.sql
+```
+
+The tests build their database the same way, working out the table order from each script's `references`. That's why a table script must create only its own table and be named after it.
+
+Names are PascalCase, so they must be double-quoted in SQL: `select "Name" from "Items"`.
 
 ## Theme
 
@@ -134,7 +141,7 @@ A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `
 
 | Variable                   | Needed                | Notes                                                       |
 | -------------------------- | --------------------- | ----------------------------------------------------------- |
-| `ConnectionStrings__Tower` | Always                | Postgres connection string, also read by the Database tool  |
+| `ConnectionStrings__Tower` | Always                | Postgres connection string                                  |
 | `PORT`                     | Railway               | Set to `8080`, the port the container listens on            |
 | `ASPNETCORE_ENVIRONMENT`   | No                    | Defaults to `Production` in the container                   |
 
@@ -142,9 +149,9 @@ A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `
 
 ## Deployment
 
-The `Dockerfile` builds a single container. The API serves the built client, so the site and the API share one address. Postgres is not in this container; it runs as its own service. The image does include the migrator from `Database/` at `/app/migrator`, which applies new SQL scripts to that database and then exits.
+The `Dockerfile` builds a single container. The API serves the built client, so the site and the API share one address. Postgres is not in this container; it runs as its own service. Schema changes aren't part of a deploy: apply them to the database by hand before deploying code that needs them.
 
-To run the container locally against the compose database, first apply the scripts with `dotnet run --project Database`, then:
+To run the container locally against the compose database, first create the schema (see [Changing the database](#changing-the-database)), then:
 
 ```sh
 docker build -t tower .
@@ -167,7 +174,6 @@ Then open http://localhost:8080.
    `RAILWAY_PRIVATE_DOMAIN` is the database's private-network address, so the connection never leaves Railway's internal network. Don't use `DATABASE_URL` here: Npgsql doesn't accept the `postgresql://` URL format.
 
 4. In the app service's **Settings**:
-   - **Pre-deploy command:** `dotnet /app/migrator/Tower.Database.dll`. This applies new SQL scripts before each release. If a script fails, the deploy stops.
    - **Healthcheck path:** `/api/health`
    - **Wait for CI:** on, so a commit deploys only after the GitHub Actions checks pass.
 5. Under **Networking**, generate a domain using port `8080`.
