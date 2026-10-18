@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  client:
+    name: Client (lint, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Client
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: Client/.nvmrc
+          cache: npm
+          cache-dependency-path: Client/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  server:
+    name: Server (format, build, test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet restore Tower.slnx
+      - run: dotnet format Tower.slnx --verify-no-changes --no-restore
+      - run: dotnet build Tower.slnx --no-restore --warnaserror
+      # The API tests start a throwaway Postgres container, which GitHub's Ubuntu runners support.
+      - run: dotnet test Tower.slnx --no-build

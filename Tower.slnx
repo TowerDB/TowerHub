@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Database/Tower.Database.csproj" />
+  <Project Path="Server/Tower.Server.csproj" />
+  <Project Path="Tests/Tower.Server.Tests.csproj" />
+</Solution>

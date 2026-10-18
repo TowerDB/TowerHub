@@ -1,0 +1,22 @@
+# Local development database. Start it with `docker compose up -d`.
+name: tower
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: tower
+      POSTGRES_USER: tower
+      POSTGRES_PASSWORD: tower_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - tower-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tower -d tower"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tower-db:

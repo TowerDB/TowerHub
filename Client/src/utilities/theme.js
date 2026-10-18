@@ -1,0 +1,153 @@
+import '@fontsource/rajdhani/500.css';
+import '@fontsource/rajdhani/600.css';
+import '@fontsource/rajdhani/700.css';
+import '@fontsource-variable/inter';
+import { createTheme, responsiveFontSizes } from '@mui/material/styles';
+
+// Design tokens. Colors come from the prototype at https://bogrodnik.github.io/Tower/.
+
+const colors = {
+  background: '#05070d',
+  surface: '#0b0e17',
+  panel: 'rgba(18, 24, 38, 0.55)',
+  panelElevated: 'rgba(24, 32, 48, 0.7)',
+  teal: '#2ec9c0',
+  tealLight: '#7de0d8',
+  tealGlow: 'rgba(46, 201, 192, 0.35)',
+  gold: '#d4af5a',
+  goldMuted: 'rgba(212, 175, 90, 0.55)',
+  red: '#e6425a',
+  textPrimary: '#eef2fb',
+  textSecondary: '#a9b4c9',
+  textMuted: '#6c7690',
+  border: 'rgba(70, 150, 150, 0.18)',
+  borderStrong: 'rgba(60, 190, 180, 0.35)',
+};
+
+const fonts = {
+  heading: '"Rajdhani", "Segoe UI", system-ui, sans-serif',
+  body: '"Inter Variable", "Segoe UI", system-ui, -apple-system, sans-serif',
+};
+
+// MUI spacing units (1 = 8px). Responsive objects can be passed straight to sx.
+const layout = {
+  maxWidth: 1400,
+  headerHeight: { xs: 56, sm: 60 },
+  gutter: { xs: 2, sm: 3 },
+  pageY: { xs: 5, md: 8 },
+  sectionGap: { xs: 4, md: 6 },
+};
+
+// Strings, because sx multiplies a numeric borderRadius by shape.borderRadius.
+const radius = {
+  sm: '3px',
+  md: '6px',
+  lg: '10px',
+};
+
+const shadows = {
+  panel: '0 8px 24px rgba(0, 0, 0, 0.35)',
+  glowSm: `0 0 10px ${colors.tealGlow}`,
+  glowMd: `0 0 22px ${colors.tealGlow}`,
+  textGlow: '0 0 16px rgba(46, 201, 192, 0.45)',
+  header: '0 1px rgba(46, 190, 182, 0.08), 0 8px 24px rgba(0, 0, 0, 0.35)',
+};
+
+const gradients = {
+  page: [
+    'radial-gradient(1200px 600px at 15% -10%, rgba(46, 201, 192, 0.12), transparent 60%)',
+    'radial-gradient(900px 500px at 100% 0%, rgba(46, 201, 192, 0.08), transparent 55%)',
+  ].join(', '),
+  header: 'linear-gradient(180deg, rgba(8, 12, 22, 0.97), rgba(6, 9, 16, 0.95))',
+  footer: 'linear-gradient(180deg, rgba(6, 9, 16, 0), rgba(6, 10, 20, 0.9))',
+  accentBar: `linear-gradient(90deg, ${colors.teal}, ${colors.red})`,
+};
+
+export const tokens = { colors, fonts, layout, radius, shadows, gradients };
+
+const heading = { fontFamily: fonts.heading, fontWeight: 700, letterSpacing: '0.03em' };
+
+const theme = createTheme({
+  tokens,
+  palette: {
+    mode: 'dark',
+    primary: { main: colors.teal, light: colors.tealLight, contrastText: colors.background },
+    secondary: { main: colors.gold, contrastText: colors.background },
+    error: { main: colors.red },
+    background: { default: colors.background, paper: colors.surface },
+    text: {
+      primary: colors.textPrimary,
+      secondary: colors.textSecondary,
+      muted: colors.textMuted,
+    },
+    divider: colors.border,
+  },
+  typography: {
+    fontFamily: fonts.body,
+    h1: { ...heading, fontSize: '2.25rem' },
+    h2: { ...heading, fontSize: '1.75rem' },
+    h3: { ...heading, fontSize: '1.5rem' },
+    h4: { ...heading, fontSize: '1.25rem' },
+    h5: { ...heading, fontSize: '1.125rem' },
+    h6: { ...heading, fontSize: '1rem' },
+    overline: { fontWeight: 600, letterSpacing: '0.15em' },
+    button: { fontWeight: 600, textTransform: 'none' },
+    // The TOWER wordmark in the header and footer.
+    brand: {
+      fontFamily: fonts.heading,
+      fontSize: '1.375rem',
+      fontWeight: 700,
+      letterSpacing: '0.14em',
+      lineHeight: 1,
+      textShadow: shadows.textGlow,
+    },
+  },
+  shape: { borderRadius: 6 },
+  components: {
+    MuiCssBaseline: {
+      styleOverrides: {
+        'body': {
+          backgroundImage: gradients.page,
+          backgroundAttachment: 'fixed',
+          minHeight: '100dvh',
+          WebkitTapHighlightColor: 'transparent',
+        },
+        '#root': {
+          minHeight: '100dvh',
+          display: 'flex',
+          flexDirection: 'column',
+        },
+      },
+    },
+    MuiContainer: {
+      defaultProps: { maxWidth: false },
+      styleOverrides: {
+        // Site-wide content width and gutters, kept clear of phone notches.
+        root: ({ theme }) => ({
+          maxWidth: layout.maxWidth,
+          paddingLeft: `max(${theme.spacing(layout.gutter.xs)}, env(safe-area-inset-left))`,
+          paddingRight: `max(${theme.spacing(layout.gutter.xs)}, env(safe-area-inset-right))`,
+          [theme.breakpoints.up('sm')]: {
+            paddingLeft: `max(${theme.spacing(layout.gutter.sm)}, env(safe-area-inset-left))`,
+            paddingRight: `max(${theme.spacing(layout.gutter.sm)}, env(safe-area-inset-right))`,
+          },
+        }),
+      },
+    },
+    // Stop dark mode from tinting Paper by elevation.
+    MuiPaper: {
+      styleOverrides: { root: { backgroundImage: 'none' } },
+    },
+    MuiAppBar: {
+      defaultProps: { elevation: 0, color: 'transparent' },
+    },
+    MuiButton: {
+      defaultProps: { disableElevation: true },
+    },
+    MuiLink: {
+      defaultProps: { underline: 'hover' },
+    },
+  },
+});
+
+export default responsiveFontSizes(theme);
