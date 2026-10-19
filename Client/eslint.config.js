@@ -34,13 +34,13 @@ export default defineConfig([
         paths: ['@mui/material', '@mui/material/styles'].map((name) => ({
           name,
           importNames: ['useTheme'],
-          message: 'Import useTheme from \'src/utilities/useTheme\' instead.',
+          message: 'Import useTheme from \'src/utilities/hooks/useTheme\' instead.',
         })),
       }],
     },
   },
   {
-    files: ['src/utilities/useTheme.js'],
+    files: ['src/utilities/hooks/useTheme.js'],
     rules: { 'no-restricted-imports': 'off' },
   },
   {

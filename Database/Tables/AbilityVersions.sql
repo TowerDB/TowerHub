@@ -4,7 +4,7 @@ create table "AbilityVersions" (
   "AbilityId" integer not null references "Abilities" ("Id"),
   "PatchId" integer not null references "Patches" ("Id"),
   "Name" text not null,
-  "Description" text not null, -- keeps the game's [keyword tag=...] markup
+  "Description" text not null,
   "IconPath" text not null,
   constraint "AbilityVersionsAbilityIdPatchIdKey" unique ("AbilityId", "PatchId")
 );

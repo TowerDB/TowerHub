@@ -1,0 +1,313 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Tower.Server.Accessors;
+using Tower.Server.Enums;
+using Tower.Server.Models;
+
+namespace Tower.Server.Tests;
+
+public class EternalsTests
+{
+    // Reads enums by name, as the API sends them, and refuses numbers so a change back would fail the tests.
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
+    };
+
+    private TowerApiFactory _factory = null!;
+
+    [OneTimeSetUp]
+    public void CreateFactory()
+    {
+        _factory = new TowerApiFactory();
+    }
+
+    [OneTimeTearDown]
+    public void DisposeFactory()
+    {
+        _factory.Dispose();
+    }
+
+    // The API reads through its own connection, so these tests commit their rows. Every other test
+    // rolls back, so emptying the tables removes only what these tests added.
+    [TearDown]
+    public async Task DeleteRowsAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        await db.AbilityStats.ExecuteDeleteAsync();
+        await db.AbilityLevels.ExecuteDeleteAsync();
+        await db.AbilityMechanics.ExecuteDeleteAsync();
+        await db.ItemAbilities.ExecuteDeleteAsync();
+        await db.ItemVersions.ExecuteDeleteAsync();
+        await db.Items.ExecuteDeleteAsync();
+        await db.AbilityVersions.ExecuteDeleteAsync();
+        await db.Mechanics.ExecuteDeleteAsync();
+        await db.Stats.ExecuteDeleteAsync();
+        await db.EternalVersions.ExecuteDeleteAsync();
+        await db.Eternals.ExecuteDeleteAsync();
+        await db.Abilities.ExecuteDeleteAsync();
+        await db.Patches.ExecuteDeleteAsync();
+    }
+
+    [Test]
+    public async Task GetAll_ReturnsEachEternalsLatestVersion_OrderedByName()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using var client = _factory.CreateClient();
+        var eternals = await client.GetFromJsonAsync<List<EternalSummary>>("/api/eternals", Json);
+
+        Assert.That(eternals, Is.EqualTo(new[]
+        {
+            new EternalSummary("tsubo", "Tsu'bo", "The Last Stray", IsActive: false),
+            new EternalSummary("vaton", "Vaton", "The Charlatan", IsActive: true),
+        }));
+    }
+
+    [Test]
+    public async Task Get_ReturnsTheEternalsLatestVersion()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using var client = _factory.CreateClient();
+        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(eternal!.Name, Is.EqualTo("Tsu'bo"));
+            Assert.That(eternal.Title, Is.EqualTo("The Last Stray"));
+            Assert.That(eternal.Description, Is.EqualTo("Lore of The Last Stray."));
+            Assert.That(eternal.SetBonusName, Is.EqualTo("Bonus of The Last Stray"));
+            Assert.That(eternal.SetBonusDescription, Is.EqualTo("The Last Stray hits harder."));
+            Assert.That(eternal.IsActive, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task Get_ReturnsTheEternalsItemsInTheGame_OrderedBySlotThenName()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using var client = _factory.CreateClient();
+        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(eternal!.Items.Select(item => (item.Slug, item.Name, item.Slot, item.Lore)), Is.EqualTo(new[]
+            {
+                ("ripper-blades", "Ripper Blades", ItemSlot.Weapon, (string?)"Newer lore."),
+                ("forefather-crown", "Forefather Crown", ItemSlot.Crown, null),
+            }));
+            Assert.That(eternal.Items[0].Abilities.Select(ability => (ability.Name, ability.Description)), Is.EqualTo(new[]
+            {
+                ("Rip", "Slash."),
+                ("Tear", "A Piercing lunge."),
+            }));
+        }
+    }
+
+    [Test]
+    public async Task Get_ReturnsEachAbilitysMechanicsAndLevels_InOrder()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using var client = _factory.CreateClient();
+        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+
+        Assert.That(eternal!.Items[0].Abilities[0], Is.EqualTo(new AbilityDetails(
+            "Rip",
+            "Slash.",
+            [
+                new AbilityMechanicSummary("AoE", "Area of Effect.", 1),
+                new AbilityMechanicSummary("Stun", "Can't act.", 1),
+                new AbilityMechanicSummary("Pass Through", "Hits every target in its path.", 3),
+            ],
+            [
+                new AbilityLevelDetails(1, "20", null, [new AbilityStatValue("AoE Range", Unit.Meters, 1.5m), new AbilityStatValue("Cooldown", Unit.Seconds, 12m)]),
+                new AbilityLevelDetails(2, "25", "Leaves a wound.", [new AbilityStatValue("Cooldown", Unit.Seconds, 10m)]),
+            ])).UsingPropertiesComparer());
+    }
+
+    [Test]
+    public async Task Get_ReturnsTheLatestVersionOfTheEternalsCoreAbility()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using var client = _factory.CreateClient();
+        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+
+        Assert.That(eternal!.Ability, Is.EqualTo(new AbilityDetails(
+            "Pack Hunt",
+            "Hunt with the pack.",
+            [new AbilityMechanicSummary("Bleed", "Loses health over time.", 1)],
+            [new AbilityLevelDetails(1, "35", null, [new AbilityStatValue("Cooldown", Unit.Seconds, 25m)])])).UsingPropertiesComparer());
+    }
+
+    [Test]
+    public async Task Get_ReturnsNoAbility_WhenTheCoreAbilityHasNoVersion()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using var client = _factory.CreateClient();
+        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/vaton", Json);
+
+        Assert.That(eternal!.Ability, Is.Null);
+    }
+
+    [Test]
+    public async Task Get_ReturnsNotFound_ForAnUnknownSlug()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using var client = _factory.CreateClient();
+        var response = await client.GetAsync("/api/eternals/nobody");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    // Tsu'bo, his weapon's lore and one of its abilities change in a second patch, which is saved first so its Id is lower,
+    // though it's released later. That patch also takes another of his weapons out of the game.
+    private async Task AddVatonAndTsuboAsync()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+
+        var later = new Patch { Version = "1.1.0", ReleasedOn = new DateOnly(2026, 11, 1) };
+        db.Patches.Add(later);
+        await db.SaveChangesAsync();
+        var earlier = new Patch { Version = "1.0.0", ReleasedOn = new DateOnly(2026, 10, 1) };
+
+        // Saved out of order, so the test also checks the API's ordering.
+        var cooldown = new Stat { Name = "Cooldown", Unit = Unit.Seconds };
+        var rip = NewAbilityVersion(earlier, "Rip", "Slash.");
+        rip.Mechanics =
+        [
+            new AbilityMechanic { Mechanic = new Mechanic { Name = "Stun", Definition = "Can't act." } },
+            new AbilityMechanic { Mechanic = new Mechanic { Name = "Pass Through", Definition = "Hits every target in its path." }, UnlockedAtLevel = 3 },
+            new AbilityMechanic { Mechanic = new Mechanic { Name = "AoE", Definition = "Area of Effect." } },
+        ];
+        rip.Levels =
+        [
+            new AbilityLevel { Level = 2, DamageText = "25", UpgradeEffect = "Leaves a wound.", Stats = [new AbilityStat { Stat = cooldown, Value = 10m }] },
+            new AbilityLevel
+            {
+                Level = 1,
+                DamageText = "20",
+                Stats = [new AbilityStat { Stat = cooldown, Value = 12m }, new AbilityStat { Stat = new Stat { Name = "AoE Range", Unit = Unit.Meters }, Value = 1.5m }],
+            },
+        ];
+
+        // Tsu'bo's core ability is reworked in the later patch.
+        var packHunt = NewAbilityVersion(later, "Pack Hunt", "Hunt with the pack.");
+        packHunt.Mechanics = [new AbilityMechanic { Mechanic = new Mechanic { Name = "Bleed", Definition = "Loses health over time." } }];
+        packHunt.Levels = [new AbilityLevel { Level = 1, DamageText = "35", Stats = [new AbilityStat { Stat = cooldown, Value = 25m }] }];
+
+        db.Eternals.AddRange(
+            new Eternal
+            {
+                Id = 9,
+                Slug = "vaton",
+                Ability = new Ability(),
+                Versions = [NewVersion(earlier, "Vaton", "The Charlatan", "icons/eternal_E09.png", isActive: true)],
+                Items = [NewItem("vaton-staff", ItemSlot.Weapon, [NewItemVersion(earlier, "Vaton's Staff")], NewItemAbility(earlier, "Strike"))],
+            },
+            new Eternal
+            {
+                Id = 13,
+                Slug = "tsubo",
+                Ability = new Ability { Versions = [NewAbilityVersion(earlier, "Howl", "Call the pack."), packHunt] },
+                Versions =
+                [
+                    NewVersion(earlier, "Tsu'bo", "The Stray", "icons/eternal_E13.png", isActive: true),
+                    NewVersion(later, "Tsu'bo", "The Last Stray", "icons/eternal_E13.png", isActive: false),
+                ],
+                Items =
+                [
+                    NewItem("forefather-crown", ItemSlot.Crown, [NewItemVersion(earlier, "Forefather Crown")], NewItemAbility(earlier, "Howl", "Call the pack.")),
+                    NewItem(
+                        "ripper-blades",
+                        ItemSlot.Weapon,
+                        [NewItemVersion(earlier, "Ripper Blades", "Older lore."), NewItemVersion(later, "Ripper Blades", "Newer lore.")],
+                        new ItemAbility
+                        {
+                            IsSecondary = true,
+                            Ability = new Ability
+                            {
+                                Versions =
+                                [
+                                    NewAbilityVersion(earlier, "Tear", "A lunge."),
+                                    NewAbilityVersion(later, "Tear", "A Piercing lunge."),
+                                ],
+                            },
+                        },
+                        new ItemAbility { Ability = new Ability { Versions = [rip] } }),
+                    NewItem(
+                        "boom-chakas",
+                        ItemSlot.Weapon,
+                        [NewItemVersion(earlier, "Boom Chakas"), NewItemVersion(later, "Boom Chakas", isActive: false)],
+                        NewItemAbility(earlier, "Throw")),
+                ],
+            });
+        await db.SaveChangesAsync();
+    }
+
+    private static EternalVersion NewVersion(Patch patch, string name, string title, string iconPath, bool isActive)
+    {
+        return new()
+        {
+            Patch = patch,
+            Name = name,
+            Title = title,
+            Description = $"Lore of {title}.",
+            IconPath = iconPath,
+            SetBonusName = $"Bonus of {title}",
+            SetBonusDescription = $"{title} hits harder.",
+            IsActive = isActive,
+        };
+    }
+
+    private static Item NewItem(string slug, ItemSlot slot, List<ItemVersion> versions, params ItemAbility[] abilities)
+    {
+        return new()
+        {
+            Slug = slug,
+            GameIdentifier = $"item_{slug}",
+            Slot = slot,
+            Versions = versions,
+            Abilities = [.. abilities],
+        };
+    }
+
+    private static ItemVersion NewItemVersion(Patch patch, string name, string? lore = null, bool isActive = true)
+    {
+        return new()
+        {
+            Patch = patch,
+            Name = name,
+            Lore = lore,
+            IconPath = "icons/item.png",
+            IsActive = isActive,
+        };
+    }
+
+    private static ItemAbility NewItemAbility(Patch patch, string name, string description = "Does a thing.")
+    {
+        return new() { Ability = new Ability { Versions = [NewAbilityVersion(patch, name, description)] } };
+    }
+
+    private static AbilityVersion NewAbilityVersion(Patch patch, string name, string description)
+    {
+        return new()
+        {
+            Patch = patch,
+            Name = name,
+            Description = description,
+            IconPath = "icons/ability.png",
+        };
+    }
+}

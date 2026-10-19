@@ -4,18 +4,18 @@ import '@fontsource/rajdhani/700.css';
 import '@fontsource-variable/inter';
 import { createTheme, responsiveFontSizes } from '@mui/material/styles';
 
-// Design tokens. Colors come from the prototype at https://bogrodnik.github.io/Tower/.
-
 const colors = {
   background: '#05070d',
   surface: '#0b0e17',
   panel: 'rgba(18, 24, 38, 0.55)',
   panelElevated: 'rgba(24, 32, 48, 0.7)',
+  scrim: 'rgba(5, 7, 13, 0.82)',
   teal: '#2ec9c0',
   tealLight: '#7de0d8',
   tealGlow: 'rgba(46, 201, 192, 0.35)',
   gold: '#d4af5a',
   goldMuted: 'rgba(212, 175, 90, 0.55)',
+  ember: '#ec8a3f',
   red: '#e6425a',
   textPrimary: '#eef2fb',
   textSecondary: '#a9b4c9',
@@ -51,6 +51,8 @@ const shadows = {
   glowMd: `0 0 22px ${colors.tealGlow}`,
   textGlow: '0 0 16px rgba(46, 201, 192, 0.45)',
   header: '0 1px rgba(46, 190, 182, 0.08), 0 8px 24px rgba(0, 0, 0, 0.35)',
+  // Keeps text legible where it overlaps artwork.
+  textOnArt: '0 2px 12px rgba(5, 7, 13, 0.9)',
 };
 
 const gradients = {
@@ -61,9 +63,22 @@ const gradients = {
   header: 'linear-gradient(180deg, rgba(8, 12, 22, 0.97), rgba(6, 9, 16, 0.95))',
   footer: 'linear-gradient(180deg, rgba(6, 9, 16, 0), rgba(6, 10, 20, 0.9))',
   accentBar: `linear-gradient(90deg, ${colors.teal}, ${colors.red})`,
+  // Behind eternal portraits, which are cutouts with transparent backgrounds.
+  portrait: [
+    'radial-gradient(90% 60% at 50% 30%, rgba(46, 201, 192, 0.18), transparent 70%)',
+    `linear-gradient(180deg, ${colors.panelElevated}, ${colors.background})`,
+  ].join(', '),
+  // Behind text laid over key art. It fades out before every edge, so it never shows as a box.
+  spotlightScrim: 'radial-gradient(closest-side, rgba(5, 7, 13, 0.8) 45%, transparent)',
 };
 
-export const tokens = { colors, fonts, layout, radius, shadows, gradients };
+// Marks what an item or ability gains at each level past the first.
+const levelColors = {
+  2: colors.gold,
+  3: colors.ember,
+};
+
+export const tokens = { colors, fonts, layout, radius, shadows, gradients, levelColors };
 
 const heading = { fontFamily: fonts.heading, fontWeight: 700, letterSpacing: '0.03em' };
 

@@ -1,0 +1,31 @@
+import { Box, Typography } from '@mui/material';
+import EternalGrid from '../../components/eternals/EternalGrid';
+import useApi from '../../utilities/hooks/useApi';
+
+export default function EternalsPage() {
+  const styles = getStyles();
+  const { data: eternals, isLoading } = useApi('/api/eternals', {
+    errorMessage: 'The eternals couldn\'t be loaded. Try again later.',
+  });
+
+  // Out of rotation goes last. The API sorts by name, and filtering keeps that order in each group.
+  const ordered = eternals && [
+    ...eternals.filter((eternal) => eternal.isActive),
+    ...eternals.filter((eternal) => !eternal.isActive),
+  ];
+
+  return (
+    <Box component="section" aria-labelledby="eternals-heading">
+      <Typography variant="h1" id="eternals-heading" sx={styles.heading}>Eternals</Typography>
+      <EternalGrid isLoading={isLoading} eternals={ordered} />
+    </Box>
+  );
+}
+
+function getStyles() {
+  return {
+    heading: {
+      mb: { xs: 2, md: 3 },
+    },
+  };
+}

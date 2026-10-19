@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Tower.Server.Accessors;
+using Tower.Server.Enums;
 using Tower.Server.Models;
 
 namespace Tower.Server.Tests;
@@ -13,10 +14,16 @@ public class DataModelTests
     private TowerDbContext _db = null!;
 
     [OneTimeSetUp]
-    public void CreateFactory() => _factory = new TowerApiFactory();
+    public void CreateFactory()
+    {
+        _factory = new TowerApiFactory();
+    }
 
     [OneTimeTearDown]
-    public void DisposeFactory() => _factory.Dispose();
+    public void DisposeFactory()
+    {
+        _factory.Dispose();
+    }
 
     // Each test runs in a transaction that's never committed, so no test sees another's rows.
     [SetUp]
@@ -232,13 +239,19 @@ public class DataModelTests
         return (exception?.InnerException as PostgresException)?.ConstraintName;
     }
 
-    private static Patch NewPatch() => new() { Version = "1.0.0", ReleasedOn = new DateOnly(2026, 10, 1) };
-
-    private static AbilityVersion NewAbilityVersion(Patch patch, string name) => new()
+    private static Patch NewPatch()
     {
-        Patch = patch,
-        Name = name,
-        Description = $"{name} description.",
-        IconPath = "icons/item_E04_ability_0.png",
-    };
+        return new() { Version = "1.0.0", ReleasedOn = new DateOnly(2026, 10, 1) };
+    }
+
+    private static AbilityVersion NewAbilityVersion(Patch patch, string name)
+    {
+        return new()
+        {
+            Patch = patch,
+            Name = name,
+            Description = $"{name} description.",
+            IconPath = "icons/item_E04_ability_0.png",
+        };
+    }
 }

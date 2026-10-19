@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** early. The site has a header, a footer and a blank home page; the API has one health-check endpoint. The database has the core data model (eternals, items and abilities, versioned by patch) but no data yet.
+**Status:** early. The site has a header, a footer, a blank home page and an eternals page; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 1.0.0.
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 
@@ -53,12 +53,14 @@ To stop Postgres, run `docker compose down`. Add `-v` to also delete its data.
 Client/                  React app
   src/
     assets/              Images, icons and other files imported by components
-    components/          Reusable UI: Layout, Header, Footer, ThemeProvider
-    pages/               One component per route (HomePage)
-    utilities/           Theme, hooks and helpers (theme.js, useTheme.js)
+    components/          Reusable UI: Layout, Header, Footer, EternalThumbnail, ToastProvider, ...
+      skeletons/         Reusable loading placeholders, such as CardSkeleton
+    pages/               One component per route (HomePage, EternalsPage, ...)
+    utilities/           Theme and helpers (theme.js), plus hooks/ (useTheme.js, useApi.js, useToast.js)
 Database/                SQL that defines the schema, applied by hand
   Enums/                 One CREATE TYPE ... AS ENUM per file, named after the type
   Tables/                One CREATE TABLE per file, named after the table
+  Views/                 One CREATE OR REPLACE VIEW per file, named after the view
   Seed.sql               Initial game data, run once on an empty database
 Server/                  ASP.NET Core Web API
   controllers/           HTTP endpoints, kept thin
@@ -93,13 +95,14 @@ Client, from `Client/`:
 
 ## Changing the database
 
-The schema is defined by the SQL files in `Database/`, not by C# code. There's no migrator: each file holds the current definition of one enum type or table, and changes are applied to each database by hand.
+The schema is defined by the SQL files in `Database/`, not by C# code. There's no migrator: each file holds the current definition of one enum type, table or view, and changes are applied to each database by hand.
 
-- **New enum or table:** add `Database/Enums/<TypeName>.sql` or `Database/Tables/<TableName>.sql`, then run it.
+- **New enum, table or view:** add `Database/Enums/<TypeName>.sql`, `Database/Tables/<TableName>.sql` or `Database/Views/<ViewName>.sql`, then run it.
+- **Change to a view:** edit its file and rerun it. It's a `create or replace view`, so the file is its own `ALTER`.
 - **Change to an existing one:** edit its file so it stays the current definition, then run the matching `ALTER` against each database.
 - In both cases, add or update the entity class in `Server/models` and its `DbSet` in `Server/Accessors/TowerDbContext.cs`.
 
-To build a database from scratch, run every script in `Enums/` first, then the scripts in `Tables/`, each after any table it references. To run one against the local database:
+To build a database from scratch, run every script in `Enums/` first, then the scripts in `Tables/`, each after any table it references, then the scripts in `Views/`. To run one against the local database:
 
 ```sh
 docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Tables/Patches.sql
@@ -111,7 +114,7 @@ Names are PascalCase, so they must be double-quoted in SQL: `select "Name" from 
 
 ## Theme
 
-The site is dark mode only and uses the prototype's palette. The theme lives in `Client/src/utilities/theme.js`. Components read it through the `useTheme` hook in `Client/src/utilities/useTheme.js` or through MUI's `sx` prop.
+The site is dark mode only and uses the prototype's palette. The theme lives in `Client/src/utilities/theme.js`. Components read it through the `useTheme` hook in `Client/src/utilities/hooks/useTheme.js` or through MUI's `sx` prop.
 
 | Role                    | Color     |
 | ----------------------- | --------- |
@@ -144,7 +147,6 @@ A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `
 | `ConnectionStrings__Tower` | Always                | Postgres connection string                                  |
 | `PORT`                     | Railway               | Set to `8080`, the port the container listens on            |
 | `ASPNETCORE_ENVIRONMENT`   | No                    | Defaults to `Production` in the container                   |
-
 **Client variables:** Vite compiles any `VITE_*` variable into the JavaScript at build time, so anyone using the site can read it. Never put a secret in one. The client doesn't need any yet, because it calls the API at relative `/api` paths.
 
 ## Deployment

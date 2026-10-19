@@ -10,7 +10,7 @@ Tower is the Arkheron database and community hub. It's a monorepo with three par
 
 The prototype at https://bogrodnik.github.io/Tower/ is a **visual reference only**, for colors, layout and feel. Don't copy its code or structure, and don't build its features unless asked.
 
-Current state: the header/footer shell, a blank home page, `GET /api/health`, and the core data model (eternals, items and abilities, versioned by patch) with no data loaded and no endpoints yet.
+Current state: the header/footer shell, a blank home page, an eternals page, a spotlight page for each eternal (key art with its name, title, lore and set bonus, then a loadout of item and ability icons, where the chosen one shows its card beside its demonstration video or a placeholder), `GET /api/health`, `GET /api/eternals` and `GET /api/eternals/{slug}`, and the core data model (eternals, items and abilities, versioned by patch) with `Database/Seed.sql` for the initial data.
 
 ## Commands
 
@@ -37,6 +37,7 @@ These apply everywhere. ESLint enforces the JavaScript formatting rules.
 
 - Keep comments short. Only explain what the code can't say itself, such as a reason, a constraint or a gotcha. Never restate what the code does.
 - Always use braces for `if`, `else`, `for` and `while`, even around one statement, and never put the body on the same line as the condition. This applies to C# too.
+- In C#, every method has a block body with braces. Never use an expression-bodied method (`=>`). Lambdas are fine.
 - In JavaScript, end every statement with a semicolon.
 - In JavaScript, put `else` and `else if` on a new line after the closing brace, never `} else {`:
 
@@ -54,8 +55,12 @@ else {
 
 ## Client
 
-- Use function components with default exports, one component per file. Component files are PascalCase (`Header.jsx`); hooks and helpers are camelCase (`useTheme.js`).
-- `components/` holds reusable UI. `pages/` holds route components named `XxxPage.jsx`, registered in `App.jsx` inside the `<Layout />` route. `utilities/` holds hooks and helpers. `assets/` holds files imported from code.
+- A prop that holds a component or JSX element is PascalCase (`Icon={StarIcon}`, `component={RouterLink}` is MUI's and exempt).
+- Use function components with default exports, one component per file. The exceptions are a skeleton, which can be a local component in the module it stands in for, and a part only that component uses (`CardHeader` in `Card.jsx`). Component files are PascalCase (`Header.jsx`); hooks and helpers are camelCase (`useTheme.js`), with hooks in `utilities/hooks/`.
+- `components/` holds reusable UI, and `components/skeletons/` holds reusable skeletons for things like cards and lists (`CardSkeleton`). `pages/` holds route components named `XxxPage.jsx`, registered in `App.jsx` inside the `<Layout />` route. `utilities/` holds hooks and helpers. `assets/` holds files imported from code. Game art has a folder per eternal or item, named by its slug (`assets/eternals/ravah/keyart.webp`, `assets/items/wrath-cleaver/icon.webp`), and components look it up by slug with `import.meta.glob`.
+- A component has a single `return`. To choose what it renders, chain ternaries inside it (`isLoading ? <Skeleton /> : items ? <Items /> : null`) rather than returning early or using `if`/`else`.
+- Show loading with skeletons (MUI `Skeleton`) shaped like the content they stand in for, not spinners. Give the skeleton's container `role="progressbar"` and an `aria-label` such as "Loading eternals".
+- Report errors with toasts, not inline `Alert`s. Call `showToast(message, severity)` from `useToast`. `useApi` already shows one when a request fails, with the `errorMessage` you pass it. All toasts go through `ToastProvider`, which shows them in the bottom right; don't render a `Snackbar` anywhere else.
 - Import routing from `react-router`, not `react-router-dom`.
 - Style components with the style-object pattern below. Don't use CSS files, the `style` prop or styled-components. MUI 9 removed system props, so `<Box p={2}>` no longer works.
 - Call the API with relative `/api/...` URLs.
@@ -102,7 +107,7 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - Spacing is in MUI units, where 1 = 8px, so `p: 2` is 16px. `borderRadius: 1` is 6px; use `tokens.radius.sm` or `.lg` for 3px or 10px.
 - For typography, use the `variant` prop: `h1`–`h6` are Rajdhani, `body1`/`body2`/`caption` are Inter, and `brand` is the TOWER wordmark.
 - `theme.tokens` holds values MUI has no slot for: `layout` (maxWidth, gutter, pageY, sectionGap, headerHeight), `shadows` (glows), `gradients`, `radius`, and the raw `colors` and `fonts`.
-- Read the theme with `useTheme` from `src/utilities/useTheme`. ESLint blocks MUI's own `useTheme`.
+- Read the theme with `useTheme` from `src/utilities/hooks/useTheme`. ESLint blocks MUI's own `useTheme`.
 - A new design value goes into `theme.js` first. A style that repeats across the app belongs in a `components` override in the theme, not copied between style objects.
 - `<Container>` already applies the 1400px max width and the side gutters. `Layout` wraps every page in one, so pages must not add their own horizontal padding.
 - `text.muted` has a 4.4:1 contrast ratio, just under WCAG AA for small text. Use it only for de-emphasized text. Anything users need to read gets `text.secondary` or brighter.
@@ -121,17 +126,22 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 
 - Folder names are lowercase (`controllers`, `models`, `accessors`, `utilities`) and namespaces are PascalCase (`Tower.Server.Accessors`).
 - Requests flow controller → accessor → `TowerDbContext`. Controllers only deal with HTTP: routing, validation and status codes. They never use the DbContext directly. Accessors own the queries and are registered in `Program.cs` with `AddScoped`.
+- Accessors project straight into response models with `Select` rather than loading entities with `Include` and mapping them afterwards. A projection used in more than one query is a static `Expression<Func<...>>`.
 - Controllers use `[ApiController]` and `[Route("api/[controller]")]`, and every route lives under `/api`.
 - `models/` holds entity classes that map 1:1 to tables, plus request/response models. Never return entities from a controller; map them to response models first.
+- Enums live in `Enums/` (`Tower.Server.Enums`), not `models/`.
+- JSON writes enums by name (`"Weapon"`), not as numbers, through the `JsonStringEnumConverter` in `Program.cs`.
 - Use async throughout and pass `CancellationToken`. Use `AsNoTracking()` for read-only queries.
+- Never use `var`; write the type out (`List<EternalVersion> versions = ...`). Target-typed `new()` is fine. `.editorconfig` makes `dotnet format` flag `var` anywhere in `Server/`.
 - The connection string is `ConnectionStrings:Tower`. Only the local Docker credentials belong in `appsettings.Development.json`.
 - Tests use NUnit in `Tests/`. `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema from the `Database/` scripts. `TowerApiFactory` runs the API in memory against it.
 
 ## Database
 
 - The SQL in `Database/` owns the schema. EF Core only maps onto it. Never use `dotnet ef migrations`, `EnsureCreated` or `Migrate`.
-- There's no migrator. Each file holds the current definition of one object: `Database/Enums/<TypeName>.sql` or `Database/Tables/<TableName>.sql`, with no number prefix. To change the schema, edit that file and write the matching `ALTER` for the user to run by hand against each database. Never run it yourself.
-- A table script creates only its own table and that table's indexes, and the file is named after the table. Tests build a fresh database from these files: all of `Enums/`, then the tables, each after the tables it `references`.
+- There's no migrator. Each file holds the current definition of one object: `Database/Enums/<TypeName>.sql`, `Database/Tables/<TableName>.sql` or `Database/Views/<ViewName>.sql`, with no number prefix. To change the schema, edit that file and write the matching `ALTER` for the user to run by hand against each database. Never run it yourself.
+- A table script creates only its own table and that table's indexes, and the file is named after the table. Tests build a fresh database from these files: all of `Enums/`, then the tables, each after the tables it `references`, then all of `Views/`.
+- A view script is a single `create or replace view`, so rerunning the file applies a change. Views read only tables, never other views. Each one gets a read-only entity in `Server/models` mapped with `ToView`.
 - `Database/Seed.sql` loads the initial game data (patch 1.0.0) as a single DO block, run once on an empty database. A test runs it, so a schema change must update it too.
 - **Names are PascalCase with no underscores:** plural tables (`Items`), columns (`GameIdentifier`), singular enum types (`ItemSlot`), enum values (`'Consumable'`), and the names of constraints and indexes you declare (`"AbilityVersionsAbilityIdPatchIdKey"`, `"ItemsEternalIdIndex"`). Postgres's generated names for primary keys, foreign keys and single-column `unique` are fine.
 - Postgres folds unquoted names to lowercase, so always double-quote them, in scripts and in any raw SQL: `select "Name" from "Items"`. EF Core's default names match, so no naming convention is configured.
@@ -141,9 +151,10 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
   - Prefer a column that only some rows use over a separate subtype table, such as `ItemVersions.MaxStackCount`, which only matters for consumables.
   - Optional numbers that vary by ability level (cooldown, ammo, reload time) are `AbilityStats` rows with a `Unit`, not nullable columns.
   - Don't store what can be derived.
-- A Postgres enum needs three things: `CREATE TYPE` in `Enums/`, a C# enum in `Server/models` whose member names match its values exactly, and a registration in `Program.cs`: `.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)`. Without the null name translator, Npgsql would expect snake_case values.
+- A Postgres enum needs three things: `CREATE TYPE` in `Enums/`, a C# enum in `Server/Enums` whose member names match its values exactly, and a registration in `Program.cs`: `.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)`. Without the null name translator, Npgsql would expect snake_case values.
 - A value added with `ALTER TYPE ... ADD VALUE` can't be used in the transaction that adds it.
 - Game data is versioned by patch. Each entity has a stable identity table (`Eternals`, `Items`, `Abilities`) and a `...Versions` table. A version row is written only for a patch that changed something, and the state as of a patch is each entity's latest version released on or before it. An `AbilityVersions` row is a full snapshot: its levels, stats and mechanics hang off it. Correct data-entry mistakes in place; only real game changes get a new version.
+- The "latest version" rule lives in the `Latest...Versions` views (`LatestItemVersions`), which point each entity at its current version. Query through them rather than ordering versions in C#.
 
 ## Configuration and deployment
 

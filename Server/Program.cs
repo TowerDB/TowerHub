@@ -1,46 +1,66 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql.NameTranslation;
 using Tower.Server.Accessors;
+using Tower.Server.Enums;
 using Tower.Server.Models;
 
-var builder = WebApplication.CreateBuilder(args);
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
 
-// Database/ owns the schema; EF Core only maps onto it. EF's default names already match its PascalCase.
-// Npgsql would snake_case enum names and values, so keep them as written.
-var keepNames = new NpgsqlNullNameTranslator();
-builder.Services.AddDbContext<TowerDbContext>((services, options) => options
-    .UseNpgsql(
-        services.GetRequiredService<IConfiguration>().GetConnectionString("Tower")
-            ?? throw new InvalidOperationException("Connection string 'Tower' is not configured."),
-        npgsql => npgsql
-            .MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)
-            .MapEnum<Unit>("Unit", nameTranslator: keepNames)));
+NpgsqlNullNameTranslator keepNames = new();
+builder.Services.AddDbContext<TowerDbContext>((services, options) => options.UseNpgsql(
+    services.GetRequiredService<IConfiguration>().GetConnectionString("Tower")
+        ?? throw new InvalidOperationException("Connection string 'Tower' is not configured."),
+    npgsql => npgsql
+        .MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)
+        .MapEnum<Unit>("Unit", nameTranslator: keepNames)));
 
-builder.Services.AddHealthChecks()
-    .AddDbContextCheck<TowerDbContext>();
+builder.Services.AddScoped<EternalAccessor>();
 
-var app = builder.Build();
+builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>();
+
+WebApplication app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
-
-app.UseHttpsRedirection();
+else
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthorization();
 
-// In the container, wwwroot holds the built client. In development Vite serves it instead.
+// Vite names each file it builds into /assets after a hash of its contents, so those files never
+// change and browsers can keep them for good. MapStaticAssets would have them check back instead.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/assets"))
+    {
+        context.Response.OnStarting(() =>
+        {
+            if (context.Response.StatusCode is StatusCodes.Status200OK or StatusCodes.Status304NotModified)
+            {
+                context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+            }
+
+            return Task.CompletedTask;
+        });
+    }
+
+    await next();
+});
+
 app.MapStaticAssets();
 app.MapControllers();
 app.MapHealthChecks("/api/health");
 
-// Unknown /api routes return 404; any other route loads the client so React Router can handle it.
 app.MapFallback("/api/{**path}", () => Results.NotFound());
+app.MapFallback("/assets/{**path}", () => Results.NotFound());
 app.MapFallbackToFile("index.html");
 
 app.Run();

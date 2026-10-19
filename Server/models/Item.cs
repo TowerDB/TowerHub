@@ -1,3 +1,5 @@
+using Tower.Server.Enums;
+
 namespace Tower.Server.Models;
 
 /// <summary>Stable identity of an item. Anything a patch can change lives in <see cref="ItemVersion"/>.</summary>

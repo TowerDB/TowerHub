@@ -7,10 +7,16 @@ public class HealthCheckTests
     private TowerApiFactory _factory = null!;
 
     [OneTimeSetUp]
-    public void CreateFactory() => _factory = new TowerApiFactory();
+    public void CreateFactory()
+    {
+        _factory = new TowerApiFactory();
+    }
 
     [OneTimeTearDown]
-    public void DisposeFactory() => _factory.Dispose();
+    public void DisposeFactory()
+    {
+        _factory.Dispose();
+    }
 
     [Test]
     public async Task Health_ReportsHealthy_WhenDatabaseIsReachable()

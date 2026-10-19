@@ -869,7 +869,7 @@ begin
   insert into "Abilities" default values returning "Id" into abilityId;
   insert into "ItemAbilities" ("ItemId", "AbilityId", "IsSecondary") values (itemId, abilityId, true);
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
-    values (abilityId, patchId, 'Twisting Thorn', 'A lunging stab that [keyword tag=pierce]Pierces[/keyword] your target.', 'icons/item_E01_blade_lvl1_ability_1.png') returning "Id" into versionId;
+    values (abilityId, patchId, 'Twisting Thorn', 'A lunging stab that Pierces your target.', 'icons/item_E01_blade_lvl1_ability_1.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Piercing'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Stun'), 1),
@@ -1126,7 +1126,7 @@ begin
   insert into "Abilities" default values returning "Id" into abilityId;
   insert into "ItemAbilities" ("ItemId", "AbilityId", "IsSecondary") values (itemId, abilityId, true);
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
-    values (abilityId, patchId, 'Krurian Handshake', 'Thrust forward and [keyword tag=pierce]Pierce[/keyword] your target.', 'icons/item_E02_sword_lvl1_ability_1.png') returning "Id" into versionId;
+    values (abilityId, patchId, 'Krurian Handshake', 'Thrust forward and Pierce your target.', 'icons/item_E02_sword_lvl1_ability_1.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Stun'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Piercing'), 1);
@@ -1349,7 +1349,7 @@ begin
   insert into "Abilities" default values returning "Id" into abilityId;
   insert into "ItemAbilities" ("ItemId", "AbilityId", "IsSecondary") values (itemId, abilityId, false);
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
-    values (abilityId, patchId, 'Piercing Shot', 'Charged attack that [keyword tag=pierce]Pierces[/keyword] your target when fired at long range.', 'icons/item_E04_crossbow_lvl1_ability_0.png') returning "Id" into versionId;
+    values (abilityId, patchId, 'Piercing Shot', 'Charged attack that Pierces your target when fired at long range.', 'icons/item_E04_crossbow_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Charged Attack'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Piercing'), 1),
@@ -1927,7 +1927,7 @@ begin
   insert into "Abilities" default values returning "Id" into abilityId;
   insert into "ItemAbilities" ("ItemId", "AbilityId", "IsSecondary") values (itemId, abilityId, false);
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
-    values (abilityId, patchId, 'Divine Thrust', 'Charged attack that [keyword tag=pierce]Pierces[/keyword] your target.', 'icons/item_E07_spear_lvl1_ability_0.png') returning "Id" into versionId;
+    values (abilityId, patchId, 'Divine Thrust', 'Charged attack that Pierces your target.', 'icons/item_E07_spear_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Piercing'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Charged Attack'), 1);

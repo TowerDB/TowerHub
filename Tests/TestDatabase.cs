@@ -35,6 +35,12 @@ public partial class TestDatabase
         {
             await RunAsync(connection, tables[table]);
         }
+
+        // Views read only tables, never each other, so any order works.
+        foreach (var script in Directory.GetFiles(Path.Combine(database, "Views"), "*.sql").Order())
+        {
+            await RunAsync(connection, script);
+        }
     }
 
     [OneTimeTearDown]

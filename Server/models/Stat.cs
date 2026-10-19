@@ -1,3 +1,5 @@
+using Tower.Server.Enums;
+
 namespace Tower.Server.Models;
 
 public class Stat

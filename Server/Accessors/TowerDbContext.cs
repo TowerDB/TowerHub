@@ -3,7 +3,7 @@ using Tower.Server.Models;
 
 namespace Tower.Server.Accessors;
 
-/// <summary>Add a DbSet here for each table in Database/Tables.</summary>
+/// <summary>Add a DbSet here for each table in Database/Tables and each view in Database/Views.</summary>
 public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContext(options)
 {
     public DbSet<Patch> Patches => Set<Patch>();
@@ -19,14 +19,35 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<AbilityMechanic> AbilityMechanics => Set<AbilityMechanic>();
     public DbSet<Stat> Stats => Set<Stat>();
     public DbSet<AbilityStat> AbilityStats => Set<AbilityStat>();
+    public DbSet<LatestEternalVersion> LatestEternalVersions => Set<LatestEternalVersion>();
+    public DbSet<LatestItemVersion> LatestItemVersions => Set<LatestItemVersion>();
+    public DbSet<LatestAbilityVersion> LatestAbilityVersions => Set<LatestAbilityVersion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         // The game's E number, not a database identity.
         modelBuilder.Entity<Eternal>().Property(eternal => eternal.Id).ValueGeneratedNever();
-
         modelBuilder.Entity<ItemAbility>().HasKey(ability => new { ability.ItemId, ability.IsSecondary });
         modelBuilder.Entity<AbilityMechanic>().HasKey(mechanic => new { mechanic.AbilityVersionId, mechanic.MechanicId });
         modelBuilder.Entity<AbilityStat>().HasKey(stat => new { stat.AbilityLevelId, stat.StatId });
+
+        modelBuilder.Entity<LatestEternalVersion>(latest =>
+        {
+            latest.ToView("LatestEternalVersions").HasKey(row => row.EternalId);
+            latest.HasOne(row => row.Eternal).WithOne().HasForeignKey<LatestEternalVersion>(row => row.EternalId);
+            latest.HasOne(row => row.Version).WithOne().HasForeignKey<LatestEternalVersion>(row => row.EternalVersionId);
+        });
+        modelBuilder.Entity<LatestItemVersion>(latest =>
+        {
+            latest.ToView("LatestItemVersions").HasKey(row => row.ItemId);
+            latest.HasOne(row => row.Item).WithOne().HasForeignKey<LatestItemVersion>(row => row.ItemId);
+            latest.HasOne(row => row.Version).WithOne().HasForeignKey<LatestItemVersion>(row => row.ItemVersionId);
+        });
+        modelBuilder.Entity<LatestAbilityVersion>(latest =>
+        {
+            latest.ToView("LatestAbilityVersions").HasKey(row => row.AbilityId);
+            latest.HasOne(row => row.Ability).WithOne(ability => ability.Latest).HasForeignKey<LatestAbilityVersion>(row => row.AbilityId);
+            latest.HasOne(row => row.Version).WithOne().HasForeignKey<LatestAbilityVersion>(row => row.AbilityVersionId);
+        });
     }
 }
