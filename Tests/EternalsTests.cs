@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
-using Tower.Server.Models;
+using Tower.Server.Models.Entities;
+using Tower.Server.Models.Responses;
 
 namespace Tower.Server.Tests;
 
@@ -32,26 +33,35 @@ public class EternalsTests
         _factory.Dispose();
     }
 
-    // The API reads through its own connection, so these tests commit their rows. Every other test
-    // rolls back, so emptying the tables removes only what these tests added.
+    // The API reads through its own connection, so these tests commit their rows.
     [TearDown]
-    public async Task DeleteRowsAsync()
+    public async Task ResetAsync()
     {
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-        await db.AbilityStats.ExecuteDeleteAsync();
-        await db.AbilityLevels.ExecuteDeleteAsync();
-        await db.AbilityMechanics.ExecuteDeleteAsync();
-        await db.ItemAbilities.ExecuteDeleteAsync();
-        await db.ItemVersions.ExecuteDeleteAsync();
-        await db.Items.ExecuteDeleteAsync();
-        await db.AbilityVersions.ExecuteDeleteAsync();
-        await db.Mechanics.ExecuteDeleteAsync();
-        await db.Stats.ExecuteDeleteAsync();
-        await db.EternalVersions.ExecuteDeleteAsync();
-        await db.Eternals.ExecuteDeleteAsync();
-        await db.Abilities.ExecuteDeleteAsync();
-        await db.Patches.ExecuteDeleteAsync();
+        await _factory.ResetAsync();
+    }
+
+    [Test]
+    public async Task GetAll_KeepsServingTheCachedEternals_UntilTheCacheIsCleared()
+    {
+        await AddVatonAndTsuboAsync();
+        using var client = _factory.CreateClient();
+        await client.GetAsync("/api/eternals");
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            await db.EternalVersions.Where(version => version.Name == "Vaton").ExecuteUpdateAsync(set => set.SetProperty(version => version.Title, "The Changed"));
+        }
+
+        var cached = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/vaton", Json);
+        _factory.Services.GetRequiredService<GameDataCache>().Invalidate();
+        var reloaded = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/vaton", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(cached!.Title, Is.EqualTo("The Charlatan"));
+            Assert.That(reloaded!.Title, Is.EqualTo("The Changed"));
+        }
     }
 
     [Test]

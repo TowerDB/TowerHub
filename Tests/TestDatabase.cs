@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;
+using Tower.Server.Accessors;
 
 namespace Tower.Server.Tests;
 
@@ -41,6 +43,14 @@ public partial class TestDatabase
         {
             await RunAsync(connection, script);
         }
+    }
+
+    /// <summary>Loads Database/Seed.sql through the context's connection, inside its transaction if it has one.</summary>
+    public static async Task SeedAsync(TowerDbContext db)
+    {
+        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", "Seed.sql"));
+        await using var seed = new NpgsqlCommand(script, (NpgsqlConnection)db.Database.GetDbConnection());
+        await seed.ExecuteNonQueryAsync();
     }
 
     [OneTimeTearDown]

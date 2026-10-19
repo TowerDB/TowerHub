@@ -1,24 +1,25 @@
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
-using Tower.Server.Models;
+using Tower.Server.Models.Responses;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class EternalsController(EternalAccessor eternals) : ControllerBase
+public class EternalsController(GameDataCache cache) : ControllerBase
 {
     [HttpGet]
-    public async Task<List<EternalSummary>> GetAllAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<EternalSummary>> GetAllAsync(CancellationToken cancellationToken)
     {
-        return await eternals.GetSummariesAsync(cancellationToken);
+        GameData game = await cache.GetAsync(cancellationToken);
+        return game.Eternals;
     }
 
     [HttpGet("{slug}")]
     public async Task<ActionResult<EternalDetails>> GetAsync(string slug, CancellationToken cancellationToken)
     {
-        EternalDetails? eternal = await eternals.GetDetailsAsync(slug, cancellationToken);
-        if (eternal is null)
+        GameData game = await cache.GetAsync(cancellationToken);
+        if (!game.EternalsBySlug.TryGetValue(slug, out EternalDetails? eternal))
         {
             return NotFound();
         }

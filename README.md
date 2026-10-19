@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** early. The site has a header, a footer, a blank home page and an eternals page; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 1.0.0.
+**Status:** early. The site has a header, a footer, a blank home page and an eternals page; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 0.23.0. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 
@@ -64,9 +64,12 @@ Database/                SQL that defines the schema, applied by hand
   Seed.sql               Initial game data, run once on an empty database
 Server/                  ASP.NET Core Web API
   controllers/           HTTP endpoints, kept thin
-  models/                Entity classes (one per table) and request/response models
+  models/
+    entities/            Entity classes, one per table or view
+    responses/           What the API returns
+    arkheron/            What the Arkheron API returns
   accessors/             Data access: TowerDbContext and query classes
-  utilities/             Shared helpers
+  utilities/             Shared helpers and the background sync with the Arkheron API
 Tests/                   NUnit tests for the API, run against a real Postgres in Docker
 compose.yaml             Local Postgres container
 Dockerfile               Production container: API and built client
@@ -112,6 +115,18 @@ The tests build their database the same way, working out the table order from ea
 
 Names are PascalCase, so they must be double-quoted in SQL: `select "Name" from "Items"`.
 
+## Game data updates
+
+The game data comes from the [Arkheron API](https://api.arkheron.net/items/index.json). The cache goes cold 4 hours after it last checked, and the next request that needs game data reads `items/index.json`. Nothing checks on a timer. If its `version` isn't in `Patches` yet, it downloads `items/en-US.json` and records the build as a patch named after that version:
+
+- An eternal, item or ability gets a new version only if the build changed something the Arkheron API supplies.
+- What the Arkheron API doesn't have carries over from the previous version: damage text, upgrade effects, eternal titles and lore, and whether each is in the game. Glossary definitions are never changed.
+- New eternals and items start out of the game, with no damage text. The log lists them so they can be filled in.
+
+Game data is cached in memory and only reloaded after an import, so edits made straight to the database show after the app restarts.
+
+Run `Database/Seed.sql` before the API first starts against a new database. Otherwise the API imports the build itself, without the damage text, titles and other curated data the seed has.
+
 ## Theme
 
 The site is dark mode only and uses the prototype's palette. The theme lives in `Client/src/utilities/theme.js`. Components read it through the `useTheme` hook in `Client/src/utilities/hooks/useTheme.js` or through MUI's `sx` prop.
@@ -147,6 +162,8 @@ A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `
 | `ConnectionStrings__Tower` | Always                | Postgres connection string                                  |
 | `PORT`                     | Railway               | Set to `8080`, the port the container listens on            |
 | `ASPNETCORE_ENVIRONMENT`   | No                    | Defaults to `Production` in the container                   |
+| `Arkheron__BaseUrl`        | No                    | Defaults to `https://api.arkheron.net/`                     |
+
 **Client variables:** Vite compiles any `VITE_*` variable into the JavaScript at build time, so anyone using the site can read it. Never put a secret in one. The client doesn't need any yet, because it calls the API at relative `/api` paths.
 
 ## Deployment

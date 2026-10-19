@@ -35,6 +35,7 @@
   <ItemGroup>
     <!-- TestDatabase builds the schema from these. -->
     <None Include="..\Database\**\*.sql" LinkBase="Database" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

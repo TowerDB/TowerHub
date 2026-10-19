@@ -40,6 +40,16 @@ public class ClientRoutingTests
     }
 
     [Test]
+    public async Task ClientRoute_MakesTheBrowserCheckForANewClient()
+    {
+        using var client = _withClient.CreateClient();
+
+        var response = await client.GetAsync("/eternals/ravah");
+
+        Assert.That(response.Headers.CacheControl?.NoCache, Is.True);
+    }
+
+    [Test]
     public async Task UnknownAssetRoute_ReturnsNotFound_RatherThanTheClient()
     {
         using var client = _withClient.CreateClient();

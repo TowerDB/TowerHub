@@ -3,7 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
-using Tower.Server.Models;
+using Tower.Server.Models.Entities;
 
 namespace Tower.Server.Tests;
 
@@ -198,11 +198,7 @@ public class DataModelTests
     [Test]
     public async Task SeedScript_LoadsTheGame()
     {
-        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", "Seed.sql"));
-        await using (var seed = new NpgsqlCommand(script, (NpgsqlConnection)_db.Database.GetDbConnection()))
-        {
-            await seed.ExecuteNonQueryAsync();
-        }
+        await TestDatabase.SeedAsync(_db);
 
         var eternals = await _db.EternalVersions.AsNoTracking().ToDictionaryAsync(version => version.Name, version => version.IsActive);
         var items = await _db.ItemVersions.AsNoTracking().ToDictionaryAsync(version => version.Name, version => version.IsActive);

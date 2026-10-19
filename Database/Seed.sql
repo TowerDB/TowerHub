@@ -1,4 +1,4 @@
--- Initial game data, recorded as patch 1.0.0.
+-- Initial game data, recorded as patch 0.23.0: the Arkheron API's build when it was generated.
 -- Generated from the Bonfire API (api.arkheron.net/items/en-US.json) and JonJBonfireBot's data files,
 -- which supply damage text, level 3 effects, rotation, what's in game, eternal titles and the glossary.
 -- Run once on an empty database, after the scripts in Enums/ and Tables/:
@@ -29,7 +29,8 @@ begin
     ('Breakout', 'An attack or ability that can be used to interrupt and remove the Stun status effect.'),
     ('Build', 'A creation with its own set of abilities and statistics that lasts for a short time before disappearing.'),
     ('Burst-Fire', 'An attack or ability that fires a set number of rounds each time it is used.'),
-    ('Channeled Ability', 'Holding down the attack button grants a unique ability. This action causes the caster to stop taking other actions while channeling. Interruptible.'),
+    ('Channeled Ability', 'Holding down a button uses this ability to its full effect. This action causes the caster to stop taking other actions while channeling. Interruptible.'),
+    ('Channeled Attack', 'Holding down the attack button grants a unique ability. This action causes the caster to stop taking other actions while channeling. Interruptible.'),
     ('Charged Attack', 'Holding down the attack button grants a unique ability.'),
     ('Cone Attack', 'An area of effect attack where the damage or effect spreads out from a single point, widening as it extends outwards.'),
     ('Conjured', 'Damage Type. An ability or weapon attack that is summoned or created from memory.'),
@@ -40,7 +41,7 @@ begin
     ('Damage Increase', 'The affected unit has its damage amplified. Capped at +100% increase. Multiple sources of Damage increase stack additively.'),
     ('Damage Mitigation', 'The affected unit takes less damage when attacked. Capped at 80% mitigation. Multiple sources of Damage Mitigation stack additively.'),
     ('Damage over Time', 'Damage Type. Damage is dealt over a period of time rather than instantly.'),
-    ('Damage Reflect', 'Damage dealt to the affected unit is returned back to the attacker. This includes damage type such as Piercing or Crushing.'),
+    ('Damage Return', 'Damage dealt to the affected unit is returned back to the attacker. This includes damage type such as Piercing or Crushing.'),
     ('Destroyer', 'Invulnerable enemies that roam around their spawn point, chases and locks onto players who are within their view.'),
     ('Disarm', 'The affected unit can no longer attack or use abilities but they can move and dodge as normal.'),
     ('Displacement', 'The affected is pushed or pulled in a unique direction determined by the caster.'),
@@ -73,7 +74,7 @@ begin
     ('Reset on Kill', 'Refresh the cooldown of this ability when you knock down an opponent.'),
     ('Resilience', 'Outdated, see Damage Mitigation.'),
     ('Root', 'The affected unit is unable to move. A rooted unit can attack and use abilities.'),
-    ('Searing', 'Damage Type. Damage is dealt over a period of time rather than instantly. Effective against unarmored targets.'),
+    ('Searing Damage Over Time', 'Damage Type. Damage is dealt over a period of time rather than instantly. Effective against unarmored targets.'),
     ('Seeking Revenge', 'A player you recently killed is nearby'),
     ('Shrine', 'A building to buy items from (may also be known as Shop / Collector).'),
     ('Single Target', 'This ability is cast on a single target, ally, or enemy.'),
@@ -87,7 +88,7 @@ begin
     ('Summon', 'A non-player that fights like an ally for a short time. A summon has its own abilities, statistics, and health pool.'),
     ('Targeted Area', 'This ability is aimed. It can affect multiple targets in an area.'),
     ('Teleport', 'A type of movement that instantly moves the caster from one point to another.'),
-    ('Tethered', 'The affected unit is bound to a location with a limited movement radius. The unit can strain against the Tether to break it via movement or dodges. Teleports and unique movement abilities break it instantly.'),
+    ('Tether', 'The affected unit is bound to a location with a limited movement radius. The unit can strain against the Tether to break it via movement or dodges. Teleports and unique movement abilities break it instantly.'),
     ('The Tower', 'The map where the Ascension game mode takes place. Divided into three floors.'),
     ('Throw', 'The affected unit is hurled in a specific direction.'),
     ('Tormentors', 'The major NPC enemies that drop Eternal Items upon death. These enemies are the targets of quests. Variants of Tormentors include: Reaver (axe), Scorcher (fire ball), Oracle (laser beam).'),
@@ -130,7 +131,7 @@ begin
     ('Weaken Duration', 'Seconds'),
     ('Weaken Percentage', 'Percent');
 
-  insert into "Patches" ("Version", "ReleasedOn") values ('1.0.0', '2026-10-07') returning "Id" into patchId;
+  insert into "Patches" ("Version", "ReleasedOn") values ('0.23.0', '2026-10-07') returning "Id" into patchId;
 
   -- Dahla (E01)
   insert into "Abilities" default values returning "Id" into abilityId;
@@ -229,7 +230,7 @@ begin
     values (abilityId, patchId, 'Fire Cage', 'A stomp attack that damages nearby enemies and summons a collapsing ring of fire.', 'icons/eternal_E06_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
     (versionId, (select "Id" from "Mechanics" where "Name" = 'AoE'), 1),
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing'), 1),
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing Damage Over Time'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Underground Attack'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
     values (versionId, 1, '20 / 45 + 15 DoT', null) returning "Id" into levelId;
@@ -1658,7 +1659,7 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Flamepath', 'Summon a path of fire.', 'icons/item_E06_amulet_firewall_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing'), 1),
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing Damage Over Time'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'AoE'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
     values (versionId, 1, '12 per 0.5s + 15 DoT', null) returning "Id" into levelId;
@@ -1730,7 +1731,7 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Strike the Anvil', 'Final swing is a ground slam that sets the target on fire.', 'icons/item_E06_lantern_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing'), 1);
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing Damage Over Time'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
     values (versionId, 1, '20 / 20 / 20 / 20 / 25 + 15 DoT', null) returning "Id" into levelId;
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
@@ -1743,7 +1744,7 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Ember Toss', 'A lobbed projectile that explodes and catches enemies on fire.', 'icons/item_E06_lantern_lvl1_ability_1.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing'), 1),
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing Damage Over Time'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Airborne Attack'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'AoE'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
@@ -1770,7 +1771,7 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Shovel Swing', 'Final swing is a ground slam that sets the target on fire.', 'icons/item_E06_shovel_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing'), 1);
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing Damage Over Time'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
     values (versionId, 1, '23 / 23 / 30 + 15 DoT', null) returning "Id" into levelId;
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
@@ -1783,7 +1784,7 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Searing Blast', 'A wave of flame that passes through targets and sets them on fire.', 'icons/item_E06_shovel_lvl1_ability_1.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing'), 1),
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Searing Damage Over Time'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Pass Through'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Exploding'), 3);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
@@ -1943,8 +1944,8 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Reflect', 'Reflect projectiles and block melee damage. Melee attackers will be mini-stunned.', 'icons/item_E07_spear_lvl1_ability_1.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Channeled Ability'), 1),
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Damage Reflect'), 1),
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Channeled Attack'), 1),
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Damage Return'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Block'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
     values (versionId, 1, null, null) returning "Id" into levelId;
@@ -2167,7 +2168,7 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Payback', 'Enemies take damage when they attack you. This ability does not reduce or negate incoming damage.', 'icons/item_E09_crown_rebuke_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Damage Reflect'), 1);
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Damage Return'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
     values (versionId, 1, null, null) returning "Id" into levelId;
   insert into "AbilityStats" ("AbilityLevelId", "StatId", "Value") values
@@ -2352,7 +2353,7 @@ begin
   insert into "AbilityVersions" ("AbilityId", "PatchId", "Name", "Description", "IconPath")
     values (abilityId, patchId, 'Shock', 'Channelled attack that damages a nearby target. DPS increases the longer the target is shocked.', 'icons/item_E10_device_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Channeled Ability'), 1),
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Channeled Attack'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Soft Target'), 1),
     (versionId, (select "Id" from "Mechanics" where "Name" = 'Overheat'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
@@ -2616,7 +2617,7 @@ begin
     values (abilityId, patchId, 'Lock the Door', 'A sparkling wave that tethers enemies in place. The tether can be broken by straining against it.', 'icons/item_E14_amulet_lvl1_ability_0.png') returning "Id" into versionId;
   insert into "AbilityMechanics" ("AbilityVersionId", "MechanicId", "UnlockedAtLevel") values
     (versionId, (select "Id" from "Mechanics" where "Name" = 'AoE'), 1),
-    (versionId, (select "Id" from "Mechanics" where "Name" = 'Tethered'), 1);
+    (versionId, (select "Id" from "Mechanics" where "Name" = 'Tether'), 1);
   insert into "AbilityLevels" ("AbilityVersionId", "Level", "DamageText", "UpgradeEffect")
     values (versionId, 1, '15', null) returning "Id" into levelId;
   insert into "AbilityStats" ("AbilityLevelId", "StatId", "Value") values

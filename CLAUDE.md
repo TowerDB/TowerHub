@@ -10,7 +10,7 @@ Tower is the Arkheron database and community hub. It's a monorepo with three par
 
 The prototype at https://bogrodnik.github.io/Tower/ is a **visual reference only**, for colors, layout and feel. Don't copy its code or structure, and don't build its features unless asked.
 
-Current state: the header/footer shell, a blank home page, an eternals page, a spotlight page for each eternal (key art with its name, title, lore and set bonus, then a loadout of item and ability icons, where the chosen one shows its card beside its demonstration video or a placeholder), `GET /api/health`, `GET /api/eternals` and `GET /api/eternals/{slug}`, and the core data model (eternals, items and abilities, versioned by patch) with `Database/Seed.sql` for the initial data.
+Current state: the header/footer shell, a blank home page, an eternals page, a spotlight page for each eternal (key art with its name, title, lore and set bonus, then a loadout of item and ability icons, where the chosen one shows its card beside its demonstration video or a placeholder), `GET /api/health`, `GET /api/eternals` and `GET /api/eternals/{slug}`, the core data model (eternals, items and abilities, versioned by patch) with `Database/Seed.sql` for the initial data, an in-memory cache of the game data, and an automatic import of each new build from the Arkheron API.
 
 ## Commands
 
@@ -38,6 +38,8 @@ These apply everywhere. ESLint enforces the JavaScript formatting rules.
 - Keep comments short. Only explain what the code can't say itself, such as a reason, a constraint or a gotcha. Never restate what the code does.
 - Always use braces for `if`, `else`, `for` and `while`, even around one statement, and never put the body on the same line as the condition. This applies to C# too.
 - In C#, every method has a block body with braces. Never use an expression-bodied method (`=>`). Lambdas are fine.
+- In C#, a method never returns a tuple. Declare a record for the result instead.
+- In C#, a type declares its fields, properties, nested records and nested classes first, then its constructors and methods.
 - In JavaScript, end every statement with a semicolon.
 - In JavaScript, put `else` and `else if` on a new line after the closing brace, never `} else {`:
 
@@ -126,15 +128,16 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 
 - Folder names are lowercase (`controllers`, `models`, `accessors`, `utilities`) and namespaces are PascalCase (`Tower.Server.Accessors`).
 - Requests flow controller → accessor → `TowerDbContext`. Controllers only deal with HTTP: routing, validation and status codes. They never use the DbContext directly. Accessors own the queries and are registered in `Program.cs` with `AddScoped`.
-- Accessors project straight into response models with `Select` rather than loading entities with `Include` and mapping them afterwards. A projection used in more than one query is a static `Expression<Func<...>>`.
+- Accessors project straight into response models with `Select` rather than loading entities with `Include` and mapping them afterwards. A projection used in more than one query is a static `Expression<Func<...>>` in `utilities/Expressions.cs`. A whole query projection can be an `IQueryable` extension in `utilities/extensions/`, such as `EternalExtensions.SelectDetails`. Extensions never take the DbContext; they reach related rows through navigations, such as `Item.Latest` and `Ability.Latest`.
 - Controllers use `[ApiController]` and `[Route("api/[controller]")]`, and every route lives under `/api`.
-- `models/` holds entity classes that map 1:1 to tables, plus request/response models. Never return entities from a controller; map them to response models first.
+- `models/entities/` holds entity classes that map 1:1 to tables and views (`Tower.Server.Models.Entities`), `models/responses/` the response models, and `models/arkheron/` the Arkheron API's payloads. Never return entities from a controller; map them to response models first.
+- Controllers read game data from `GameDataCache`, which holds all of it in memory. There's no background job: the cache goes cold 4 hours after it last checked api.arkheron.net, and the next request checks `items/index.json` again, with concurrent requests waiting on the same check. When its `version` isn't a patch yet, `ArkheronImporter` imports the build and the data is reloaded. Otherwise only the time of the check changes. Edits made straight to the database only show after a restart.
 - Enums live in `Enums/` (`Tower.Server.Enums`), not `models/`.
 - JSON writes enums by name (`"Weapon"`), not as numbers, through the `JsonStringEnumConverter` in `Program.cs`.
 - Use async throughout and pass `CancellationToken`. Use `AsNoTracking()` for read-only queries.
 - Never use `var`; write the type out (`List<EternalVersion> versions = ...`). Target-typed `new()` is fine. `.editorconfig` makes `dotnet format` flag `var` anywhere in `Server/`.
 - The connection string is `ConnectionStrings:Tower`. Only the local Docker credentials belong in `appsettings.Development.json`.
-- Tests use NUnit in `Tests/`. `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema from the `Database/` scripts. `TowerApiFactory` runs the API in memory against it.
+- Tests use NUnit in `Tests/`. `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema from the `Database/` scripts. `TowerApiFactory` runs the API in memory against it, with `FakeArkheron` in place of the live API (offline unless a test turns it on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`) and a `TestClock` tests can move. Tests that commit call `ResetAsync` to empty the tables and the cache.
 
 ## Database
 
@@ -142,7 +145,7 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - There's no migrator. Each file holds the current definition of one object: `Database/Enums/<TypeName>.sql`, `Database/Tables/<TableName>.sql` or `Database/Views/<ViewName>.sql`, with no number prefix. To change the schema, edit that file and write the matching `ALTER` for the user to run by hand against each database. Never run it yourself.
 - A table script creates only its own table and that table's indexes, and the file is named after the table. Tests build a fresh database from these files: all of `Enums/`, then the tables, each after the tables it `references`, then all of `Views/`.
 - A view script is a single `create or replace view`, so rerunning the file applies a change. Views read only tables, never other views. Each one gets a read-only entity in `Server/models` mapped with `ToView`.
-- `Database/Seed.sql` loads the initial game data (patch 1.0.0) as a single DO block, run once on an empty database. A test runs it, so a schema change must update it too.
+- `Database/Seed.sql` loads the initial game data (patch 0.23.0, the Arkheron API build it came from) as a single DO block, run once on an empty database. A test runs it, so a schema change must update it too.
 - **Names are PascalCase with no underscores:** plural tables (`Items`), columns (`GameIdentifier`), singular enum types (`ItemSlot`), enum values (`'Consumable'`), and the names of constraints and indexes you declare (`"AbilityVersionsAbilityIdPatchIdKey"`, `"ItemsEternalIdIndex"`). Postgres's generated names for primary keys, foreign keys and single-column `unique` are fine.
 - Postgres folds unquoted names to lowercase, so always double-quote them, in scripts and in any raw SQL: `select "Name" from "Items"`. EF Core's default names match, so no naming convention is configured.
 - Default primary key: `"Id" integer generated always as identity primary key`. The dataset is small, so use `integer` for keys, not `bigint`. `Eternals` is the exception: its `Id` is the game's E number (E04 → 4), set explicitly. Use `timestamptz` for timestamps.
@@ -154,6 +157,7 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - A Postgres enum needs three things: `CREATE TYPE` in `Enums/`, a C# enum in `Server/Enums` whose member names match its values exactly, and a registration in `Program.cs`: `.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)`. Without the null name translator, Npgsql would expect snake_case values.
 - A value added with `ALTER TYPE ... ADD VALUE` can't be used in the transaction that adds it.
 - Game data is versioned by patch. Each entity has a stable identity table (`Eternals`, `Items`, `Abilities`) and a `...Versions` table. A version row is written only for a patch that changed something, and the state as of a patch is each entity's latest version released on or before it. An `AbilityVersions` row is a full snapshot: its levels, stats and mechanics hang off it. Correct data-entry mistakes in place; only real game changes get a new version.
+- Each new Arkheron build becomes a patch named after its version. The importer writes a version only for what changed and carries over what the API doesn't have: `DamageText`, `UpgradeEffect`, an eternal's `Title` and `Description`, and `IsActive`. It never changes glossary definitions, and new eternals and items start out of the game. Its mapping (mechanic names, stats from `cooldownSeconds`, `ammo` and the rest) must reproduce `Seed.sql`; `Import_WritesNoVersions_WhenTheBuildChangedNothing` fails if it doesn't, and `Import_LosesNothing_WhenTheBuildChangesEverything` checks nothing curated is lost.
 - The "latest version" rule lives in the `Latest...Versions` views (`LatestItemVersions`), which point each entity at its current version. Query through them rather than ordering versions in C#.
 
 ## Configuration and deployment
