@@ -4,6 +4,7 @@ import EternalAbilityCard from '../../components/cards/EternalAbilityCard';
 import ItemCard from '../../components/cards/ItemCard';
 import ShowcaseRow from '../../components/ShowcaseRow';
 import CardSkeleton from '../../components/skeletons/CardSkeleton';
+import usePreloadedVideos from '../../utilities/hooks/usePreloadedVideos';
 import useTheme from '../../utilities/hooks/useTheme';
 
 // Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
@@ -37,6 +38,11 @@ export default function Loadout({ ability, items, eternalSlug, isLoading }) {
   const [selectedKey, setSelectedKey] = useState(null);
   const entries = isLoading ? [] : getEntries(ability, items, eternalSlug);
   const selected = entries.find((entry) => entry.key === selectedKey) ?? entries[0];
+  const playableUrls = usePreloadedVideos(
+    entries.map((entry) => entry.videoUrl).filter(Boolean),
+    selected?.videoUrl,
+  );
+  const playableUrl = playableUrls[selected?.videoUrl];
 
   // With nothing selectable, which includes a failed load, the whole section is left out.
   return isLoading
@@ -62,7 +68,9 @@ export default function Loadout({ ability, items, eternalSlug, isLoading }) {
                 ))
               }
             </Box>
-            <ShowcaseRow videoUrl={selected.videoUrl}>
+            <ShowcaseRow
+              videoUrl={playableUrl}
+              isLoading={Boolean(selected.videoUrl) && !playableUrl}>
               {selected.Card}
             </ShowcaseRow>
           </Box>

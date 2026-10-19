@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ThemeProvider from '../../components/ThemeProvider';
@@ -38,8 +38,11 @@ function item(slug, name, slot) {
   };
 }
 
+// Videos download as they would from the server, and every other request gets the API response.
 function renderPage(slug, response) {
-  vi.stubGlobal('fetch', vi.fn(() => response));
+  vi.stubGlobal('fetch', vi.fn((url) => (
+    url.includes('.mp4') ? Promise.resolve(new Response('video')) : response
+  )));
   render(
     <ThemeProvider>
       <ToastProvider>
@@ -56,6 +59,7 @@ function renderPage(slug, response) {
 describe('EternalPage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('shows the eternal\'s name, title and lore', async () => {
@@ -111,7 +115,8 @@ describe('EternalPage', () => {
     expect(within(loadout).getByRole('button', { name: 'Shadow Stalk' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('plays an item\'s video when it has one', async () => {
+  it('plays an item\'s video from its downloaded copy', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:dancing-blade');
     renderPage('dahla', Promise.resolve(Response.json({
       ...ravah,
       slug: 'dahla',
@@ -120,7 +125,9 @@ describe('EternalPage', () => {
     })));
 
     const loadout = await screen.findByRole('region', { name: 'Loadout' });
-    expect(loadout.querySelector('video').getAttribute('src')).toMatch(/dancing-blade\/video\.mp4/);
+    await waitFor(() => expect(loadout.querySelector('video')).toHaveAttribute('src', 'blob:dancing-blade'));
+    expect(fetch)
+      .toHaveBeenCalledWith(expect.stringMatching(/dancing-blade\/video\.mp4/), expect.anything());
     expect(within(loadout).queryByText('Video coming soon')).not.toBeInTheDocument();
   });
 
