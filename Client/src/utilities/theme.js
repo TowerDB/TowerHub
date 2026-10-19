@@ -36,6 +36,8 @@ const layout = {
   gutter: { xs: 2, sm: 3 },
   pageY: { xs: 5, md: 8 },
   sectionGap: { xs: 4, md: 6 },
+  // Keeps lines of running text, such as the privacy policy, short enough to read comfortably.
+  readingWidth: '70ch',
 };
 
 // Strings, because sx multiplies a numeric borderRadius by shape.borderRadius.

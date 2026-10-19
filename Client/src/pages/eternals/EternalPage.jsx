@@ -1,7 +1,8 @@
 import { Box, Skeleton, Stack, Typography } from '@mui/material';
 import { useParams } from 'react-router';
 import Loadout from './Loadout';
-import useApi from '../../utilities/hooks/useApi';
+import PageMeta from '../../components/PageMeta';
+import useEternal from '../../utilities/hooks/useEternal';
 import useTheme from '../../utilities/hooks/useTheme';
 
 // Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
@@ -28,17 +29,20 @@ export default function EternalPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { slug } = useParams();
-  const { data: eternal, isLoading } = useApi(`/api/eternals/${slug}`, {
-    errorMessage: 'This eternal couldn\'t be loaded. Try again later.',
-  });
+  const { data: eternal, isLoading } = useEternal(slug);
   // The art needs only the slug, so it loads alongside the API call rather than after it.
   const auraUrl = auras[`../../assets/eternals/${slug}/aura.webp`];
   const keyartUrl = keyarts[`../../assets/eternals/${slug}/keyart.webp`];
   const smallKeyartUrl = smallKeyarts[`../../assets/eternals/${slug}/keyart-small.webp`];
   const setBonusIconUrl = setBonusIcons[`../../assets/eternals/${slug}/setbonus.webp`];
+  // The lore makes each eternal's description unique, and the rest names what people search for.
+  const description = eternal
+    ? `${eternal.name}, ${eternal.title}: set bonus, items and abilities. ${eternal.description}`
+    : undefined;
 
   return (
     <Stack sx={styles.root}>
+      <PageMeta title={eternal?.name} description={description} />
       <Box component="section" aria-labelledby="eternal-name" sx={styles.spotlight}>
         {auraUrl && <Box component="img" src={auraUrl} alt="" sx={styles.backdrop} />}
         {

@@ -5,9 +5,11 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Forwards API calls to the .NET server's "http" launch profile.
+    // Forwards API calls, and the sitemap the API builds, to the .NET server's "http" launch
+    // profile.
     proxy: {
       '/api': 'http://localhost:5080',
+      '/sitemap.xml': 'http://localhost:5080',
     },
   },
   test: {

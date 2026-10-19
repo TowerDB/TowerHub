@@ -80,6 +80,17 @@ describe('EternalPage', () => {
     expect(heading.nextElementSibling).toHaveTextContent('Ranged damage increased by 25%');
   });
 
+  it('titles the page after the eternal, and describes it with their title and lore', async () => {
+    renderPage('ravah', Promise.resolve(Response.json(ravah)));
+
+    await screen.findByRole('heading', { level: 1, name: 'Ravah' });
+    expect(document.title).toBe('Ravah — Tower');
+    expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
+      'content',
+      `Ravah, The Fading Huntress: set bonus, items and abilities. ${ravah.description}`,
+    );
+  });
+
   it('shows the aura and key art straight away, with placeholders until the text loads', () => {
     renderPage('ravah', new Promise(() => {}));
 

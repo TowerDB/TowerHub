@@ -1,12 +1,11 @@
 import { Box, Typography } from '@mui/material';
 import EternalGrid from '../../components/eternals/EternalGrid';
-import useApi from '../../utilities/hooks/useApi';
+import PageMeta from '../../components/PageMeta';
+import useEternals from '../../utilities/hooks/useEternals';
 
 export default function EternalsPage() {
   const styles = getStyles();
-  const { data: eternals, isLoading } = useApi('/api/eternals', {
-    errorMessage: 'The eternals couldn\'t be loaded. Try again later.',
-  });
+  const { data: eternals, isLoading } = useEternals();
 
   // Out of rotation goes last. The API sorts by name, and filtering keeps that order in each group.
   const ordered = eternals && [
@@ -16,6 +15,10 @@ export default function EternalsPage() {
 
   return (
     <Box component="section" aria-labelledby="eternals-heading">
+      <PageMeta
+        title="Eternals"
+        description="Every eternal in Arkheron, with their lore, set bonuses, items and abilities."
+      />
       <Typography variant="h1" id="eternals-heading" sx={styles.heading}>Eternals</Typography>
       <EternalGrid isLoading={isLoading} eternals={ordered} />
     </Box>

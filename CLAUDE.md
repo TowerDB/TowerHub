@@ -10,7 +10,7 @@ Tower is the Arkheron database and community hub. It's a monorepo with three par
 
 The prototype at https://bogrodnik.github.io/Tower/ is a **visual reference only**, for colors, layout and feel. Don't copy its code or structure, and don't build its features unless asked.
 
-Current state: the header/footer shell, a blank home page, an eternals page, a spotlight page for each eternal (key art with its name, title, lore and set bonus, then a loadout of item and ability icons, where the chosen one shows its card beside its demonstration video or a placeholder), `GET /api/health`, `GET /api/eternals` and `GET /api/eternals/{slug}`, the core data model (eternals, items and abilities, versioned by patch) with `Database/Seed.sql` for the initial data, an in-memory cache of the game data, and an automatic import of each new build from the Arkheron API.
+Current state: the header, a footer linking to the database, content and about pages, blank placeholder pages for the home page and every other route (items, builds, news, guides, profile, users and draft), a privacy policy, a not-found page, an eternals page, a spotlight page for each eternal (key art with its name, title, lore and set bonus, then a loadout of item and ability icons, where the chosen one shows its card beside its demonstration video or a placeholder), `GET /api/health`, `GET /api/eternals` and `GET /api/eternals/{slug}`, `/robots.txt` and a `/sitemap.xml` built from the game data, the core data model (eternals, items and abilities, versioned by patch) with `Database/Seed.sql` for the initial data, an in-memory cache of the game data, and an automatic import of each new build from the Arkheron API.
 
 ## Commands
 
@@ -66,6 +66,8 @@ else {
 - Import routing from `react-router`, not `react-router-dom`.
 - Style components with the style-object pattern below. Don't use CSS files, the `style` prop or styled-components. MUI 9 removed system props, so `<Box p={2}>` no longer works.
 - Call the API with relative `/api/...` URLs.
+- Every page renders `<PageMeta>` with its `title` and `description`, which React puts in the document head. A page with a fixed address, such as `/items`, is listed in `SitemapController`. A page whose addresses come from data, such as `/items/{slug}`, passes `noIndex` until it's designed. Then drop `noIndex` and add the query that lists its paths to `SitemapController`. Private pages, such as `/profile`, always pass `noIndex` and stay out of the sitemap.
+- `public/robots.txt` is a static file. It must never disallow `/api`, because crawlers fetch from it to render pages.
 - Tests use Vitest + Testing Library, in `*.test.jsx` files next to the code. Query by role or text. Import `describe`/`it`/`expect` from `vitest`, because globals are off.
 
 ### Component styling
@@ -129,7 +131,7 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - Folder names are lowercase (`controllers`, `models`, `accessors`, `utilities`) and namespaces are PascalCase (`Tower.Server.Accessors`).
 - Requests flow controller → accessor → `TowerDbContext`. Controllers only deal with HTTP: routing, validation and status codes. They never use the DbContext directly. Accessors own the queries and are registered in `Program.cs` with `AddScoped`.
 - Accessors project straight into response models with `Select` rather than loading entities with `Include` and mapping them afterwards. A projection used in more than one query is a static `Expression<Func<...>>` in `utilities/Expressions.cs`. A whole query projection can be an `IQueryable` extension in `utilities/extensions/`, such as `EternalExtensions.SelectDetails`. Extensions never take the DbContext; they reach related rows through navigations, such as `Item.Latest` and `Ability.Latest`.
-- Controllers use `[ApiController]` and `[Route("api/[controller]")]`, and every route lives under `/api`.
+- Controllers use `[ApiController]` and `[Route("api/[controller]")]`, and every route lives under `/api`. The one exception is `SitemapController`, which serves `/sitemap.xml` at the root because crawlers look for it there.
 - `models/entities/` holds entity classes that map 1:1 to tables and views (`Tower.Server.Models.Entities`), `models/responses/` the response models, and `models/arkheron/` the Arkheron API's payloads. Never return entities from a controller; map them to response models first.
 - Controllers read game data from `GameDataCache`, which holds all of it in memory. There's no background job: the cache goes cold 4 hours after it last checked api.arkheron.net, and the next request checks `items/index.json` again, with concurrent requests waiting on the same check. When its `version` isn't a patch yet, `ArkheronImporter` imports the build and the data is reloaded. Otherwise only the time of the check changes. Edits made straight to the database only show after a restart.
 - Enums live in `Enums/` (`Tower.Server.Enums`), not `models/`.
@@ -160,8 +162,31 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - Each new Arkheron build becomes a patch named after its version. The importer writes a version only for what changed and carries over what the API doesn't have: `DamageText`, `UpgradeEffect`, an eternal's `Title` and `Description`, and `IsActive`. It never changes glossary definitions, and new eternals and items start out of the game. Its mapping (mechanic names, stats from `cooldownSeconds`, `ammo` and the rest) must reproduce `Seed.sql`; `Import_WritesNoVersions_WhenTheBuildChangedNothing` fails if it doesn't, and `Import_LosesNothing_WhenTheBuildChangesEverything` checks nothing curated is lost.
 - The "latest version" rule lives in the `Latest...Versions` views (`LatestItemVersions`), which point each entity at its current version. Query through them rather than ordering versions in C#.
 
+## Privacy policy
+
+The policy in `Client/src/pages/privacy/PrivacyPolicyPage.jsx` must stay true. Today it promises that Tower:
+
+- has no accounts, sign-ups or forms
+- uses no cookies, analytics, ads or other tracking
+- stores nothing in the browser
+- serves its own fonts, images and videos, so the browser contacts no other service
+- has visitors' IP addresses and browser details only in Railway's request logs
+
+It also promises to change before Tower starts collecting anything. So the policy update ships in the same change as the feature that needs it, never after.
+
+- When planning a feature, check it against that list. If it breaks a promise, the policy update is a step in the plan.
+- Changes that need an update include: accounts or sign-in; cookies, `localStorage` or `sessionStorage`, even for a UI preference; analytics or error tracking; third-party scripts, fonts, embeds or CDNs; anything users submit, such as builds, guides or comments; email; logging personal data on the server; and any new service that handles visitors' data.
+- When accounts arrive, the policy must cover:
+  - what's stored for each account, why, and for how long
+  - which sign-in provider is used and what it shares
+  - what's public, such as `/users/{id}`, builds and guides
+  - how to delete an account and its data
+- Every update moves the "Last updated" date to the day the change ships, and updates the list above to match.
+- Don't promise anything the code doesn't do. Point out changes that may need a legal review, such as new personal data or a new service that handles it, rather than deciding them yourself.
+
 ## Configuration and deployment
 
+- The site lives at https://towerdb.gg. `Client/public/robots.txt`, `PageMeta` and `SitemapController` each write the domain out, so a domain change means updating all three.
 - The app ships as one container (`Dockerfile`). The API serves the built client from `wwwroot` and returns `index.html` for any route that isn't an API route or a file, so client routes work on refresh. Unknown `/api` routes return 404.
 - Postgres runs as its own Railway service with no public access, reached only over the private network. It is never part of the app image. Schema changes aren't part of a deploy: they're applied to it by hand, before the code that needs them ships.
 - If Server gains a reference to a new project, add that project's `.csproj` to the restore step in the `Dockerfile`.
