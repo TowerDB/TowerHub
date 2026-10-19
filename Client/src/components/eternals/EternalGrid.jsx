@@ -9,17 +9,21 @@ export default function EternalGrid({ eternals, isLoading }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
-  return isLoading ? <EternalGridSkeleton /> : (
-    <Box component="ul" sx={styles.root}>
-      {
-        eternals.map((eternal) => (
-          <li key={eternal.slug}>
-            <EternalThumbnail eternal={eternal} />
-          </li>
-        ))
-      }
-    </Box>
-  );
+  return isLoading
+    ? <EternalGridSkeleton />
+    : eternals
+      ? (
+          <Box component="ul" sx={styles.root}>
+            {
+              eternals.map((eternal) => (
+                <li key={eternal.slug}>
+                  <EternalThumbnail eternal={eternal} />
+                </li>
+              ))
+            }
+          </Box>
+        )
+      : null;
 }
 
 function EternalGridSkeleton() {

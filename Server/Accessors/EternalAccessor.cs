@@ -40,7 +40,7 @@ public class EternalAccessor(TowerDbContext db)
             .Include(latest => latest.Eternal)
             .Include(latest => latest.Version)
             .SingleOrDefaultAsync(latest => latest.Eternal.Slug == slug, cancellationToken);
-        
+
         if (eternal is null)
         {
             return null;

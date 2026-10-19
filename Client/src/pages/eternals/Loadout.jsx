@@ -38,36 +38,40 @@ export default function Loadout({ ability, items, eternalSlug, isLoading }) {
   const entries = isLoading ? [] : getEntries(ability, items, eternalSlug);
   const selected = entries.find((entry) => entry.key === selectedKey) ?? entries[0];
 
-  return isLoading ? (
-      <LoadoutSkeleton />
-    ) : (
-      <Box component="section" aria-labelledby="loadout-heading">
-        <Typography variant="h2" id="loadout-heading" sx={styles.heading}>Loadout</Typography>
-        <Box sx={styles.icons}>
-        {
-          entries.map((entry) => (
-            <Box
-              component="button"
-              type="button"
-              key={entry.key}
-              aria-label={entry.name}
-              aria-pressed={entry === selected}
-              onClick={() => setSelectedKey(entry.key)}
-              sx={[styles.icon, entry === selected && styles.selectedIcon]} >
-              {entry.iconUrl && <Box component="img" src={entry.iconUrl} alt="" sx={styles.iconImage} />}
+  // With nothing selectable, which includes a failed load, the whole section is left out.
+  return isLoading
+    ? <LoadoutSkeleton />
+    : selected
+      ? (
+          <Box component="section" aria-labelledby="loadout-heading">
+            <Typography variant="h2" id="loadout-heading" sx={styles.heading}>Loadout</Typography>
+            <Box sx={styles.icons}>
+              {
+                entries.map((entry) => (
+                  <Box
+                    component="button"
+                    type="button"
+                    key={entry.key}
+                    aria-label={entry.name}
+                    aria-pressed={entry === selected}
+                    onClick={() => setSelectedKey(entry.key)}
+                    sx={[styles.icon, entry === selected && styles.selectedIcon]}
+                  >
+                    {entry.iconUrl && <Box component="img" src={entry.iconUrl} alt="" sx={styles.iconImage} />}
+                  </Box>
+                ))
+              }
             </Box>
-          ))
-        }
-        </Box>
-        <ShowcaseRow videoUrl={selected.videoUrl}>
-          {selected.Card}
-        </ShowcaseRow>
-      </Box>
-    );
+            <ShowcaseRow videoUrl={selected.videoUrl}>
+              {selected.Card}
+            </ShowcaseRow>
+          </Box>
+        )
+      : null;
 }
 
 function getEntries(ability, items, eternalSlug) {
-  const entries = items.map((item) => ({
+  const entries = (items ?? []).map((item) => ({
     key: item.slug,
     slot: item.slot,
     name: item.name,
@@ -76,14 +80,16 @@ function getEntries(ability, items, eternalSlug) {
     Card: <ItemCard item={item} />,
   }));
 
-  entries.push({
-    key: 'ability',
-    slot: 'Ability',
-    name: ability.name,
-    iconUrl: abilityIcons[`../../assets/eternals/${eternalSlug}/ability.webp`],
-    videoUrl: abilityVideo[`../../assets/eternals/${eternalSlug}/video.mp4`],
-    Card: <EternalAbilityCard ability={ability} eternalSlug={eternalSlug} />,
-  });
+  if (ability) {
+    entries.push({
+      key: 'ability',
+      slot: 'Ability',
+      name: ability.name,
+      iconUrl: abilityIcons[`../../assets/eternals/${eternalSlug}/ability.webp`],
+      videoUrl: abilityVideo[`../../assets/eternals/${eternalSlug}/video.mp4`],
+      Card: <EternalAbilityCard ability={ability} eternalSlug={eternalSlug} />,
+    });
+  }
 
   return entries.sort((first, second) => (
     slotOrder.indexOf(first.slot) - slotOrder.indexOf(second.slot)
@@ -98,11 +104,11 @@ function LoadoutSkeleton() {
     <Box role="progressbar" aria-label="Loading loadout">
       <Typography variant="h2" sx={styles.heading}>Loadout</Typography>
       <Box sx={styles.icons}>
-      {
-        Array.from({ length: skeletonCount }, (_, index) => (
-          <Skeleton key={index} variant="rectangular" sx={styles.iconSkeleton} />
-        ))
-      }
+        {
+          Array.from({ length: skeletonCount }, (_, index) => (
+            <Skeleton key={index} variant="rectangular" sx={styles.iconSkeleton} />
+          ))
+        }
       </Box>
       <ShowcaseRow isLoading>
         <CardSkeleton lines={6} />
