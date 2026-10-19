@@ -105,7 +105,7 @@ const theme = createTheme({
     h4: { ...heading, fontSize: '1.25rem' },
     h5: { ...heading, fontSize: '1.125rem' },
     h6: { ...heading, fontSize: '1rem' },
-    overline: { fontWeight: 600, letterSpacing: '0.15em' },
+    overline: { fontWeight: 600, letterSpacing: '0.15em', lineHeight: 1.5 },
     button: { fontWeight: 600, textTransform: 'none' },
     // The TOWER wordmark in the header and footer.
     brand: {
@@ -152,6 +152,12 @@ const theme = createTheme({
     // Stop dark mode from tinting Paper by elevation.
     MuiPaper: {
       styleOverrides: { root: { backgroundImage: 'none' } },
+    },
+    // Overlines label sections and cards, so they sit a step back from the text they head.
+    MuiTypography: {
+      styleOverrides: {
+        overline: ({ theme }) => ({ color: theme.palette.text.secondary }),
+      },
     },
     MuiAppBar: {
       defaultProps: { elevation: 0, color: 'transparent' },

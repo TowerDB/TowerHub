@@ -26,7 +26,7 @@ function CardHeader({ id, iconUrl, title, subtitle, accent }) {
         {iconUrl && <Box component="img" src={iconUrl} alt="" loading="lazy" sx={styles.icon} />}
       </Box>
       <Box sx={styles.headerText}>
-        <Typography variant="overline" component="p" sx={styles.subtitle}>
+        <Typography variant="overline" component="p">
           {subtitle}
           {
             accent && (
@@ -81,10 +81,6 @@ function getStyles(theme) {
       flexDirection: 'column',
       gap: 0.25,
       minWidth: 0,
-    },
-    subtitle: {
-      color: theme.palette.text.secondary,
-      lineHeight: 1.5,
     },
     accent: {
       color: theme.palette.primary.main,

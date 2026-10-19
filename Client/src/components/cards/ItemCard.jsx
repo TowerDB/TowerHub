@@ -45,7 +45,7 @@ export default function ItemCard({ item, eternalName }) {
       {
         upgrades.length > 0 && (
           <CardSection>
-            <Typography variant="overline" component="h4" sx={styles.heading}>Upgrades</Typography>
+            <Typography variant="overline" component="h4">Upgrades</Typography>
             <Box component="ul" sx={styles.upgrades}>
               {
                 upgrades.map((upgrade) => (
@@ -74,10 +74,6 @@ function getStyles(theme) {
     lore: {
       color: theme.palette.text.secondary,
       fontStyle: 'italic',
-    },
-    heading: {
-      color: theme.palette.text.secondary,
-      lineHeight: 1.5,
     },
     upgrades: {
       display: 'flex',

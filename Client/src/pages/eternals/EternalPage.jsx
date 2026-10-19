@@ -63,7 +63,7 @@ export default function EternalPage() {
                 <Typography variant="h4" component="p" sx={styles.title}>{eternal.title}</Typography>
                 <Typography sx={styles.description}>{eternal.description}</Typography>
                 <Box sx={styles.setBonus}>
-                  <Typography variant="overline" component="h2" sx={styles.setBonusHeading}>
+                  <Typography variant="overline" component="h2">
                     {
                       setBonusIconUrl && (
                         <Box component="img" src={setBonusIconUrl} alt="" sx={styles.setBonusIcon} />
@@ -183,10 +183,6 @@ function getStyles(theme) {
       mt: 1,
       pl: 1.5,
       borderLeft: `2px solid ${theme.palette.secondary.main}`,
-    },
-    setBonusHeading: {
-      color: theme.palette.text.secondary,
-      lineHeight: 1.5,
     },
     setBonusIcon: {
       height: '1.25em',

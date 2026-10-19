@@ -36,7 +36,6 @@ function getStyles(theme, unlockedAtLevel) {
       'position': 'relative',
       'height': 'auto',
       'py': 0.25,
-      'lineHeight': 1.5,
       'borderRadius': theme.tokens.radius.sm,
       'bgcolor': theme.palette.background.default,
       'border': `1px solid ${theme.palette.divider}`,
