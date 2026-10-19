@@ -45,7 +45,7 @@ export default function usePreloadedVideos(urls, priorityUrl) {
     }
 
     downloadAll();
-    
+
     return () => {
       controller.abort();
       objectUrls.forEach((objectUrl) => URL.revokeObjectURL(objectUrl));

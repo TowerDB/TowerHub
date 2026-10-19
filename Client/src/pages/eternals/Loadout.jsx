@@ -70,7 +70,8 @@ export default function Loadout({ ability, items, eternalSlug, isLoading }) {
             </Box>
             <ShowcaseRow
               videoUrl={playableUrl}
-              isLoading={Boolean(selected.videoUrl) && !playableUrl}>
+              isLoading={Boolean(selected.videoUrl) && !playableUrl}
+            >
               {selected.Card}
             </ShowcaseRow>
           </Box>
