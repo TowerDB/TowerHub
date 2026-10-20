@@ -108,12 +108,15 @@ describe('FilterGrid', () => {
     it('shows a set of cards, and Load more adds the next set until every card shows', () => {
       renderPosts({ variant: 'card' });
 
-      expect(shownTitles()).toHaveLength(12);
+      expect(shownTitles()).toHaveLength(9);
       expect(shownTitles()[0]).toBe('Patch notes 1');
       expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/news/post-1');
 
       fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
-      expect(shownTitles()).toHaveLength(24);
+      expect(shownTitles()).toHaveLength(18);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      expect(shownTitles()).toHaveLength(27);
 
       fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
       expect(shownTitles()).toHaveLength(30);
@@ -126,22 +129,22 @@ describe('FilterGrid', () => {
 
       chooseCategory('Event');
 
-      expect(shownTitles()).toHaveLength(12);
+      expect(shownTitles()).toHaveLength(9);
       expect(shownTitles().every((title) => title.startsWith('Event'))).toBe(true);
       expect(screen.getByText('15 results')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Load more' })).toBeInTheDocument();
     });
   });
 
-  describe('grid variant', () => {
+  describe('list variant', () => {
     it('shows placeholder rows while the results load', () => {
-      renderPosts({ variant: 'grid', items: null, isLoading: true });
+      renderPosts({ variant: 'list', items: null, isLoading: true });
 
       expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
     });
 
     it('shows a page of rows, with page controls to move between pages', () => {
-      renderPosts({ variant: 'grid' });
+      renderPosts({ variant: 'list' });
 
       expect(shownTitles()).toHaveLength(20);
       expect(screen.getAllByRole('link')[0]).toHaveAttribute('href', '/news/post-1');
@@ -152,7 +155,7 @@ describe('FilterGrid', () => {
     });
 
     it('draws each row as a link with its icon, title and subtitle, then a cell for each column', () => {
-      renderPosts({ variant: 'grid', columns: [{ label: 'Slug', getValue: (post) => post.slug }] });
+      renderPosts({ variant: 'list', columns: [{ label: 'Slug', getValue: (post) => post.slug }] });
 
       const row = screen.getAllByRole('link')[0];
       expect(row).toHaveAttribute('href', '/news/post-1');
@@ -163,20 +166,20 @@ describe('FilterGrid', () => {
 
     it('heads the rows with column labels, in the rows and while they load', () => {
       const columns = [{ label: 'Type', getValue: (post) => post.category }];
-      renderPosts({ variant: 'grid', items: null, isLoading: true, titleLabel: 'Post', columns });
+      renderPosts({ variant: 'list', items: null, isLoading: true, titleLabel: 'Post', columns });
       const skeleton = screen.getByRole('progressbar', { name: 'Loading posts' });
       expect(within(skeleton).getByText('Post')).toBeInTheDocument();
       expect(within(skeleton).getByText('Type')).toBeInTheDocument();
 
       cleanup();
-      renderPosts({ variant: 'grid', titleLabel: 'Post', columns });
+      renderPosts({ variant: 'list', titleLabel: 'Post', columns });
       expect(screen.getByText('Post')).toBeInTheDocument();
       expect(screen.getByText('Type')).toBeInTheDocument();
       expect(shownTitles()).toHaveLength(20);
     });
 
     it('goes back to the first page when a filter changes', () => {
-      renderPosts({ variant: 'grid' });
+      renderPosts({ variant: 'list' });
       fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
 
       search('Patch');
@@ -189,7 +192,7 @@ describe('FilterGrid', () => {
     it('scrolls back up to the rows after a page change, if they start above the screen', () => {
       Element.prototype.scrollIntoView = vi.fn();
       const top = vi.spyOn(Element.prototype, 'getBoundingClientRect');
-      renderPosts({ variant: 'grid' });
+      renderPosts({ variant: 'list' });
 
       top.mockReturnValue({ top: 200 });
       fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
@@ -217,7 +220,7 @@ describe('FilterGrid', () => {
   });
 
   it('says when nothing matches the filters', () => {
-    renderPosts({ variant: 'grid' });
+    renderPosts({ variant: 'list' });
 
     search('Tournament');
 
