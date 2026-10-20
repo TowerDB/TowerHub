@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** scaffold only. The site has a header, a footer and a blank home page; the API has one health-check endpoint. No features yet.
+**Status:** early. The site has a header, a footer, a blank home page and an eternals page; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 0.23.0. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 
@@ -12,7 +12,7 @@ The [original prototype](https://bogrodnik.github.io/Tower/) is the visual refer
 | -------- | -------------------------------------------------------------------- |
 | Client   | React 19 (JavaScript), Vite, MUI 9, React Router 8                   |
 | API      | ASP.NET Core Web API on .NET 10, EF Core with Npgsql                 |
-| Database | PostgreSQL 18; the schema is plain SQL scripts, applied by DbUp       |
+| Database | PostgreSQL 18; the schema is plain SQL scripts, applied by hand       |
 | Tests    | Vitest + Testing Library (client), NUnit + Testcontainers (API)      |
 | CI       | GitHub Actions                                                       |
 
@@ -28,13 +28,16 @@ The [original prototype](https://bogrodnik.github.io/Tower/) is the visual refer
 # 1. Start Postgres on localhost:5432
 docker compose up -d
 
-# 2. Apply the database scripts
-dotnet run --project Database
+# 2. Create the schema (see "Changing the database" for the order)
+docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Enums/ItemSlot.sql
 
-# 3. Start the API on http://localhost:5080
+# 3. Load the game data
+docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Seed.sql
+
+# 4. Start the API on http://localhost:5080
 dotnet run --project Server
 
-# 4. In a second terminal, start the client on http://localhost:5173
+# 5. In a second terminal, start the client on http://localhost:5173
 cd Client
 npm install
 npm run dev
@@ -50,21 +53,27 @@ To stop Postgres, run `docker compose down`. Add `-v` to also delete its data.
 Client/                  React app
   src/
     assets/              Images, icons and other files imported by components
-    components/          Reusable UI: Layout, Header, Footer, ThemeProvider
-    pages/               One component per route (HomePage)
-    utilities/           Theme, hooks and helpers (theme.js, useTheme.js)
-Database/                C# console app that applies the SQL scripts to Postgres
-  enums/                 CREATE TYPE ... AS ENUM scripts
-  tables/                CREATE TABLE / ALTER TABLE scripts
+    components/          Reusable UI: Layout, Header, Footer, EternalThumbnail, ToastProvider, ...
+      skeletons/         Reusable loading placeholders, such as CardSkeleton
+    pages/               One component per route (HomePage, EternalsPage, ...)
+    utilities/           Theme and helpers (theme.js), plus hooks/ (useTheme.js, useApi.js, useToast.js)
+Database/                SQL that defines the schema, applied by hand
+  Enums/                 One CREATE TYPE ... AS ENUM per file, named after the type
+  Tables/                One CREATE TABLE per file, named after the table
+  Views/                 One CREATE OR REPLACE VIEW per file, named after the view
+  Seed.sql               Initial game data, run once on an empty database
 Server/                  ASP.NET Core Web API
   controllers/           HTTP endpoints, kept thin
-  models/                Entity classes (one per table) and request/response models
+  models/
+    entities/            Entity classes, one per table or view
+    responses/           What the API returns
+    arkheron/            What the Arkheron API returns
   accessors/             Data access: TowerDbContext and query classes
-  utilities/             Shared helpers
+  utilities/             Shared helpers and the background sync with the Arkheron API
 Tests/                   NUnit tests for the API, run against a real Postgres in Docker
 compose.yaml             Local Postgres container
-Dockerfile               Production container: API, built client and migrator
-Tower.slnx               .NET solution (Database, Server, Tests)
+Dockerfile               Production container: API and built client
+Tower.slnx               .NET solution (Server, Tests)
 ```
 
 ## Common commands
@@ -84,27 +93,43 @@ Client, from `Client/`:
 | Command                         | What it does                                  |
 | ------------------------------- | --------------------------------------------- |
 | `dotnet run --project Server`   | Run the API                                   |
-| `dotnet run --project Database` | Apply any new SQL scripts                     |
 | `dotnet test`                   | Run the NUnit tests (Docker must be running)  |
 | `dotnet format`                 | Format C# according to `.editorconfig`        |
 
 ## Changing the database
 
-The schema is defined by the SQL files in `Database/`, not by C# code.
+The schema is defined by the SQL files in `Database/`, not by C# code. There's no migrator: each file holds the current definition of one enum type, table or view, and changes are applied to each database by hand.
 
-1. Add a new script named `NNNN_description.sql`, using the next number in that folder:
-   - `Database/enums/0001_create_item_rarity.sql` for a Postgres enum type
-   - `Database/tables/0001_create_items.sql` for a table, or a later `ALTER TABLE` change
-2. Run `dotnet run --project Database`. Only scripts that haven't run yet are applied, and each one is recorded in the `schema_versions` table.
-3. Add or update the matching entity class in `Server/models` and its `DbSet` in `Server/accessors/TowerDbContext.cs`.
+- **New enum, table or view:** add `Database/Enums/<TypeName>.sql`, `Database/Tables/<TableName>.sql` or `Database/Views/<ViewName>.sql`, then run it.
+- **Change to a view:** edit its file and rerun it. It's a `create or replace view`, so the file is its own `ALTER`.
+- **Change to an existing one:** edit its file so it stays the current definition, then run the matching `ALTER` against each database.
+- In both cases, add or update the entity class in `Server/models` and its `DbSet` in `Server/Accessors/TowerDbContext.cs`.
 
-Scripts run in name order: everything in `enums/` first, then everything in `tables/`.
+To build a database from scratch, run every script in `Enums/` first, then the scripts in `Tables/`, each after any table it references, then the scripts in `Views/`. To run one against the local database:
 
-**Never edit a script once it has been merged.** It has already run against other databases and won't run again. Write a new script that makes the change instead.
+```sh
+docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Tables/Patches.sql
+```
+
+The tests build their database the same way, working out the table order from each script's `references`. That's why a table script must create only its own table and be named after it.
+
+Names are PascalCase, so they must be double-quoted in SQL: `select "Name" from "Items"`.
+
+## Game data updates
+
+The game data comes from the [Arkheron API](https://api.arkheron.net/items/index.json). The cache goes cold 4 hours after it last checked, and the next request that needs game data reads `items/index.json`. Nothing checks on a timer. If its `version` isn't in `Patches` yet, it downloads `items/en-US.json` and records the build as a patch named after that version:
+
+- An eternal, item or ability gets a new version only if the build changed something the Arkheron API supplies.
+- What the Arkheron API doesn't have carries over from the previous version: damage text, upgrade effects, eternal titles and lore, and whether each is in the game. Glossary definitions are never changed.
+- New eternals and items start out of the game, with no damage text. The log lists them so they can be filled in.
+
+Game data is cached in memory and only reloaded after an import, so edits made straight to the database show after the app restarts.
+
+Run `Database/Seed.sql` before the API first starts against a new database. Otherwise the API imports the build itself, without the damage text, titles and other curated data the seed has.
 
 ## Theme
 
-The site is dark mode only and uses the prototype's palette. The theme lives in `Client/src/utilities/theme.js`. Components read it through the `useTheme` hook in `Client/src/utilities/useTheme.js` or through MUI's `sx` prop.
+The site is dark mode only and uses the prototype's palette. The theme lives in `Client/src/utilities/theme.js`. Components read it through the `useTheme` hook in `Client/src/utilities/hooks/useTheme.js` or through MUI's `sx` prop.
 
 | Role                    | Color     |
 | ----------------------- | --------- |
@@ -134,17 +159,18 @@ A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `
 
 | Variable                   | Needed                | Notes                                                       |
 | -------------------------- | --------------------- | ----------------------------------------------------------- |
-| `ConnectionStrings__Tower` | Always                | Postgres connection string, also read by the Database tool  |
+| `ConnectionStrings__Tower` | Always                | Postgres connection string                                  |
 | `PORT`                     | Railway               | Set to `8080`, the port the container listens on            |
 | `ASPNETCORE_ENVIRONMENT`   | No                    | Defaults to `Production` in the container                   |
+| `Arkheron__BaseUrl`        | No                    | Defaults to `https://api.arkheron.net/`                     |
 
 **Client variables:** Vite compiles any `VITE_*` variable into the JavaScript at build time, so anyone using the site can read it. Never put a secret in one. The client doesn't need any yet, because it calls the API at relative `/api` paths.
 
 ## Deployment
 
-The `Dockerfile` builds a single container. The API serves the built client, so the site and the API share one address. Postgres is not in this container; it runs as its own service. The image does include the migrator from `Database/` at `/app/migrator`, which applies new SQL scripts to that database and then exits.
+The `Dockerfile` builds a single container. The API serves the built client, so the site and the API share one address. Postgres is not in this container; it runs as its own service. Schema changes aren't part of a deploy: apply them to the database by hand before deploying code that needs them.
 
-To run the container locally against the compose database, first apply the scripts with `dotnet run --project Database`, then:
+To run the container locally against the compose database, first create the schema (see [Changing the database](#changing-the-database)), then:
 
 ```sh
 docker build -t tower .
@@ -167,7 +193,6 @@ Then open http://localhost:8080.
    `RAILWAY_PRIVATE_DOMAIN` is the database's private-network address, so the connection never leaves Railway's internal network. Don't use `DATABASE_URL` here: Npgsql doesn't accept the `postgresql://` URL format.
 
 4. In the app service's **Settings**:
-   - **Pre-deploy command:** `dotnet /app/migrator/Tower.Database.dll`. This applies new SQL scripts before each release. If a script fails, the deploy stops.
    - **Healthcheck path:** `/api/health`
    - **Wait for CI:** on, so a commit deploys only after the GitHub Actions checks pass.
 5. Under **Networking**, generate a domain using port `8080`.

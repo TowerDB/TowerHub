@@ -8,19 +8,15 @@ RUN npm ci
 COPY Client/ ./
 RUN npm run build
 
-# Publish the API, with the built client in wwwroot, and the database migrator.
+# Publish the API, with the built client in wwwroot.
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
 WORKDIR /src
 COPY global.json ./
 COPY Server/Tower.Server.csproj Server/
-COPY Database/Tower.Database.csproj Database/
-RUN dotnet restore Server/Tower.Server.csproj \
-    && dotnet restore Database/Tower.Database.csproj
+RUN dotnet restore Server/Tower.Server.csproj
 COPY Server/ Server/
-COPY Database/ Database/
 COPY --from=client /src/Client/dist/ Server/wwwroot/
-RUN dotnet publish Server/Tower.Server.csproj -c Release -o /app --no-restore \
-    && dotnet publish Database/Tower.Database.csproj -c Release -o /app/migrator --no-restore
+RUN dotnet publish Server/Tower.Server.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app

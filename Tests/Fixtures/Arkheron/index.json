@@ -1,0 +1,64 @@
+{
+  "version": "0.23.0",
+  "generatedAtUtc": "2026-10-07T10:28:25.2202106Z",
+  "iconsPath": "icons/",
+  "locales": [
+    {
+      "code": "en-US",
+      "file": "en-US.json"
+    },
+    {
+      "code": "de-DE",
+      "file": "de-DE.json"
+    },
+    {
+      "code": "es-ES",
+      "file": "es-ES.json"
+    },
+    {
+      "code": "es-MX",
+      "file": "es-MX.json"
+    },
+    {
+      "code": "fr-FR",
+      "file": "fr-FR.json"
+    },
+    {
+      "code": "it-IT",
+      "file": "it-IT.json"
+    },
+    {
+      "code": "ja-JP",
+      "file": "ja-JP.json"
+    },
+    {
+      "code": "ko-KR",
+      "file": "ko-KR.json"
+    },
+    {
+      "code": "pl-PL",
+      "file": "pl-PL.json"
+    },
+    {
+      "code": "pt-BR",
+      "file": "pt-BR.json"
+    },
+    {
+      "code": "ru-RU",
+      "file": "ru-RU.json"
+    },
+    {
+      "code": "zh-CN",
+      "file": "zh-CN.json"
+    },
+    {
+      "code": "zh-TW",
+      "file": "zh-TW.json"
+    }
+  ],
+  "counts": {
+    "items": 168,
+    "eternals": 12,
+    "metaAbilities": 13
+  }
+}
