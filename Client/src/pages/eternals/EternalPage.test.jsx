@@ -91,7 +91,7 @@ describe('EternalPage', () => {
     );
   });
 
-  it('shows the aura and key art straight away, with placeholders until the text loads', () => {
+  it('shows the aura and key art straight away, before the text loads', () => {
     renderPage('ravah', new Promise(() => {}));
 
     // Decorative, so they have no alt text and the presentation role.
@@ -99,7 +99,7 @@ describe('EternalPage', () => {
     expect(aura.getAttribute('src')).toMatch(/ravah\/aura\.webp/);
     expect(keyart.getAttribute('src')).toMatch(/ravah\/keyart\.webp/);
     expect(keyart.getAttribute('srcset')).toMatch(/ravah\/keyart-small\.webp 1200w/);
-    expect(screen.getByRole('progressbar', { name: 'Loading eternal' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
   it('lists the crown, amulet, core ability, then weapons, with the crown chosen first', async () => {

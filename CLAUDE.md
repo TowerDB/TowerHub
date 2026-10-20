@@ -110,7 +110,8 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - Take colors from `theme.palette`: `primary.main`, `secondary.main`, `error.main`, `text.primary`, `text.secondary`, `text.muted`, `background.default`, `background.paper` and `divider`.
 - Spacing is in MUI units, where 1 = 8px, so `p: 2` is 16px. `borderRadius: 1` is 6px; use `tokens.radius.sm` or `.lg` for 3px or 10px.
 - For typography, use the `variant` prop: `h1`–`h6` are Rajdhani, `body1`/`body2`/`caption` are Inter, and `brand` is the TOWER wordmark.
-- `theme.tokens` holds values MUI has no slot for: `layout` (maxWidth, gutter, pageY, sectionGap, headerHeight), `shadows` (glows), `gradients`, `radius`, and the raw `colors` and `fonts`.
+- `theme.tokens` holds values MUI has no slot for: `layout` (maxWidth, gutter, pageY, sectionGap, headerHeight), `shadows` (glows), `gradients`, `radius`, `motion` (easings, durations, stagger and keyframes), and the raw `colors` and `fonts`.
+- Animate with the keyframes in `tokens.motion`, applied through `animation` in a style object. For something arriving, spread `entrance(theme, order)` from `utilities/motion.js`; `order` staggers siblings. The keyframes move with `translate` and `scale`, not `transform`, so they don't fight an element's own transform. Reduced motion is handled once in the theme's `CssBaseline`, so components don't check `prefers-reduced-motion`.
 - Read the theme with `useTheme` from `src/utilities/hooks/useTheme`. ESLint blocks MUI's own `useTheme`.
 - A new design value goes into `theme.js` first. A style that repeats across the app belongs in a `components` override in the theme, not copied between style objects.
 - `<Container>` already applies the 1400px max width and the side gutters. `Layout` wraps every page in one, so pages must not add their own horizontal padding.

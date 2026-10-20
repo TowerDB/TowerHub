@@ -24,6 +24,8 @@ export default function ShowcaseRow({ children, isLoading, videoUrl }) {
 }
 
 function getStyles(theme) {
+  const { keyframes, duration, easing } = theme.tokens.motion;
+
   return {
     root: {
       display: 'grid',
@@ -37,6 +39,7 @@ function getStyles(theme) {
       bgcolor: theme.palette.background.default,
       border: `1px solid ${theme.palette.divider}`,
       borderRadius: 1,
+      animation: `${keyframes.fade} ${duration.short}ms ${easing.enter} both`,
     },
     placeholder: {
       display: 'flex',

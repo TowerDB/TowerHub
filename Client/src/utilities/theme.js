@@ -2,7 +2,7 @@ import '@fontsource/rajdhani/500.css';
 import '@fontsource/rajdhani/600.css';
 import '@fontsource/rajdhani/700.css';
 import '@fontsource-variable/inter';
-import { createTheme, responsiveFontSizes } from '@mui/material/styles';
+import { createTheme, keyframes, responsiveFontSizes } from '@mui/material/styles';
 
 const colors = {
   background: '#05070d',
@@ -80,7 +80,35 @@ const levelColors = {
   3: colors.ember,
 };
 
-export const tokens = { colors, fonts, layout, radius, shadows, gradients, levelColors };
+// Durations are in ms. Entrances ease out sharply, so things arrive fast and settle gently.
+const motion = {
+  easing: {
+    enter: 'cubic-bezier(0.16, 1, 0.3, 1)',
+  },
+  duration: {
+    short: 400,
+    enter: 650,
+    long: 1600,
+  },
+  // Between siblings that enter one after another.
+  stagger: 80,
+  // These animate translate and scale rather than transform, so they don't override an
+  // element's own transform. Most set only a first frame, so they end on the element's own styles.
+  keyframes: {
+    rise: keyframes`from { opacity: 0; translate: 0 16px; filter: blur(4px); }`,
+    fade: keyframes`from { opacity: 0; }`,
+    // Comes into focus.
+    focus: keyframes`from { opacity: 0; filter: blur(8px); }`,
+    // From the side --slide-from gives: a length, negative for the left.
+    slide: keyframes`from { opacity: 0; translate: var(--slide-from) 0; }`,
+    // Grows down from a top transform origin.
+    draw: keyframes`from { scale: 1 0; }`,
+    // Spreads out and fades away, to acknowledge a choice.
+    ping: keyframes`from { opacity: 1; } to { opacity: 0; scale: 1.3; }`,
+  },
+};
+
+export const tokens = { colors, fonts, layout, radius, shadows, gradients, levelColors, motion };
 
 const heading = { fontFamily: fonts.heading, fontWeight: 700, letterSpacing: '0.03em' };
 
@@ -133,6 +161,17 @@ const theme = createTheme({
           minHeight: '100dvh',
           display: 'flex',
           flexDirection: 'column',
+        },
+        // For people who ask their system for less motion, every animation and transition plays
+        // in an instant. Each still ends on its last frame, so nothing is left hidden.
+        '@media (prefers-reduced-motion: reduce)': {
+          '*, *::before, *::after': {
+            animationDelay: '0s !important',
+            animationDuration: '1ms !important',
+            animationIterationCount: '1 !important',
+            transitionDelay: '0s !important',
+            transitionDuration: '1ms !important',
+          },
         },
       },
     },
