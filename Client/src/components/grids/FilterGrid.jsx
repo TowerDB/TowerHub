@@ -5,7 +5,7 @@ import { ListResults } from './ListResults';
 
 const variants = {
   card: CardResults,
-  grid: ListResults,
+  list: ListResults,
 };
 
 export function FilterGrid({

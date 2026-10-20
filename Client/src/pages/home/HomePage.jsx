@@ -97,9 +97,9 @@ export function HomePage() {
         </FilterGrid>
       </Box>
       <Box component="section">
-        <Typography variant="h2" sx={styles.heading}>Grid variant</Typography>
+        <Typography variant="h2" sx={styles.heading}>List variant</Typography>
         <FilterGrid
-          variant="grid"
+          variant="list"
           items={isLoading ? null : items}
           filters={itemFilters}
           isLoading={isLoading}
