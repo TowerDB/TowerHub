@@ -112,7 +112,7 @@ export const tokens = { colors, fonts, layout, radius, shadows, gradients, level
 
 const heading = { fontFamily: fonts.heading, fontWeight: 700, letterSpacing: '0.03em' };
 
-const theme = createTheme({
+const baseTheme = createTheme({
   tokens,
   palette: {
     mode: 'dark',
@@ -212,4 +212,4 @@ const theme = createTheme({
   },
 });
 
-export default responsiveFontSizes(theme);
+export const theme = responsiveFontSizes(baseTheme);

@@ -1,6 +1,6 @@
 import { Box, Container, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import useTheme from '../../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 const sections = [
   {
@@ -27,7 +27,7 @@ const sections = [
   },
 ];
 
-export default function Footer() {
+export function Footer() {
   const theme = useTheme();
   const styles = getStyles(theme);
 

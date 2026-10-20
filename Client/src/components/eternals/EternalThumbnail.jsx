@@ -1,11 +1,11 @@
 import { Box, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import useTheme from '../../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // Vite fingerprints asset file names at build time, so look them up rather than building the URL.
 const thumbnails = import.meta.glob('../../assets/eternals/*/thumbnail.webp', { eager: true, import: 'default' });
 
-export default function EternalThumbnail({ eternal }) {
+export function EternalThumbnail({ eternal }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const imageUrl = thumbnails[`../../assets/eternals/${eternal.slug}/thumbnail.webp`];

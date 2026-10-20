@@ -1,9 +1,9 @@
 import { Box, Skeleton, Typography } from '@mui/material';
-import useTheme from '../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // A card with its demonstration video to the right, or beneath it on phones. While isLoading, a
 // skeleton stands in for the video. Without a videoUrl, a placeholder does.
-export default function ShowcaseRow({ children, isLoading, videoUrl }) {
+export function ShowcaseRow({ children, isLoading, videoUrl }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 

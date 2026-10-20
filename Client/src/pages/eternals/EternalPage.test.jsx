@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import ThemeProvider from '../../components/ThemeProvider';
-import ToastProvider from '../../components/ToastProvider';
-import EternalPage from './EternalPage';
+import { ThemeProvider } from '../../components/ThemeProvider';
+import { ToastProvider } from '../../components/ToastProvider';
+import { EternalPage } from './EternalPage';
 
 const ravah = {
   slug: 'ravah',

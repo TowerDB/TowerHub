@@ -1,8 +1,9 @@
 import { Box, Typography } from '@mui/material';
-import useTheme from '../../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { IconTile } from '../IconTile';
 
 // A card laid out like the game's tooltips: a header, then CardSections as children.
-export default function Card({ id, iconUrl, title, subtitle, accent, children }) {
+export function Card({ id, iconUrl, title, subtitle, accent, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
@@ -22,9 +23,7 @@ function CardHeader({ id, iconUrl, title, subtitle, accent }) {
 
   return (
     <Box sx={styles.header}>
-      <Box sx={styles.iconTile}>
-        {iconUrl && <Box component="img" src={iconUrl} alt="" loading="lazy" sx={styles.icon} />}
-      </Box>
+      <IconTile src={iconUrl} aspectRatio="1" />
       <Box sx={styles.headerText}>
         <Typography variant="overline" component="p">
           {subtitle}
@@ -58,23 +57,6 @@ function getStyles(theme) {
       gap: 1.5,
       px: 2,
       py: 1.5,
-    },
-    iconTile: {
-      display: 'flex',
-      flexShrink: 0,
-      alignItems: 'center',
-      justifyContent: 'center',
-      width: theme.spacing(6),
-      height: theme.spacing(6),
-      p: 0.5,
-      bgcolor: theme.palette.background.default,
-      border: `1px solid ${theme.palette.divider}`,
-      borderRadius: theme.tokens.radius.sm,
-    },
-    icon: {
-      maxWidth: '100%',
-      maxHeight: '100%',
-      objectFit: 'contain',
     },
     headerText: {
       display: 'flex',

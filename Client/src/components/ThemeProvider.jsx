@@ -1,8 +1,8 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
-import theme from '../utilities/theme';
+import { theme } from '../utilities/theme';
 
-export default function ThemeProvider({ children }) {
+export function ThemeProvider({ children }) {
   return (
     <MuiThemeProvider theme={theme}>
       <CssBaseline enableColorScheme />

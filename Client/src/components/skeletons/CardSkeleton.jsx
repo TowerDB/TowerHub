@@ -1,9 +1,9 @@
 import { Box, Skeleton } from '@mui/material';
-import useTheme from '../../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // Stands in for a card with a heading and lines of text, below an image if it has a
 // mediaAspectRatio.
-export default function CardSkeleton({ mediaAspectRatio, lines = 2 }) {
+export function CardSkeleton({ mediaAspectRatio, lines = 2 }) {
   const theme = useTheme();
   const styles = getStyles(theme, mediaAspectRatio);
 

@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** early. The site has a header, a footer, an eternals page, a privacy policy and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`, plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 0.23.0. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
+**Status:** early. The site has a header, a footer, an eternals page, a privacy policy and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`, plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 0.23.0, with the history of each eternal and item back to 0.16.0 from the patch notes. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 

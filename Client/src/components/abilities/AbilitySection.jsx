@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
-import AbilityDetails from './AbilityDetails';
+import { AbilityDetails } from './AbilityDetails';
 
-export default function AbilitySection({ ability }) {
+export function AbilitySection({ ability }) {
   const styles = getStyles();
 
   return (

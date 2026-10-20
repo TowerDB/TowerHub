@@ -1,12 +1,12 @@
 import { AppBar, Box, Container, Link, Toolbar, Typography } from '@mui/material';
 import { NavLink, Link as RouterLink } from 'react-router';
-import useTheme from '../../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 const navLinks = [
   { to: '/eternals', label: 'Eternals' },
 ];
 
-export default function Header() {
+export function Header() {
   const theme = useTheme();
   const styles = getStyles(theme);
 

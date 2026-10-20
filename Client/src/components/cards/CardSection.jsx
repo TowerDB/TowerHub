@@ -1,8 +1,8 @@
 import { Box } from '@mui/material';
-import useTheme from '../../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // One part of a Card, divided from what's above it.
-export default function CardSection({ children }) {
+export function CardSection({ children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 

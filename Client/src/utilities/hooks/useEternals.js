@@ -1,6 +1,6 @@
-import useApi from './useApi';
+import { useApi } from './useApi';
 
-export default function useEternals() {
+export function useEternals() {
   return useApi('/api/eternals', {
     errorMessage: 'The eternals couldn\'t be loaded. Try again later.',
   });

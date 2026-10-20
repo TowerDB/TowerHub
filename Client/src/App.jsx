@@ -1,25 +1,25 @@
 import { BrowserRouter, Route, Routes } from 'react-router';
-import Layout from './components/layout/Layout';
-import ThemeProvider from './components/ThemeProvider';
-import ToastProvider from './components/ToastProvider';
-import BuildPage from './pages/builds/BuildPage';
-import BuildsPage from './pages/builds/BuildsPage';
-import DraftPage from './pages/draft/DraftPage';
-import NotFoundPage from './pages/errors/NotFoundPage';
-import EternalPage from './pages/eternals/EternalPage';
-import EternalsPage from './pages/eternals/EternalsPage';
-import GuidePage from './pages/guides/GuidePage';
-import GuidesPage from './pages/guides/GuidesPage';
-import HomePage from './pages/home/HomePage';
-import ItemPage from './pages/items/ItemPage';
-import ItemsPage from './pages/items/ItemsPage';
-import NewsArticlePage from './pages/news/NewsArticlePage';
-import NewsPage from './pages/news/NewsPage';
-import PrivacyPolicyPage from './pages/privacy/PrivacyPolicyPage';
-import ProfilePage from './pages/profile/ProfilePage';
-import UserPage from './pages/users/UserPage';
+import { Layout } from './components/layout/Layout';
+import { ThemeProvider } from './components/ThemeProvider';
+import { ToastProvider } from './components/ToastProvider';
+import { BuildPage } from './pages/builds/BuildPage';
+import { BuildsPage } from './pages/builds/BuildsPage';
+import { DraftPage } from './pages/draft/DraftPage';
+import { NotFoundPage } from './pages/errors/NotFoundPage';
+import { EternalPage } from './pages/eternals/EternalPage';
+import { EternalsPage } from './pages/eternals/EternalsPage';
+import { GuidePage } from './pages/guides/GuidePage';
+import { GuidesPage } from './pages/guides/GuidesPage';
+import { HomePage } from './pages/home/HomePage';
+import { ItemPage } from './pages/items/ItemPage';
+import { ItemsPage } from './pages/items/ItemsPage';
+import { NewsArticlePage } from './pages/news/NewsArticlePage';
+import { NewsPage } from './pages/news/NewsPage';
+import { PrivacyPolicyPage } from './pages/privacy/PrivacyPolicyPage';
+import { ProfilePage } from './pages/profile/ProfilePage';
+import { UserPage } from './pages/users/UserPage';
 
-export default function App() {
+export function App() {
   return (
     <ThemeProvider>
       <ToastProvider>

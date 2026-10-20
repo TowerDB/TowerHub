@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import EternalAbilityCard from './EternalAbilityCard';
-import ThemeProvider from '../ThemeProvider';
+import { EternalAbilityCard } from './EternalAbilityCard';
+import { ThemeProvider } from '../ThemeProvider';
 
 const curtainCall = {
   name: 'Curtain Call',

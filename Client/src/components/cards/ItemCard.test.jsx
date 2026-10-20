@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import ItemCard from './ItemCard';
-import ThemeProvider from '../ThemeProvider';
+import { ItemCard } from './ItemCard';
+import { ThemeProvider } from '../ThemeProvider';
 
 const cleaver = {
   slug: 'wrath-cleaver',

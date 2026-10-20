@@ -1,10 +1,10 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import Loadout from './Loadout';
-import PageMeta from '../../components/PageMeta';
-import useEternal from '../../utilities/hooks/useEternal';
-import useTheme from '../../utilities/hooks/useTheme';
+import { Loadout } from './Loadout';
+import { PageMeta } from '../../components/PageMeta';
+import { useEternal } from '../../utilities/hooks/useEternal';
+import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
 
 // Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
@@ -27,7 +27,7 @@ const smallKeyarts = import.meta.glob('../../assets/eternals/*/keyart-small.webp
 // content area.
 const keyartSizes = '(min-width: 900px) min(85vw, 1150px), 94vw';
 
-export default function EternalPage() {
+export function EternalPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { slug } = useParams();

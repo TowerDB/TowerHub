@@ -1,12 +1,12 @@
 import { Box, Skeleton, Typography } from '@mui/material';
 import { useState } from 'react';
-import EternalAbilityCard from '../../components/cards/EternalAbilityCard';
-import ItemCard from '../../components/cards/ItemCard';
-import ShowcaseRow from '../../components/ShowcaseRow';
-import CardSkeleton from '../../components/skeletons/CardSkeleton';
-import useInView from '../../utilities/hooks/useInView';
-import usePreloadedVideos from '../../utilities/hooks/usePreloadedVideos';
-import useTheme from '../../utilities/hooks/useTheme';
+import { EternalAbilityCard } from '../../components/cards/EternalAbilityCard';
+import { ItemCard } from '../../components/cards/ItemCard';
+import { ShowcaseRow } from './ShowcaseRow';
+import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
+import { useInView } from '../../utilities/hooks/useInView';
+import { usePreloadedVideos } from '../../utilities/hooks/usePreloadedVideos';
+import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
 
 // Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
@@ -34,7 +34,7 @@ const abilityVideo = import.meta.glob('../../assets/eternals/*/video.mp4', {
 const skeletonCount = 5;
 const slotOrder = ['Crown', 'Amulet', 'Ability', 'Weapon'];
 
-export default function Loadout({ ability, items, eternalSlug, isLoading }) {
+export function Loadout({ ability, items, eternalSlug, isLoading }) {
   const theme = useTheme();
   const [revealRef, isRevealed] = useInView();
   const styles = getStyles(theme, isRevealed);

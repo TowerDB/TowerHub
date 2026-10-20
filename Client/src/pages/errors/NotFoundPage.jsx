@@ -1,11 +1,11 @@
 import { Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import PageMeta from '../../components/PageMeta';
-import useTheme from '../../utilities/hooks/useTheme';
+import { PageMeta } from '../../components/PageMeta';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // The server answers every client route with index.html and a 200, so noindex is what keeps
 // search engines from listing addresses that don't exist.
-export default function NotFoundPage() {
+export function NotFoundPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
 

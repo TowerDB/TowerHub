@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import useInView from './useInView';
+import { useInView } from './useInView';
 
 function Watched() {
   const [ref, isInView] = useInView();

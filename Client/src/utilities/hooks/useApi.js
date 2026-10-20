@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import useToast from './useToast';
+import { useToast } from './useToast';
 
 // Basic fetch handler
-export default function useApi(path, { errorMessage = 'Something went wrong. Try again later.' } = {}) {
+export function useApi(path, { errorMessage = 'Something went wrong. Try again later.' } = {}) {
   const showToast = useToast();
   const [result, setResult] = useState({ path: null, data: null, error: null });
 

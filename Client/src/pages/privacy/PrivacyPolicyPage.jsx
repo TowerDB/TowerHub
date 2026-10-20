@@ -1,10 +1,10 @@
 import { Link, Stack, Typography } from '@mui/material';
-import PageMeta from '../../components/PageMeta';
-import useTheme from '../../utilities/hooks/useTheme';
+import { PageMeta } from '../../components/PageMeta';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 const externalLink = { target: '_blank', rel: 'noopener noreferrer' };
 
-export default function PrivacyPolicyPage() {
+export function PrivacyPolicyPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
 

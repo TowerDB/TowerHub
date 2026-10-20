@@ -10,7 +10,7 @@ const siteDescription = 'Tower is the Arkheron database and community hub, with 
 // React moves these into the document head and takes them out when the page unmounts.
 // index.html has no description of its own, because React would add this one beside it rather
 // than replace it.
-export default function PageMeta({ title, description = siteDescription, noIndex = false }) {
+export function PageMeta({ title, description = siteDescription, noIndex = false }) {
   const { pathname } = useLocation();
   // Points every spelling of the address, such as a trailing slash or a query string, at one URL.
   const canonicalPath = pathname.replace(/\/+$/, '') || '/';

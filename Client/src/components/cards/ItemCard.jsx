@@ -1,9 +1,9 @@
 import { Box, Typography } from '@mui/material';
 import { getUpgrades, toNumeral } from '../../utilities/abilityLevels';
-import useTheme from '../../utilities/hooks/useTheme';
-import AbilitySection from '../abilities/AbilitySection';
-import Card from './Card';
-import CardSection from './CardSection';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { AbilitySection } from '../abilities/AbilitySection';
+import { Card } from './Card';
+import { CardSection } from './CardSection';
 
 // Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
 const icons = import.meta.glob('../../assets/items/*/icon.webp', {
@@ -12,7 +12,7 @@ const icons = import.meta.glob('../../assets/items/*/icon.webp', {
   query: '?no-inline',
 });
 
-export default function ItemCard({ item, eternalName }) {
+export function ItemCard({ item, eternalName }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const iconUrl = icons[`../../assets/items/${item.slug}/icon.webp`];

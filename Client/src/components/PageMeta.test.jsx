@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import PageMeta from './PageMeta';
+import { PageMeta } from './PageMeta';
 
 function renderMeta(path, props) {
   render(

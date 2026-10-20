@@ -1,11 +1,11 @@
 import { Box, Container } from '@mui/material';
 import { Outlet } from 'react-router';
-import useTheme from '../../utilities/hooks/useTheme';
-import Footer from './Footer';
-import Header from './Header';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { Footer } from './Footer';
+import { Header } from './Header';
 
 // The frame around every page: header, content column, footer.
-export default function Layout() {
+export function Layout() {
   const theme = useTheme();
   const styles = getStyles(theme);
 

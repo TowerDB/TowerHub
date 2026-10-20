@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import ThemeProvider from '../../components/ThemeProvider';
-import ToastProvider from '../../components/ToastProvider';
-import EternalsPage from './EternalsPage';
+import { ThemeProvider } from '../../components/ThemeProvider';
+import { ToastProvider } from '../../components/ToastProvider';
+import { EternalsPage } from './EternalsPage';
 
 function eternal(slug, name, isActive) {
   return { slug, name, title: `${name}'s title`, isActive };

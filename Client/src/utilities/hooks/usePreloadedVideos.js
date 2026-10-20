@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react';
 
 // Downloads the videos one at a time, priorityUrl first, so switching between them is instant.
 // A failed download maps to the video's own URL so it can still stream.
-export default function usePreloadedVideos(urls, priorityUrl) {
+export function usePreloadedVideos(urls, priorityUrl) {
   const [result, setResult] = useState({ key: null, playableUrls: {} });
   // Joined so that a new array of the same URLs doesn't restart the downloads.
   const key = urls.join('\n');

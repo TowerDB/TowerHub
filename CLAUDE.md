@@ -58,7 +58,8 @@ else {
 ## Client
 
 - A prop that holds a component or JSX element is PascalCase (`Icon={StarIcon}`, `component={RouterLink}` is MUI's and exempt).
-- Use function components with default exports, one component per file. The exceptions are a skeleton, which can be a local component in the module it stands in for, and a part only that component uses (`CardHeader` in `Card.jsx`). Component files are PascalCase (`Header.jsx`); hooks and helpers are camelCase (`useTheme.js`), with hooks in `utilities/hooks/`.
+- Use function components, one component per file. The exceptions are a skeleton, which can be a local component in the module it stands in for, and a part only that component uses (`CardHeader` in `Card.jsx`). Component files are PascalCase (`Header.jsx`); hooks and helpers are camelCase (`useTheme.js`), with hooks in `utilities/hooks/`.
+- Use named exports (`export function Header`, imported as `import { Header } from './Header'`). Use a default export only where something requires one, such as a config file (`vite.config.js`) or a module loaded with `React.lazy`.
 - `components/` holds reusable UI, and `components/skeletons/` holds reusable skeletons for things like cards and lists (`CardSkeleton`). `pages/` holds route components named `XxxPage.jsx`, registered in `App.jsx` inside the `<Layout />` route. `utilities/` holds hooks and helpers. `assets/` holds files imported from code. Game art has a folder per eternal or item, named by its slug (`assets/eternals/ravah/keyart.webp`, `assets/items/wrath-cleaver/icon.webp`), and components look it up by slug with `import.meta.glob`.
 - A component has a single `return`. To choose what it renders, chain ternaries inside it (`isLoading ? <Skeleton /> : items ? <Items /> : null`) rather than returning early or using `if`/`else`.
 - Show loading with skeletons (MUI `Skeleton`) shaped like the content they stand in for, not spinners. Give the skeleton's container `role="progressbar"` and an `aria-label` such as "Loading eternals".
@@ -75,7 +76,7 @@ else {
 Keep JSX markup free of style values. Each component builds its styles from the theme in a `getStyles(theme)` function below the component, with one key per element or section (`root`, `header`, `card`), and applies them with `sx`:
 
 ```jsx
-export default function ItemCard({ item }) {
+export function ItemCard({ item }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
@@ -148,7 +149,7 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - There's no migrator. Each file holds the current definition of one object: `Database/Enums/<TypeName>.sql`, `Database/Tables/<TableName>.sql` or `Database/Views/<ViewName>.sql`, with no number prefix. To change the schema, edit that file and write the matching `ALTER` for the user to run by hand against each database. Never run it yourself.
 - A table script creates only its own table and that table's indexes, and the file is named after the table. Tests build a fresh database from these files: all of `Enums/`, then the tables, each after the tables it `references`, then all of `Views/`.
 - A view script is a single `create or replace view`, so rerunning the file applies a change. Views read only tables, never other views. Each one gets a read-only entity in `Server/models` mapped with `ToView`.
-- `Database/Seed.sql` loads the initial game data (patch 0.23.0, the Arkheron API build it came from) as a single DO block, run once on an empty database. A test runs it, so a schema change must update it too.
+- `Database/Seed.sql` loads the initial game data (patch 0.23.0, the Arkheron API build it came from) as a single DO block, run once on an empty database. It also has the history of each eternal and item back to 0.16.0, worked back from the patch notes at arkheron.com/en_US/news, so each one's latest version is still the 0.23.0 build. A test runs it, so a schema change must update it too.
 - **Names are PascalCase with no underscores:** plural tables (`Items`), columns (`GameIdentifier`), singular enum types (`ItemSlot`), enum values (`'Consumable'`), and the names of constraints and indexes you declare (`"AbilityVersionsAbilityIdPatchIdKey"`, `"ItemsEternalIdIndex"`). Postgres's generated names for primary keys, foreign keys and single-column `unique` are fine.
 - Postgres folds unquoted names to lowercase, so always double-quote them, in scripts and in any raw SQL: `select "Name" from "Items"`. EF Core's default names match, so no naming convention is configured.
 - Default primary key: `"Id" integer generated always as identity primary key`. The dataset is small, so use `integer` for keys, not `bigint`. `Eternals` is the exception: its `Id` is the game's E number (E04 → 4), set explicitly. Use `timestamptz` for timestamps.
