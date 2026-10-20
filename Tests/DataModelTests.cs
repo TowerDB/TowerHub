@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
+using Tower.Server.Utilities;
 
 namespace Tower.Server.Tests;
 

@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using Microsoft.AspNetCore.Mvc;
-using Tower.Server.Accessors;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Controllers;
 

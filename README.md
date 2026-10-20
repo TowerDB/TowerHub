@@ -63,13 +63,15 @@ Database/                SQL that defines the schema, applied by hand
   Views/                 One CREATE OR REPLACE VIEW per file, named after the view
   Seed.sql               Initial game data, run once on an empty database
 Server/                  ASP.NET Core Web API
-  controllers/           HTTP endpoints, kept thin
-  models/
-    entities/            Entity classes, one per table or view
-    responses/           What the API returns
-    arkheron/            What the Arkheron API returns
-  accessors/             Data access: TowerDbContext and query classes
-  utilities/             Shared helpers and the background sync with the Arkheron API
+  Controllers/           HTTP endpoints, kept thin
+  Models/
+    Entities/            Entity classes, one per table or view
+    Responses/           What the API returns
+    Arkheron/            What the Arkheron API returns
+  Enums/                 C# enums that match the Postgres enum types
+  Accessors/             Query classes, one per kind of game data
+  Utilities/             TowerDbContext, shared projections and query extensions
+    Cache/               The in-memory game data and the import of new builds from the Arkheron API
 Tests/                   NUnit tests for the API, run against a real Postgres in Docker
 compose.yaml             Local Postgres container
 Dockerfile               Production container: API and built client

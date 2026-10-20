@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
 using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;

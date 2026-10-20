@@ -1,6 +1,7 @@
+using Tower.Server.Accessors;
 using Tower.Server.Models.Responses;
 
-namespace Tower.Server.Accessors;
+namespace Tower.Server.Utilities.Cache;
 
 /// <summary>
 /// Holds the game data in memory. It goes cold four hours after it last checked the Arkheron API for a new build, and

@@ -37,6 +37,7 @@ These apply everywhere. ESLint enforces the JavaScript formatting rules.
 
 - Keep comments short. Only explain what the code can't say itself, such as a reason, a constraint or a gotcha. Never restate what the code does.
 - Always use braces for `if`, `else`, `for` and `while`, even around one statement, and never put the body on the same line as the condition. This applies to C# too.
+- Folder names are camelCase in `Client/` (`components/skeletons`, `utilities/hooks`) and PascalCase everywhere else (`Server/Utilities/Cache`, `Database/Tables`, `Tests/Fixtures`). Game art folders are the exception: they're named by slug.
 - In C#, every method has a block body with braces. Never use an expression-bodied method (`=>`). Lambdas are fine.
 - In C#, a method never returns a tuple. Declare a record for the result instead.
 - In C#, a type declares its fields, properties, nested records and nested classes first, then its constructors and methods.
@@ -130,13 +131,13 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 
 ## Server
 
-- Folder names are lowercase (`controllers`, `models`, `accessors`, `utilities`) and namespaces are PascalCase (`Tower.Server.Accessors`).
+- Namespaces follow the folder path (`Server/Utilities/Cache` → `Tower.Server.Utilities.Cache`).
 - Requests flow controller → accessor → `TowerDbContext`. Controllers only deal with HTTP: routing, validation and status codes. They never use the DbContext directly. Accessors own the queries and are registered in `Program.cs` with `AddScoped`.
-- Accessors project straight into response models with `Select` rather than loading entities with `Include` and mapping them afterwards. A projection used in more than one query is a static `Expression<Func<...>>` in `utilities/Expressions.cs`. A whole query projection can be an `IQueryable` extension in `utilities/extensions/`, such as `EternalExtensions.SelectDetails`. Extensions never take the DbContext; they reach related rows through navigations, such as `Item.Latest` and `Ability.Latest`.
+- Accessors project straight into response models with `Select` rather than loading entities with `Include` and mapping them afterwards. A projection used in more than one query is a static `Expression<Func<...>>` in `Utilities/Expressions.cs`. A whole query projection can be an `IQueryable` extension in `Utilities/Extensions/`, such as `EternalExtensions.SelectDetails`. Extensions never take the DbContext; they reach related rows through navigations, such as `Item.Latest` and `Ability.Latest`.
 - Controllers use `[ApiController]` and `[Route("api/[controller]")]`, and every route lives under `/api`. The one exception is `SitemapController`, which serves `/sitemap.xml` at the root because crawlers look for it there.
-- `models/entities/` holds entity classes that map 1:1 to tables and views (`Tower.Server.Models.Entities`), `models/responses/` the response models, and `models/arkheron/` the Arkheron API's payloads. Never return entities from a controller; map them to response models first.
+- `Models/Entities/` holds entity classes that map 1:1 to tables and views (`Tower.Server.Models.Entities`), `Models/Responses/` the response models, and `Models/Arkheron/` the Arkheron API's payloads. Never return entities from a controller; map them to response models first.
 - Controllers read game data from `GameDataCache`, which holds all of it in memory. There's no background job: the cache goes cold 4 hours after it last checked api.arkheron.net, and the next request checks `items/index.json` again, with concurrent requests waiting on the same check. When its `version` isn't a patch yet, `ArkheronImporter` imports the build and the data is reloaded. Otherwise only the time of the check changes. Edits made straight to the database only show after a restart.
-- Enums live in `Enums/` (`Tower.Server.Enums`), not `models/`.
+- Enums live in `Enums/` (`Tower.Server.Enums`), not `Models/`.
 - JSON writes enums by name (`"Weapon"`), not as numbers, through the `JsonStringEnumConverter` in `Program.cs`.
 - Use async throughout and pass `CancellationToken`. Use `AsNoTracking()` for read-only queries.
 - Never use `var`; write the type out (`List<EternalVersion> versions = ...`). Target-typed `new()` is fine. `.editorconfig` makes `dotnet format` flag `var` anywhere in `Server/`.
@@ -148,7 +149,7 @@ Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in 
 - The SQL in `Database/` owns the schema. EF Core only maps onto it. Never use `dotnet ef migrations`, `EnsureCreated` or `Migrate`.
 - There's no migrator. Each file holds the current definition of one object: `Database/Enums/<TypeName>.sql`, `Database/Tables/<TableName>.sql` or `Database/Views/<ViewName>.sql`, with no number prefix. To change the schema, edit that file and write the matching `ALTER` for the user to run by hand against each database. Never run it yourself.
 - A table script creates only its own table and that table's indexes, and the file is named after the table. Tests build a fresh database from these files: all of `Enums/`, then the tables, each after the tables it `references`, then all of `Views/`.
-- A view script is a single `create or replace view`, so rerunning the file applies a change. Views read only tables, never other views. Each one gets a read-only entity in `Server/models` mapped with `ToView`.
+- A view script is a single `create or replace view`, so rerunning the file applies a change. Views read only tables, never other views. Each one gets a read-only entity in `Server/Models/Entities` mapped with `ToView`.
 - `Database/Seed.sql` loads the initial game data (patch 0.23.0, the Arkheron API build it came from) as a single DO block, run once on an empty database. It also has the history of each eternal and item back to 0.16.0, worked back from the patch notes at arkheron.com/en_US/news, so each one's latest version is still the 0.23.0 build. A test runs it, so a schema change must update it too.
 - **Names are PascalCase with no underscores:** plural tables (`Items`), columns (`GameIdentifier`), singular enum types (`ItemSlot`), enum values (`'Consumable'`), and the names of constraints and indexes you declare (`"AbilityVersionsAbilityIdPatchIdKey"`, `"ItemsEternalIdIndex"`). Postgres's generated names for primary keys, foreign keys and single-column `unique` are fine.
 - Postgres folds unquoted names to lowercase, so always double-quote them, in scripts and in any raw SQL: `select "Name" from "Items"`. EF Core's default names match, so no naming convention is configured.

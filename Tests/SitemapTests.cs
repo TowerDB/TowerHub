@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Tower.Server.Accessors;
+using Tower.Server.Utilities;
 
 namespace Tower.Server.Tests;
 
