@@ -1,8 +1,11 @@
-import { Box, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Stack, Typography } from '@mui/material';
+import { useState } from 'react';
 import { useParams } from 'react-router';
-import Loadout from './Loadout';
-import useApi from '../../utilities/hooks/useApi';
-import useTheme from '../../utilities/hooks/useTheme';
+import { Loadout } from './Loadout';
+import { PageMeta } from '../../components/PageMeta';
+import { useEternal } from '../../utilities/hooks/useEternal';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { entrance } from '../../utilities/motion';
 
 // Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
 const auras = import.meta.glob('../../assets/eternals/*/aura.webp', {
@@ -24,21 +27,26 @@ const smallKeyarts = import.meta.glob('../../assets/eternals/*/keyart-small.webp
 // content area.
 const keyartSizes = '(min-width: 900px) min(85vw, 1150px), 94vw';
 
-export default function EternalPage() {
+export function EternalPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { slug } = useParams();
-  const { data: eternal, isLoading } = useApi(`/api/eternals/${slug}`, {
-    errorMessage: 'This eternal couldn\'t be loaded. Try again later.',
-  });
+  const { data: eternal, isLoading } = useEternal(slug);
+  const [loadedKeyartUrl, setLoadedKeyartUrl] = useState(null);
   // The art needs only the slug, so it loads alongside the API call rather than after it.
   const auraUrl = auras[`../../assets/eternals/${slug}/aura.webp`];
   const keyartUrl = keyarts[`../../assets/eternals/${slug}/keyart.webp`];
   const smallKeyartUrl = smallKeyarts[`../../assets/eternals/${slug}/keyart-small.webp`];
   const setBonusIconUrl = setBonusIcons[`../../assets/eternals/${slug}/setbonus.webp`];
+  const isKeyartLoaded = loadedKeyartUrl === keyartUrl;
+  // The lore makes each eternal's description unique, and the rest names what people search for.
+  const description = eternal
+    ? `${eternal.name}, ${eternal.title}: set bonus, items and abilities. ${eternal.description}`
+    : undefined;
 
   return (
     <Stack sx={styles.root}>
+      <PageMeta title={eternal?.name} description={description} />
       <Box component="section" aria-labelledby="eternal-name" sx={styles.spotlight}>
         {auraUrl && <Box component="img" src={auraUrl} alt="" sx={styles.backdrop} />}
         {
@@ -50,36 +58,34 @@ export default function EternalPage() {
               sizes={keyartSizes}
               alt=""
               fetchPriority="high"
-              sx={styles.keyart}
+              onLoad={() => setLoadedKeyartUrl(keyartUrl)}
+              sx={[styles.keyart, isKeyartLoaded ? styles.keyartEntrance : styles.unloaded]}
             />
           )
         }
-        <Box sx={styles.overlay}>
-          {isLoading && <SpotlightTextSkeleton />}
-          {
-            eternal && (
-              <>
-                <Typography variant="h1" id="eternal-name">{eternal.name}</Typography>
-                <Typography variant="h4" component="p" sx={styles.title}>{eternal.title}</Typography>
-                <Typography sx={styles.description}>{eternal.description}</Typography>
-                <Box sx={styles.setBonus}>
-                  <Typography variant="overline" component="h2">
-                    {
-                      setBonusIconUrl && (
-                        <Box component="img" src={setBonusIconUrl} alt="" sx={styles.setBonusIcon} />
-                      )
-                    }
-                    Set bonus <Box component="span" aria-hidden="true">-</Box>{' '}
-                    <Box component="span" sx={styles.setBonusName}>{eternal.setBonusName}</Box>
-                  </Typography>
-                  <Typography variant="body2">
-                    {eternal.setBonusDescription}
-                  </Typography>
-                </Box>
-              </>
-            )
-          }
-        </Box>
+        {
+          eternal && (
+            <Box sx={styles.overlay}>
+              <Typography variant="h1" id="eternal-name" sx={styles.name}>{eternal.name}</Typography>
+              <Typography variant="h4" component="p" sx={styles.title}>{eternal.title}</Typography>
+              <Typography sx={styles.description}>{eternal.description}</Typography>
+              <Box sx={styles.setBonus}>
+                <Typography variant="overline" component="h2">
+                  {
+                    setBonusIconUrl && (
+                      <Box component="img" src={setBonusIconUrl} alt="" sx={styles.setBonusIcon} />
+                    )
+                  }
+                  Set bonus <Box component="span" aria-hidden="true">-</Box>{' '}
+                  <Box component="span" sx={styles.setBonusName}>{eternal.setBonusName}</Box>
+                </Typography>
+                <Typography variant="body2">
+                  {eternal.setBonusDescription}
+                </Typography>
+              </Box>
+            </Box>
+          )
+        }
       </Box>
       <Loadout
         isLoading={isLoading}
@@ -91,27 +97,6 @@ export default function EternalPage() {
   );
 }
 
-function SpotlightTextSkeleton() {
-  const theme = useTheme();
-  const styles = getStyles(theme);
-
-  return (
-    <Box role="progressbar" aria-label="Loading eternal">
-      <Skeleton variant="text" sx={styles.nameSkeleton} />
-      <Skeleton variant="text" sx={styles.titleSkeleton} />
-      {
-        Array.from({ length: 4 }, (_, index) => (
-          <Skeleton key={index} variant="text" sx={styles.descriptionSkeleton} />
-        ))
-      }
-      <Box sx={styles.setBonus}>
-        <Skeleton variant="text" sx={styles.setBonusHeadingSkeleton} />
-        <Skeleton variant="text" sx={styles.setBonusSkeleton} />
-      </Box>
-    </Box>
-  );
-}
-
 // The height of the screen below the header and the page's top padding.
 // Used for key art spacing
 function belowHeader(theme, headerHeight, pageY) {
@@ -120,6 +105,7 @@ function belowHeader(theme, headerHeight, pageY) {
 
 function getStyles(theme) {
   const { headerHeight, pageY } = theme.tokens.layout;
+  const { keyframes, duration, easing, stagger } = theme.tokens.motion;
 
   return {
     root: {
@@ -139,7 +125,8 @@ function getStyles(theme) {
       },
     },
     // Fixed to the viewport. zIndex -1 puts it behind the header, content and footer, but still
-    // above the body's own background.
+    // above the body's own background. Nothing around it may animate transform, translate, scale
+    // or filter, which would pin it to that element instead of the viewport.
     backdrop: {
       position: 'fixed',
       inset: 0,
@@ -149,6 +136,7 @@ function getStyles(theme) {
       objectFit: 'cover',
       opacity: 0.3,
       pointerEvents: 'none',
+      animation: `${keyframes.fade} ${duration.long}ms ${easing.enter} both`,
     },
     // Narrower than the content area and aligned to its right edge, which moves it right of center.
     keyart: {
@@ -159,7 +147,13 @@ function getStyles(theme) {
       maxHeight: { md: '80dvh' },
       objectFit: 'contain',
     },
-    // Full width rather than sized to its content, which the loading skeleton doesn't have.
+    // Hidden until it has loaded, so it arrives whole rather than drawing in as it downloads.
+    unloaded: {
+      opacity: 0,
+    },
+    keyartEntrance: {
+      animation: `${keyframes.focus} ${duration.long}ms ${easing.enter} both`,
+    },
     overlay: {
       gridArea: { xs: '2 / 1', md: '1 / 1' },
       justifySelf: 'start',
@@ -172,17 +166,35 @@ function getStyles(theme) {
       p: { md: 5 },
       background: { md: theme.tokens.gradients.spotlightScrim },
       textShadow: theme.tokens.shadows.textOnArt,
+      animation: `${keyframes.fade} ${duration.enter}ms ${easing.enter} both`,
     },
+    name: entrance(theme, 0),
     title: {
       color: theme.palette.secondary.main,
+      ...entrance(theme, 1),
     },
     description: {
       color: theme.palette.text.secondary,
+      ...entrance(theme, 2),
     },
+    // The gold rule down its left side is its own element, so it can draw down once the text has
+    // started to rise.
     setBonus: {
-      mt: 1,
-      pl: 1.5,
-      borderLeft: `2px solid ${theme.palette.secondary.main}`,
+      'position': 'relative',
+      'mt': 1,
+      'pl': 1.5,
+      ...entrance(theme, 3),
+      '&::before': {
+        content: '""',
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left: 0,
+        width: '2px',
+        bgcolor: theme.palette.secondary.main,
+        transformOrigin: 'top',
+        animation: `${keyframes.draw} ${duration.enter}ms ${easing.enter} ${5 * stagger}ms both`,
+      },
     },
     setBonusIcon: {
       height: '1.25em',
@@ -192,25 +204,6 @@ function getStyles(theme) {
     },
     setBonusName: {
       color: theme.palette.secondary.main,
-    },
-    nameSkeleton: {
-      typography: 'h1',
-      width: '60%',
-    },
-    titleSkeleton: {
-      typography: 'h4',
-      width: '45%',
-    },
-    descriptionSkeleton: {
-      typography: 'body1',
-    },
-    setBonusHeadingSkeleton: {
-      typography: 'overline',
-      width: '40%',
-    },
-    setBonusSkeleton: {
-      typography: 'body2',
-      width: '70%',
     },
   };
 }

@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Arkheron;
+using Tower.Server.Models.Entities;
+using Tower.Server.Utilities;
+using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Tests;
 
@@ -14,6 +16,8 @@ public class ArkheronImporterTests
     private ArkheronImporter _importer = null!;
 
     private record PatchVersions(Dictionary<string, string> Curated, Dictionary<string, string> Everything);
+
+    private record VersionText(string Patch, string Key, string Curated, string Everything);
 
     [OneTimeSetUp]
     public void CreateFactory()
@@ -49,13 +53,14 @@ public class ArkheronImporterTests
     public async Task ImportNewBuild_DoesNothing_WhenTheBuildIsAlreadyAPatch()
     {
         await TestDatabase.SeedAsync(_db);
+        var patches = await _db.Patches.CountAsync();
 
         var imported = await _importer.ImportNewBuildAsync(CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(imported, Is.False);
-            Assert.That(await _db.Patches.Select(patch => patch.Version).ToListAsync(), Is.EqualTo(new[] { "0.23.0" }));
+            Assert.That(await _db.Patches.CountAsync(), Is.EqualTo(patches));
         }
     }
 
@@ -116,12 +121,13 @@ public class ArkheronImporterTests
     }
 
     // Every eternal, item, anchor and ability gets a new version, and each must keep what the API doesn't have
-    // while the 0.23.0 versions, the glossary and the stats stay exactly as they were.
+    // while the seeded versions, the glossary and the stats stay exactly as they were.
     [Test]
     public async Task Import_LosesNothing_WhenTheBuildChangesEverything()
     {
         await TestDatabase.SeedAsync(_db);
-        var seeded = await VersionsAsync("0.23.0");
+        var seeded = await LatestVersionsAsync();
+        var history = await VersionsOutsideAsync("0.24.0");
         var glossary = await _db.Mechanics.AsNoTracking().ToDictionaryAsync(mechanic => mechanic.Name, mechanic => mechanic.Definition);
         var stats = await _db.Stats.AsNoTracking().ToDictionaryAsync(stat => stat.Name, stat => stat.Unit);
         var (index, locale) = await FakeArkheron.LoadBuildAsync();
@@ -130,14 +136,13 @@ public class ArkheronImporterTests
         _db.ChangeTracker.Clear();
 
         var imported = await VersionsAsync("0.24.0");
-        var original = await VersionsAsync("0.23.0");
         using (Assert.EnterMultipleScope())
         {
             Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("eternal")), Is.EqualTo(12));
             Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("item")), Is.EqualTo(85));
             Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("ability")), Is.EqualTo(114));
             Assert.That(imported.Curated, Is.EqualTo(seeded.Curated));
-            Assert.That(original.Everything, Is.EqualTo(seeded.Everything));
+            Assert.That(await VersionsOutsideAsync("0.24.0"), Is.EqualTo(history));
             Assert.That(await _db.Mechanics.AsNoTracking().ToDictionaryAsync(mechanic => mechanic.Name, mechanic => mechanic.Definition), Is.EqualTo(glossary));
             Assert.That(await _db.Stats.AsNoTracking().ToDictionaryAsync(stat => stat.Name, stat => stat.Unit), Is.EqualTo(stats));
             Assert.That(await _db.LatestAbilityVersions.CountAsync(latest => latest.Version.Patch.Version != "0.24.0"), Is.Zero);
@@ -269,41 +274,78 @@ public class ArkheronImporterTests
         };
     }
 
-    // Each version written in the patch, as text keyed by what it's a version of: Curated has only what the API
-    // doesn't supply, plus the stats and mechanics that ChangeEverything leaves alone; Everything has every column.
+    // Each version written in the patch, keyed by what it's a version of.
     private async Task<PatchVersions> VersionsAsync(string patch)
     {
-        var curated = new Dictionary<string, string>();
-        var everything = new Dictionary<string, string>();
+        var versions = await DescribeAsync(
+            _db.EternalVersions.Where(version => version.Patch.Version == patch),
+            _db.ItemVersions.Where(version => version.Patch.Version == patch),
+            _db.AbilityVersions.Where(version => version.Patch.Version == patch));
+        return new PatchVersions(versions.ToDictionary(version => version.Key, version => version.Curated), versions.ToDictionary(version => version.Key, version => version.Everything));
+    }
 
-        foreach (var eternal in await _db.EternalVersions.AsNoTracking().Where(version => version.Patch.Version == patch).ToListAsync())
+    // Each eternal's, item's and ability's latest version, keyed by what it's a version of.
+    private async Task<PatchVersions> LatestVersionsAsync()
+    {
+        var versions = await DescribeAsync(
+            _db.EternalVersions.Where(version => _db.LatestEternalVersions.Any(latest => latest.EternalVersionId == version.Id)),
+            _db.ItemVersions.Where(version => _db.LatestItemVersions.Any(latest => latest.ItemVersionId == version.Id)),
+            _db.AbilityVersions.Where(version => _db.LatestAbilityVersions.Any(latest => latest.AbilityVersionId == version.Id)));
+        return new PatchVersions(versions.ToDictionary(version => version.Key, version => version.Curated), versions.ToDictionary(version => version.Key, version => version.Everything));
+    }
+
+    // Every column of each version from any other patch, keyed by its patch and what it's a version of.
+    private async Task<Dictionary<string, string>> VersionsOutsideAsync(string patch)
+    {
+        var versions = await DescribeAsync(
+            _db.EternalVersions.Where(version => version.Patch.Version != patch),
+            _db.ItemVersions.Where(version => version.Patch.Version != patch),
+            _db.AbilityVersions.Where(version => version.Patch.Version != patch));
+        return versions.ToDictionary(version => $"{version.Patch} {version.Key}", version => version.Everything);
+    }
+
+    // Each version as text: Curated has only what the API doesn't supply, plus the stats and mechanics that
+    // ChangeEverything leaves alone; Everything has every column.
+    private static async Task<List<VersionText>> DescribeAsync(IQueryable<EternalVersion> eternals, IQueryable<ItemVersion> items, IQueryable<AbilityVersion> abilities)
+    {
+        var versions = new List<VersionText>();
+
+        foreach (var eternal in await eternals.AsNoTracking().Include(version => version.Patch).ToListAsync())
         {
-            curated[$"eternal {eternal.EternalId}"] = $"{eternal.Title} | {eternal.Description} | {eternal.IsActive}";
-            everything[$"eternal {eternal.EternalId}"] =
-                $"{eternal.Name} | {eternal.Title} | {eternal.Description} | {eternal.IconPath} | {eternal.SetBonusName} | {eternal.SetBonusDescription} | {eternal.IsActive}";
+            versions.Add(new VersionText(
+                eternal.Patch.Version,
+                $"eternal {eternal.EternalId}",
+                $"{eternal.Title} | {eternal.Description} | {eternal.IsActive}",
+                $"{eternal.Name} | {eternal.Title} | {eternal.Description} | {eternal.IconPath} | {eternal.SetBonusName} | {eternal.SetBonusDescription} | {eternal.IsActive}"));
         }
 
-        foreach (var item in await _db.ItemVersions.AsNoTracking().Where(version => version.Patch.Version == patch).ToListAsync())
+        foreach (var item in await items.AsNoTracking().Include(version => version.Patch).ToListAsync())
         {
-            curated[$"item {item.ItemId}"] = $"{item.IsActive}";
-            everything[$"item {item.ItemId}"] = $"{item.Name} | {item.Description} | {item.Lore} | {item.IconPath} | {item.MaxStackCount} | {item.IsActive}";
+            versions.Add(new VersionText(
+                item.Patch.Version,
+                $"item {item.ItemId}",
+                $"{item.IsActive}",
+                $"{item.Name} | {item.Description} | {item.Lore} | {item.IconPath} | {item.MaxStackCount} | {item.IsActive}"));
         }
 
-        var abilities = await _db.AbilityVersions.AsNoTracking()
-            .Where(version => version.Patch.Version == patch)
+        var loaded = await abilities.AsNoTracking()
+            .Include(version => version.Patch)
             .Include(version => version.Levels).ThenInclude(level => level.Stats).ThenInclude(stat => stat.Stat)
             .Include(version => version.Mechanics).ThenInclude(mechanic => mechanic.Mechanic)
             .AsSplitQuery()
             .ToListAsync();
-        foreach (var ability in abilities)
+        foreach (var ability in loaded)
         {
             var mechanics = string.Join(", ", ability.Mechanics.Select(mechanic => $"{mechanic.Mechanic.Name}@{mechanic.UnlockedAtLevel}").Order());
             var levels = string.Join(" / ", ability.Levels.OrderBy(level => level.Level).Select(level =>
                 $"{level.Level}: {level.DamageText} | {level.UpgradeEffect} | {string.Join(", ", level.Stats.Select(stat => $"{stat.Stat.Name}={stat.Value}").Order())}"));
-            curated[$"ability {ability.AbilityId}"] = $"{mechanics} | {levels}";
-            everything[$"ability {ability.AbilityId}"] = $"{ability.Name} | {ability.Description} | {ability.IconPath} | {mechanics} | {levels}";
+            versions.Add(new VersionText(
+                ability.Patch.Version,
+                $"ability {ability.AbilityId}",
+                $"{mechanics} | {levels}",
+                $"{ability.Name} | {ability.Description} | {ability.IconPath} | {mechanics} | {levels}"));
         }
 
-        return new PatchVersions(curated, everything);
+        return versions;
     }
 }

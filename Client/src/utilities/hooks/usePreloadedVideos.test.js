@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import usePreloadedVideos from './usePreloadedVideos';
+import { usePreloadedVideos } from './usePreloadedVideos';
 
 const urls = ['crown.mp4', 'ability.mp4', 'weapon.mp4'];
 

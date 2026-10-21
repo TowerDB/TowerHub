@@ -1,11 +1,11 @@
 import { Box } from '@mui/material';
-import useTheme from '../../utilities/hooks/useTheme';
-import EternalThumbnail from './EternalThumbnail';
-import CardSkeleton from '../skeletons/CardSkeleton';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { EternalThumbnail } from './EternalThumbnail';
+import { CardSkeleton } from '../skeletons/CardSkeleton';
 
 const skeletonCount = 12;
 
-export default function EternalGrid({ eternals, isLoading }) {
+export function EternalGrid({ eternals, isLoading }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 

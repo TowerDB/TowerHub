@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Models.Entities;
 
-namespace Tower.Server.Accessors;
+namespace Tower.Server.Utilities;
 
 /// <summary>Add a DbSet here for each table in Database/Tables and each view in Database/Views.</summary>
 public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContext(options)

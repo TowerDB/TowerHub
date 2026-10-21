@@ -1,6 +1,6 @@
-import AbilityDetails from '../abilities/AbilityDetails';
-import Card from './Card';
-import CardSection from './CardSection';
+import { AbilityDetails } from '../abilities/AbilityDetails';
+import { Card } from './Card';
+import { CardSection } from './CardSection';
 
 // Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
 const icons = import.meta.glob('../../assets/eternals/*/ability.webp', {
@@ -9,7 +9,7 @@ const icons = import.meta.glob('../../assets/eternals/*/ability.webp', {
   query: '?no-inline',
 });
 
-export default function EternalAbilityCard({ ability, eternalSlug }) {
+export function EternalAbilityCard({ ability, eternalSlug }) {
   const iconUrl = icons[`../../assets/eternals/${eternalSlug}/ability.webp`];
 
   return (

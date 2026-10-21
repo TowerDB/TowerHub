@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import ThemeProvider from '../../components/ThemeProvider';
-import ToastProvider from '../../components/ToastProvider';
-import EternalPage from './EternalPage';
+import { ThemeProvider } from '../../components/ThemeProvider';
+import { ToastProvider } from '../../components/ToastProvider';
+import { EternalPage } from './EternalPage';
 
 const ravah = {
   slug: 'ravah',
@@ -80,7 +80,18 @@ describe('EternalPage', () => {
     expect(heading.nextElementSibling).toHaveTextContent('Ranged damage increased by 25%');
   });
 
-  it('shows the aura and key art straight away, with placeholders until the text loads', () => {
+  it('titles the page after the eternal, and describes it with their title and lore', async () => {
+    renderPage('ravah', Promise.resolve(Response.json(ravah)));
+
+    await screen.findByRole('heading', { level: 1, name: 'Ravah' });
+    expect(document.title).toBe('Ravah — Tower');
+    expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
+      'content',
+      `Ravah, The Fading Huntress: set bonus, items and abilities. ${ravah.description}`,
+    );
+  });
+
+  it('shows the aura and key art straight away, before the text loads', () => {
     renderPage('ravah', new Promise(() => {}));
 
     // Decorative, so they have no alt text and the presentation role.
@@ -88,7 +99,7 @@ describe('EternalPage', () => {
     expect(aura.getAttribute('src')).toMatch(/ravah\/aura\.webp/);
     expect(keyart.getAttribute('src')).toMatch(/ravah\/keyart\.webp/);
     expect(keyart.getAttribute('srcset')).toMatch(/ravah\/keyart-small\.webp 1200w/);
-    expect(screen.getByRole('progressbar', { name: 'Loading eternal' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
   it('lists the crown, amulet, core ability, then weapons, with the crown chosen first', async () => {

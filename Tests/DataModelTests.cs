@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
+using Tower.Server.Utilities;
 
 namespace Tower.Server.Tests;
 
@@ -200,19 +200,36 @@ public class DataModelTests
     {
         await TestDatabase.SeedAsync(_db);
 
-        var eternals = await _db.EternalVersions.AsNoTracking().ToDictionaryAsync(version => version.Name, version => version.IsActive);
-        var items = await _db.ItemVersions.AsNoTracking().ToDictionaryAsync(version => version.Name, version => version.IsActive);
-        var shadowsmoke = await _db.AbilityLevels.AsNoTracking()
-            .SingleAsync(level => level.AbilityVersion.Name == "Shadowsmoke" && level.Level == 3);
-        var passThrough = await _db.AbilityMechanics.AsNoTracking()
+        var eternals = await _db.LatestEternalVersions.AsNoTracking().Select(latest => latest.Version).ToDictionaryAsync(version => version.Name, version => version.IsActive);
+        var items = await _db.LatestItemVersions.AsNoTracking().Select(latest => latest.Version).ToDictionaryAsync(version => version.Name, version => version.IsActive);
+        var latestLevels = _db.LatestAbilityVersions.AsNoTracking().SelectMany(latest => latest.Version.Levels);
+        var shadowsmoke = await latestLevels.SingleAsync(level => level.AbilityVersion.Name == "Shadowsmoke" && level.Level == 3);
+        var passThrough = await _db.LatestAbilityVersions.AsNoTracking()
+            .SelectMany(latest => latest.Version.Mechanics)
             .SingleAsync(mechanic => mechanic.AbilityVersion.Name == "Piercing Shot" && mechanic.Mechanic.Name == "Pass Through");
-        var unloadCooldowns = await _db.AbilityStats.AsNoTracking()
+        var unloadCooldowns = await latestLevels
+            .SelectMany(level => level.Stats)
             .Where(stat => stat.AbilityLevel.AbilityVersion.Name == "Unload" && stat.Stat.Name == "Cooldown")
             .OrderBy(stat => stat.AbilityLevel.Level)
             .Select(stat => stat.Value)
             .ToListAsync();
-        var slashing = await _db.AbilityLevels.AsNoTracking()
-            .SingleAsync(level => level.AbilityVersion.Name == "Slashing Variation" && level.Level == 1);
+        var slashing = await latestLevels.SingleAsync(level => level.AbilityVersion.Name == "Slashing Variation" && level.Level == 1);
+        var patches = await _db.Patches.AsNoTracking().OrderBy(patch => patch.ReleasedOn).ThenBy(patch => patch.Id).Select(patch => patch.Version).ToListAsync();
+        var potionStacks = await _db.ItemVersions.AsNoTracking()
+            .Where(version => version.Item.Slug == "health-potion")
+            .OrderBy(version => version.Patch.ReleasedOn)
+            .Select(version => version.MaxStackCount)
+            .ToListAsync();
+        var twistingThorn = await _db.AbilityLevels.AsNoTracking()
+            .Where(level => level.AbilityVersion.Name == "Twisting Thorn" && level.Level == 1)
+            .OrderBy(level => level.AbilityVersion.Patch.ReleasedOn)
+            .Select(level => level.DamageText)
+            .ToListAsync();
+        var ravahRotation = await _db.EternalVersions.AsNoTracking()
+            .Where(version => version.Name == "Ravah")
+            .OrderBy(version => version.Patch.ReleasedOn)
+            .Select(version => version.IsActive)
+            .ToListAsync();
 
         using (Assert.EnterMultipleScope())
         {
@@ -226,6 +243,11 @@ public class DataModelTests
             Assert.That(passThrough.UnlockedAtLevel, Is.EqualTo(3));
             Assert.That(unloadCooldowns, Is.EqualTo(new[] { 15m, 10m, 10m }));
             Assert.That(slashing.DamageText, Is.EqualTo("15 / 15 / 10+10"));
+            Assert.That(patches.First(), Is.EqualTo("0.16.0"));
+            Assert.That(patches.Last(), Is.EqualTo("0.23.0a"));
+            Assert.That(potionStacks, Is.EqualTo(new short[] { 3, 4 }));
+            Assert.That(twistingThorn, Is.EqualTo(new[] { "10/45", "10/40" }));
+            Assert.That(ravahRotation, Is.EqualTo(new[] { false, true, false, true, true, false, true }));
         }
     }
 

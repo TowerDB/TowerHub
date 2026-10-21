@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Tower.Server.Models.Arkheron;
 
-namespace Tower.Server.Accessors;
+namespace Tower.Server.Utilities.Cache;
 
 /// <summary>Reads game data from the Arkheron API.</summary>
 public class ArkheronClient(HttpClient http)

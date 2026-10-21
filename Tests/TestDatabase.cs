@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;
-using Tower.Server.Accessors;
+using Tower.Server.Utilities;
 
 namespace Tower.Server.Tests;
 

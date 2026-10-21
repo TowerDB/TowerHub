@@ -4,8 +4,9 @@ using Microsoft.EntityFrameworkCore;
 using Tower.Server.Enums;
 using Tower.Server.Models.Arkheron;
 using Tower.Server.Models.Entities;
+using Tower.Server.Utilities;
 
-namespace Tower.Server.Accessors;
+namespace Tower.Server.Utilities.Cache;
 
 /// <summary>
 /// Records a build of the Arkheron API as a patch. An eternal, item or ability gets a version only if the build changed it,

@@ -1,10 +1,10 @@
 import { Alert, Snackbar } from '@mui/material';
 import { useCallback, useRef, useState } from 'react';
-import ToastContext from '../utilities/toastContext';
-import useTheme from '../utilities/hooks/useTheme';
+import { ToastContext } from '../utilities/toastContext';
+import { useTheme } from '../utilities/hooks/useTheme';
 
 // Shows toasts one at a time, oldest first. Components queue them with useToast.
-export default function ToastProvider({ children }) {
+export function ToastProvider({ children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const [toasts, setToasts] = useState([]);

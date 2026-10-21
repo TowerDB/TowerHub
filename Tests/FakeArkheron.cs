@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
-using Tower.Server.Accessors;
 using Tower.Server.Models.Arkheron;
+using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Tests;
 

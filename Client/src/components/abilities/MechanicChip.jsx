@@ -1,10 +1,10 @@
 import { Box, Chip, Tooltip } from '@mui/material';
 import { toNumeral } from '../../utilities/abilityLevels';
-import useTheme from '../../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // A mechanic's name, with its glossary definition in a tooltip that opens on hover, focus or tap.
 // One unlocked past level 1 is marked with that level.
-export default function MechanicChip({ mechanic }) {
+export function MechanicChip({ mechanic }) {
   const theme = useTheme();
   const styles = getStyles(theme, mechanic.unlockedAtLevel);
   const isUnlockedLater = mechanic.unlockedAtLevel > 1;

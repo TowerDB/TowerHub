@@ -1,0 +1,31 @@
+using System.Xml.Linq;
+using Microsoft.AspNetCore.Mvc;
+using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Cache;
+
+namespace Tower.Server.Controllers;
+
+/// <summary>Served at the root rather than under /api, because crawlers look for the sitemap there.</summary>
+[ApiController]
+public class SitemapController(GameDataCache cache) : ControllerBase
+{
+    // The same domain as the client's canonical links, whichever domain the request came in on.
+    private const string SiteUrl = "https://towerdb.gg";
+    private static readonly XNamespace Sitemaps = "http://www.sitemaps.org/schemas/sitemap/0.9";
+
+    // Every page with a fixed address, except private ones such as /profile.
+    private static readonly string[] Pages = ["/", "/eternals", "/items", "/builds", "/guides", "/news", "/draft", "/privacy"];
+
+    [HttpGet("/sitemap.xml")]
+    public async Task<ContentResult> GetAsync(CancellationToken cancellationToken)
+    {
+        GameData game = await cache.GetAsync(cancellationToken);
+        IEnumerable<string> paths = Pages.Concat(game.Eternals.Select(eternal => $"/eternals/{Uri.EscapeDataString(eternal.Slug)}"));
+
+        XDocument sitemap = new(
+            new XDeclaration("1.0", "utf-8", null),
+            new XElement(Sitemaps + "urlset", paths.Select(path => new XElement(Sitemaps + "url", new XElement(Sitemaps + "loc", SiteUrl + path)))));
+        // XDocument.ToString leaves out the declaration.
+        return Content($"{sitemap.Declaration}\n{sitemap}", "application/xml");
+    }
+}

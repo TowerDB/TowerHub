@@ -1,0 +1,100 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useFilters } from './useFilters';
+
+const config = {
+  search: { initial: '', match: (item, search) => item.name.includes(search) },
+  slot: { initial: 'All', match: (item, slot) => slot === 'All' || item.slot === slot },
+  // Applied by a server, so it has nothing to match against here.
+  patch: { initial: null },
+};
+
+const items = [
+  { name: 'Wrath Cleaver', slot: 'Weapon' },
+  { name: 'Radiant Crown', slot: 'Crown' },
+  { name: 'Forgefire Crown', slot: 'Crown' },
+];
+
+function renderFilters() {
+  return renderHook(() => useFilters(config)).result;
+}
+
+// The filters take up a change once the inputs have been still for 250ms.
+function settle() {
+  act(() => vi.advanceTimersByTime(250));
+}
+
+describe('useFilters', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('starts each filter at its initial value, which counts as unfiltered', () => {
+    const filters = renderFilters();
+
+    expect(filters.current.values).toEqual({ search: '', slot: 'All', patch: null });
+    expect(filters.current.isFiltered).toBe(false);
+    expect(filters.current.apply(items)).toEqual(items);
+  });
+
+  it('keeps the items that pass every filter with a match test', () => {
+    const filters = renderFilters();
+
+    act(() => filters.current.setValue('slot', 'Crown'));
+    act(() => filters.current.setValue('patch', '0.23.0'));
+    settle();
+
+    expect(filters.current.isFiltered).toBe(true);
+    expect(filters.current.apply(items).map((item) => item.name))
+      .toEqual(['Radiant Crown', 'Forgefire Crown']);
+
+    act(() => filters.current.setValue('search', 'Radiant'));
+    settle();
+
+    expect(filters.current.apply(items).map((item) => item.name)).toEqual(['Radiant Crown']);
+  });
+
+  it('shows a change in its input at once, but filters by it only once the input has been still', () => {
+    const filters = renderFilters();
+
+    act(() => filters.current.bind('search').onChange('Crown'));
+    expect(filters.current.bind('search').value).toBe('Crown');
+    expect(filters.current.values.search).toBe('');
+
+    act(() => vi.advanceTimersByTime(249));
+    expect(filters.current.apply(items)).toEqual(items);
+
+    act(() => vi.advanceTimersByTime(1));
+    expect(filters.current.values.search).toBe('Crown');
+    expect(filters.current.apply(items).map((item) => item.name))
+      .toEqual(['Radiant Crown', 'Forgefire Crown']);
+  });
+
+  it('puts every filter back to its initial value on reset', () => {
+    const filters = renderFilters();
+    act(() => filters.current.setValue('search', 'Crown'));
+    act(() => filters.current.setValue('slot', 'Crown'));
+    settle();
+
+    act(() => filters.current.reset());
+    expect(filters.current.bind('search').value).toBe('');
+    settle();
+
+    expect(filters.current.values).toEqual({ search: '', slot: 'All', patch: null });
+    expect(filters.current.isFiltered).toBe(false);
+  });
+
+  it('keeps the same values when a filter is set to the value it already has', () => {
+    const filters = renderFilters();
+    const before = filters.current.values;
+
+    act(() => filters.current.setValue('slot', 'All'));
+    settle();
+
+    expect(filters.current.values).toBe(before);
+  });
+});

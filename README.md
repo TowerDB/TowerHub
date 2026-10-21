@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** early. The site has a header, a footer, a blank home page and an eternals page; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 0.23.0. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
+**Status:** early. The site has a header, a footer, an eternals page, a privacy policy and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`, plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 0.23.0, with the history of each eternal and item back to 0.16.0 from the patch notes. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 
@@ -63,13 +63,15 @@ Database/                SQL that defines the schema, applied by hand
   Views/                 One CREATE OR REPLACE VIEW per file, named after the view
   Seed.sql               Initial game data, run once on an empty database
 Server/                  ASP.NET Core Web API
-  controllers/           HTTP endpoints, kept thin
-  models/
-    entities/            Entity classes, one per table or view
-    responses/           What the API returns
-    arkheron/            What the Arkheron API returns
-  accessors/             Data access: TowerDbContext and query classes
-  utilities/             Shared helpers and the background sync with the Arkheron API
+  Controllers/           HTTP endpoints, kept thin
+  Models/
+    Entities/            Entity classes, one per table or view
+    Responses/           What the API returns
+    Arkheron/            What the Arkheron API returns
+  Enums/                 C# enums that match the Postgres enum types
+  Accessors/             Query classes, one per kind of game data
+  Utilities/             TowerDbContext, shared projections and query extensions
+    Cache/               The in-memory game data and the import of new builds from the Arkheron API
 Tests/                   NUnit tests for the API, run against a real Postgres in Docker
 compose.yaml             Local Postgres container
 Dockerfile               Production container: API and built client
