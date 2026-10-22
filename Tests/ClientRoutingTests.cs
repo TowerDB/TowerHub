@@ -31,9 +31,9 @@ public class ClientRoutingTests
     [Test]
     public async Task ClientRoute_LoadsTheClient()
     {
-        using var client = _withClient.CreateClient();
+        using HttpClient client = _withClient.CreateClient();
 
-        var response = await client.GetAsync("/eternals/ravah");
+        HttpResponseMessage response = await client.GetAsync("/eternals/ravah");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await response.Content.ReadAsStringAsync(), Does.Contain("<title>Tower</title>"));
@@ -42,9 +42,9 @@ public class ClientRoutingTests
     [Test]
     public async Task ClientRoute_MakesTheBrowserCheckForANewClient()
     {
-        using var client = _withClient.CreateClient();
+        using HttpClient client = _withClient.CreateClient();
 
-        var response = await client.GetAsync("/eternals/ravah");
+        HttpResponseMessage response = await client.GetAsync("/eternals/ravah");
 
         Assert.That(response.Headers.CacheControl?.NoCache, Is.True);
     }
@@ -52,10 +52,10 @@ public class ClientRoutingTests
     [Test]
     public async Task UnknownAssetRoute_ReturnsNotFound_RatherThanTheClient()
     {
-        using var client = _withClient.CreateClient();
+        using HttpClient client = _withClient.CreateClient();
 
         // No extension, so the client fallback would otherwise take it.
-        var response = await client.GetAsync("/assets/missing");
+        HttpResponseMessage response = await client.GetAsync("/assets/missing");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }

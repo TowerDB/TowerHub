@@ -6,10 +6,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     // Forwards API calls, and the sitemap the API builds, to the .NET server's "http" launch
-    // profile.
+    // profile. The string shorthand sets changeOrigin, which makes the API think it's on :5080
+    // and send Steam sign-in back there. xfwd passes the original host along instead.
     proxy: {
-      '/api': 'http://localhost:5080',
-      '/sitemap.xml': 'http://localhost:5080',
+      '/api': { target: 'http://localhost:5080', changeOrigin: false, xfwd: true },
+      '/sitemap.xml': { target: 'http://localhost:5080', changeOrigin: false, xfwd: true },
     },
   },
   test: {

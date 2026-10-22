@@ -1,0 +1,69 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { api } from './api';
+
+const errorMessage = 'Something went wrong. Try again later.';
+
+function stubFetch(response) {
+  vi.stubGlobal('fetch', vi.fn(() => response));
+}
+
+describe('api', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends the body as JSON and resolves to the response', async () => {
+    stubFetch(Promise.resolve(Response.json({ id: 7 }, { status: 201 })));
+
+    const result = await api.guides.create({ title: 'Ravah 101' });
+
+    expect(result).toEqual({ id: 7 });
+    expect(fetch).toHaveBeenCalledWith('/api/guides', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"title":"Ravah 101"}',
+    });
+  });
+
+  it('reads with the signal it is given', async () => {
+    stubFetch(Promise.resolve(Response.json([])));
+    const { signal } = new AbortController();
+
+    expect(await api.eternals.list(signal)).toEqual([]);
+    expect(fetch).toHaveBeenCalledWith('/api/eternals', { signal });
+  });
+
+  it('resolves to null for a response with no content', async () => {
+    stubFetch(Promise.resolve(new Response(null, { status: 204 })));
+
+    expect(await api.guides.remove(7)).toBeNull();
+  });
+
+  it('throws the API\'s reason for refusing', async () => {
+    stubFetch(Promise.resolve(Response.json({ detail: 'Only creators can write guides.' }, { status: 403 })));
+
+    await expect(api.guides.create({}))
+      .rejects.toMatchObject({ message: 'Only creators can write guides.', status: 403 });
+  });
+
+  it('throws the first validation error', async () => {
+    stubFetch(Promise.resolve(Response.json(
+      { title: 'One or more validation errors occurred.', errors: { Title: ['A title is 1 to 120 characters.'] } },
+      { status: 400 },
+    )));
+
+    await expect(api.guides.create({})).rejects.toThrow('A title is 1 to 120 characters.');
+  });
+
+  it('throws the fallback message when the API gives no reason', async () => {
+    stubFetch(Promise.resolve(new Response('Bad gateway', { status: 502 })));
+
+    await expect(api.guides.create({})).rejects.toThrow(errorMessage);
+  });
+
+  it('throws the fallback message when the request never reaches the API', async () => {
+    stubFetch(Promise.reject(new TypeError('Failed to fetch')));
+
+    await expect(api.guides.create({})).rejects.toThrow(errorMessage);
+  });
+});

@@ -160,11 +160,18 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         /// <summary>
         /// Adds a version of each item the build changed, and adds items new to it. The API lists each level of an item
         /// as its own entry (item_E01_blade_lvl1 to _lvl3), so those are grouped back into one item first.
+        /// Bundles (identifiers ending in _bundle) are skipped.
         /// </summary>
         public void ImportItems(List<ArkheronItem> items)
         {
             foreach (IGrouping<string, ArkheronItem> group in items.GroupBy(item => ItemLevel().Match(item.Identifier).Groups["identifier"].Value))
             {
+                // Bundles are the same consumables sold in packs, so they're not kept.
+                if (group.Key.EndsWith("_bundle", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
                 List<ArkheronItem> levels = group.OrderBy(LevelOf).ToList();
                 if (levels.Count > 3 || !levels.Select(LevelOf).SequenceEqual(Enumerable.Range(1, levels.Count)))
                 {

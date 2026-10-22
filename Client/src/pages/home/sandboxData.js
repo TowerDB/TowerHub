@@ -1,7 +1,8 @@
 // Placeholder posts and items for the FilterGrid sandbox on the home page. The items are patch
-// 0.23.0's from Database/Seed.sql, with each one's first cooldown and its first ability's damage
-// and mechanics.
+// 0.23.0's from Database/Migrations/V2__Seed.sql, with each one's first cooldown and its first
+// ability's damage and mechanics.
 
+// this is just placeholder junk for now
 const keyarts = import.meta.glob('../../assets/eternals/*/keyart-small.webp', {
   eager: true,
   import: 'default',

@@ -21,9 +21,9 @@ public class HealthCheckTests
     [Test]
     public async Task Health_ReportsHealthy_WhenDatabaseIsReachable()
     {
-        using var client = _factory.CreateClient();
+        using HttpClient client = _factory.CreateClient();
 
-        var response = await client.GetAsync("/api/health");
+        HttpResponseMessage response = await client.GetAsync("/api/health");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
         Assert.That(await response.Content.ReadAsStringAsync(), Is.EqualTo("Healthy"));

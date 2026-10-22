@@ -1,4 +1,7 @@
-import { Box, Button, Typography } from '@mui/material';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { Box, Button, TextField, Typography } from '@mui/material';
+import { Children, useState } from 'react';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { CardResults } from './CardResults';
 import { ListResults } from './ListResults';
@@ -12,6 +15,7 @@ export function FilterGrid({
   variant = 'card',
   items,
   filters,
+  search,
   isLoading,
   loadingLabel = 'Loading results',
   children,
@@ -25,6 +29,7 @@ export function FilterGrid({
   return (
     <Box sx={styles.root}>
       <FilterGridControls
+        search={search}
         count={results?.length}
         isFiltered={filters?.isFiltered}
         onClear={filters?.reset}
@@ -53,13 +58,47 @@ export function FilterGrid({
   );
 }
 
-function FilterGridControls({ count, isFiltered, onClear, children }) {
+function FilterGridControls({ search, count, isFiltered, onClear, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const [isOpen, setIsOpen] = useState(false);
+  const hasFilters = Children.toArray(children).length > 0;
 
   return (
     <Box sx={styles.controls}>
-      <Box sx={styles.inputs}>{children}</Box>
+      <Box sx={styles.inputs}>
+        <Box sx={styles.topRow}>
+          {
+            search && (
+              <TextField
+                type="search"
+                label={search.label}
+                value={search.value}
+                autoComplete="off"
+                onChange={(event) => search.onChange(event.target.value)}
+                sx={styles.search}
+              />
+            )
+          }
+          {
+            hasFilters && (
+              <Button
+                aria-expanded={isOpen}
+                endIcon={isOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                onClick={() => setIsOpen(!isOpen)}
+                sx={styles.toggle(isOpen)}
+              >
+                Filters
+              </Button>
+            )
+          }
+        </Box>
+        {
+          Children.map(children, (child) => (
+            <Box sx={styles.filter(isOpen || Boolean(child?.props?.isActive))}>{child}</Box>
+          ))
+        }
+      </Box>
       <Box sx={styles.summary}>
         {
           count !== undefined && (
@@ -96,19 +135,46 @@ function getStyles(theme) {
       borderRadius: 1,
     },
     // Stacked on phones. Wider screens put the inputs side by side, wrapping when they run out of
-    // room.
+    // room, so the two wrappers inside drop out of the layout.
     inputs: {
       display: 'flex',
       flexDirection: 'column',
       gap: 2,
       [theme.breakpoints.up('sm')]: {
-        'flexDirection': 'row',
-        'flexWrap': 'wrap',
-        '& > *': {
-          flex: `1 1 ${theme.spacing(24)}`,
-        },
+        flexDirection: 'row',
+        flexWrap: 'wrap',
       },
     },
+    topRow: {
+      display: 'flex',
+      gap: 1,
+      [theme.breakpoints.up('sm')]: {
+        display: 'contents',
+      },
+    },
+    search: {
+      flex: 1,
+      [theme.breakpoints.up('sm')]: {
+        flex: `1 1 ${theme.spacing(24)}`,
+      },
+    },
+    toggle: (isOpen) => ({
+      flexShrink: 0,
+      minWidth: theme.spacing(5.5),
+      minHeight: theme.spacing(7),
+      color: isOpen ? theme.palette.primary.main : theme.palette.text.secondary,
+      [theme.breakpoints.up('sm')]: {
+        display: 'none',
+      },
+    }),
+    filter: (isShown) => ({
+      display: isShown ? 'flex' : 'none',
+      flexDirection: 'column',
+      [theme.breakpoints.up('sm')]: {
+        display: 'flex',
+        flex: `1 1 ${theme.spacing(24)}`,
+      },
+    }),
     // As tall as the clear button, so the results below don't shift when it comes and goes.
     summary: {
       display: 'flex',

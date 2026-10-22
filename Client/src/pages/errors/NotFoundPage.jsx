@@ -1,22 +1,18 @@
-import { Link, Stack, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router';
+import { Stack, Typography } from '@mui/material';
 import { PageMeta } from '../../components/PageMeta';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-// The server answers every client route with index.html and a 200, so noindex is what keeps
-// search engines from listing addresses that don't exist.
 export function NotFoundPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Stack component="section" sx={styles.root}>
-      <PageMeta title="Page not found" noIndex />
-      <Typography variant="h1">Page not found</Typography>
+      <PageMeta title="Lost in the tower" noIndex />
+      <Typography variant="h1">Lost in the tower</Typography>
       <Typography sx={styles.message}>
         There's nothing at this address. The link may be wrong, or the page may have moved.
       </Typography>
-      <Link component={RouterLink} to="/" sx={styles.homeLink}>Go to the home page</Link>
     </Stack>
   );
 }
@@ -30,9 +26,7 @@ function getStyles(theme) {
     message: {
       color: theme.palette.text.secondary,
     },
-    homeLink: {
-      display: 'flex',
-      alignItems: 'center',
+    homeButton: {
       minHeight: theme.spacing(5.5),
     },
   };

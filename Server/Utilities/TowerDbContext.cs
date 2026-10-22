@@ -3,7 +3,7 @@ using Tower.Server.Models.Entities;
 
 namespace Tower.Server.Utilities;
 
-/// <summary>Add a DbSet here for each table in Database/Tables and each view in Database/Views.</summary>
+/// <summary>Add a DbSet here for each table and view a Database/Migrations script creates.</summary>
 public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContext(options)
 {
     public DbSet<Patch> Patches => Set<Patch>();
@@ -19,6 +19,9 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<AbilityMechanic> AbilityMechanics => Set<AbilityMechanic>();
     public DbSet<Stat> Stats => Set<Stat>();
     public DbSet<AbilityStat> AbilityStats => Set<AbilityStat>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Guide> Guides => Set<Guide>();
+    public DbSet<NewsArticle> NewsArticles => Set<NewsArticle>();
     public DbSet<LatestEternalVersion> LatestEternalVersions => Set<LatestEternalVersion>();
     public DbSet<LatestItemVersion> LatestItemVersions => Set<LatestItemVersion>();
     public DbSet<LatestAbilityVersion> LatestAbilityVersions => Set<LatestAbilityVersion>();
@@ -34,7 +37,7 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
         modelBuilder.Entity<LatestEternalVersion>(latest =>
         {
             latest.ToView("LatestEternalVersions").HasKey(row => row.EternalId);
-            latest.HasOne(row => row.Eternal).WithOne().HasForeignKey<LatestEternalVersion>(row => row.EternalId);
+            latest.HasOne(row => row.Eternal).WithOne(eternal => eternal.Latest).HasForeignKey<LatestEternalVersion>(row => row.EternalId);
             latest.HasOne(row => row.Version).WithOne().HasForeignKey<LatestEternalVersion>(row => row.EternalVersionId);
         });
         modelBuilder.Entity<LatestItemVersion>(latest =>

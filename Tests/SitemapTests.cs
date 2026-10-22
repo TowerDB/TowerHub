@@ -1,6 +1,8 @@
 using System.Xml.Linq;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Tower.Server.Enums;
+using Tower.Server.Models.Entities;
 using Tower.Server.Utilities;
 
 namespace Tower.Server.Tests;
@@ -31,21 +33,31 @@ public class SitemapTests
     }
 
     [Test]
-    public async Task Get_ListsThePublicPages_AndEveryEternal_OnTheSitesDomain()
+    public async Task Get_ListsThePublicPages_EveryEternal_AndEveryGuide_OnTheSitesDomain()
     {
         List<string> slugs;
-        using (var scope = _factory.Services.CreateScope())
+        Guide guide = new Guide
         {
-            var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            Author = new User { SteamId = 76561198000000001, Username = "Ravah", UserRole = Role.Creator },
+            Title = "Ravah 101",
+            Summary = "Getting started with Ravah.",
+            Body = "Open with The Parliament.",
+            PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
+        };
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
             await db.Database.OpenConnectionAsync();
             await TestDatabase.SeedAsync(db);
             slugs = await db.Eternals.Select(eternal => eternal.Slug).ToListAsync();
+            db.Guides.Add(guide);
+            await db.SaveChangesAsync();
         }
 
-        using var client = _factory.CreateClient();
-        var response = await client.GetAsync("/sitemap.xml");
-        var sitemap = XDocument.Parse(await response.Content.ReadAsStringAsync());
-        var locations = sitemap.Root!.Elements(Sitemaps + "url").Select(url => url.Element(Sitemaps + "loc")!.Value);
+        using HttpClient client = _factory.CreateClient();
+        HttpResponseMessage response = await client.GetAsync("/sitemap.xml");
+        XDocument sitemap = XDocument.Parse(await response.Content.ReadAsStringAsync());
+        IEnumerable<string> locations = sitemap.Root!.Elements(Sitemaps + "url").Select(url => url.Element(Sitemaps + "loc")!.Value);
 
         using (Assert.EnterMultipleScope())
         {
@@ -53,8 +65,9 @@ public class SitemapTests
             Assert.That(slugs, Is.Not.Empty);
             Assert.That(locations, Is.EquivalentTo(
                 new[] { "/", "/eternals", "/items", "/builds", "/guides", "/news", "/draft", "/privacy" }
-                    .Select(path => $"https://towerdb.gg{path}")
-                    .Concat(slugs.Select(slug => $"https://towerdb.gg/eternals/{slug}"))));
+                    .Select(path => $"https://towerhub.io{path}")
+                    .Concat(slugs.Select(slug => $"https://towerhub.io/eternals/{slug}"))
+                    .Append($"https://towerhub.io/guides/{guide.Id}")));
         }
     }
 }

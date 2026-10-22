@@ -11,5 +11,7 @@ public class Eternal
 
     public Ability Ability { get; set; } = null!;
     public List<EternalVersion> Versions { get; set; } = [];
+    /// <summary>Null until the eternal has a version.</summary>
+    public LatestEternalVersion? Latest { get; set; }
     public List<Item> Items { get; set; } = [];
 }

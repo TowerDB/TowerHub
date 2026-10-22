@@ -1,6 +1,7 @@
 import { AppBar, Box, Container, Link, Toolbar, Typography } from '@mui/material';
 import { NavLink, Link as RouterLink } from 'react-router';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { AccountMenu } from './AccountMenu';
 
 const navLinks = [
   { to: '/eternals', label: 'Eternals' },
@@ -15,7 +16,7 @@ export function Header() {
       <Container>
         <Toolbar disableGutters sx={styles.toolbar}>
           <Link component={RouterLink} to="/" underline="none" sx={styles.brandLink}>
-            <Typography variant="brand">TOWER</Typography>
+            <Typography variant="brand">TowerHub</Typography>
           </Link>
           <Box component="nav" aria-label="Main" sx={styles.nav}>
             {
@@ -32,6 +33,9 @@ export function Header() {
                 </Link>
               ))
             }
+          </Box>
+          <Box sx={styles.account}>
+            <AccountMenu />
           </Box>
         </Toolbar>
       </Container>
@@ -83,6 +87,11 @@ function getStyles(theme) {
         bgcolor: theme.palette.primary.main,
         boxShadow: theme.tokens.shadows.glowSm,
       },
+    },
+    account: {
+      display: 'flex',
+      alignItems: 'center',
+      ml: 'auto',
     },
   };
 }

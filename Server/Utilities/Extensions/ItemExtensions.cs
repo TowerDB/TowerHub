@@ -1,10 +1,36 @@
+using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Changelogs;
 
 namespace Tower.Server.Utilities.Extensions;
 
 public static class ItemExtensions
 {
+    /// <summary>Turns an item's history into a changelog subject, with the history of each of its abilities.</summary>
+    public static Subject ToSubject(this ItemHistory item, Dictionary<int, List<IVersionSnapshot>> abilities)
+    {
+        return new Subject(
+            ChangelogSubjectKind.Item,
+            item.Slug,
+            [.. item.Versions],
+            item.AbilityIds.Select(id => abilities[id]).ToList());
+    }
+
+    /// <summary>Projects each item into a snapshot of every one of its versions, for building its changelog.</summary>
+    public static IQueryable<ItemHistory> SelectHistories(this IQueryable<Item> items)
+    {
+        return items.Select(item => new ItemHistory(
+            item.Slug,
+            item.EternalId,
+            item.Abilities.OrderBy(link => link.IsSecondary).Select(link => link.AbilityId).ToList(),
+            item.Versions.Select(version => new ItemSnapshot(
+                version.PatchId,
+                version.Name,
+                version.MaxStackCount,
+                version.IsActive)).ToList()));
+    }
+
     /// <summary>Projects each item's latest version into its details, with its primary ability first, then a weapon's secondary.</summary>
     public static IQueryable<ItemDetails> SelectDetails(this IQueryable<LatestItemVersion> items)
     {

@@ -1,0 +1,89 @@
+using Microsoft.EntityFrameworkCore;
+using Tower.Server.Models.Entities;
+using Tower.Server.Models.Requests;
+using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
+using Tower.Server.Utilities.Extensions;
+
+namespace Tower.Server.Accessors;
+
+public class GuideAccessor(TowerDbContext db, TimeProvider time)
+{
+    /// <summary>The newest guides first.</summary>
+    public async Task<List<GuideSummary>> GetLatestAsync(int take, CancellationToken cancellationToken)
+    {
+        return await db.Guides.AsNoTracking()
+            .OrderByDescending(guide => guide.PublishedAt)
+            .ThenByDescending(guide => guide.Id)
+            .Take(take)
+            .SelectSummaries()
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>The user is null when no one is signed in.</summary>
+    public async Task<GuideDetails?> GetAsync(int id, CurrentUser? user, CancellationToken cancellationToken)
+    {
+        return await db.Guides.AsNoTracking()
+            .Where(guide => guide.Id == id)
+            .SelectDetails(user)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>Used to feed the sitemap.</summary>
+    public async Task<List<int>> GetIdsAsync(CancellationToken cancellationToken)
+    {
+        return await db.Guides.AsNoTracking()
+            .OrderBy(guide => guide.Id)
+            .Select(guide => guide.Id)
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>Null when there's no such guide.</summary>
+    public async Task<int?> GetAuthorIdAsync(int id, CancellationToken cancellationToken)
+    {
+        return await db.Guides.AsNoTracking()
+            .Where(guide => guide.Id == id)
+            .Select(guide => (int?)guide.AuthorId)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>Publishes the guide now and returns its Id. The eternal is null for a general guide.</summary>
+    public async Task<int> CreateAsync(GuideRequest request, int? eternalId, int authorId, CancellationToken cancellationToken)
+    {
+        Guide guide = new()
+        {
+            EternalId = eternalId,
+            AuthorId = authorId,
+            Title = request.Title.Trim(),
+            Summary = request.Summary.Trim(),
+            Body = request.Body.Trim(),
+            PublishedAt = time.GetUtcNow(),
+        };
+        db.Guides.Add(guide);
+        await db.SaveChangesAsync(cancellationToken);
+        return guide.Id;
+    }
+
+    public async Task UpdateAsync(int id, GuideRequest request, int? eternalId, CancellationToken cancellationToken)
+    {
+        string title = request.Title.Trim();
+        string summary = request.Summary.Trim();
+        string body = request.Body.Trim();
+        DateTimeOffset now = time.GetUtcNow();
+
+        await db.Guides.Where(guide => guide.Id == id)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(guide => guide.EternalId, eternalId)
+                    .SetProperty(guide => guide.Title, title)
+                    .SetProperty(guide => guide.Summary, summary)
+                    .SetProperty(guide => guide.Body, body)
+                    .SetProperty(guide => guide.UpdatedAt, now),
+                cancellationToken);
+    }
+
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        await db.Guides.Where(guide => guide.Id == id).ExecuteDeleteAsync(cancellationToken);
+    }
+}

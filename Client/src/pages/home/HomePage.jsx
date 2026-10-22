@@ -2,7 +2,6 @@ import { Box, FormControlLabel, Stack, Switch, Typography } from '@mui/material'
 import { useState } from 'react';
 import { eternals, itemMechanics, items, itemSlots, postCategories, posts } from './sandboxData';
 import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
-import { SearchFilter } from '../../components/filters/SearchFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { PageMeta } from '../../components/PageMeta';
 import { FilterGrid } from '../../components/grids/FilterGrid';
@@ -79,6 +78,7 @@ export function HomePage() {
           variant="card"
           items={isLoading ? null : posts}
           filters={postFilters}
+          search={{ label: 'Search posts', ...postFilters.bind('search') }}
           isLoading={isLoading}
           loadingLabel="Loading posts"
           getKey={(post) => post.slug}
@@ -86,13 +86,12 @@ export function HomePage() {
             (post) => ({
               to: `/news/${post.slug}`,
               imageUrl: post.imageUrl,
-              overline: `${post.category} · ${post.date}`,
+              overline: `${post.category} - ${post.date}`,
               title: post.title,
               summary: post.summary,
             })
           }
         >
-          <SearchFilter label="Search posts" {...postFilters.bind('search')} />
           <SelectFilter label="Category" options={categoryOptions} {...postFilters.bind('category')} />
         </FilterGrid>
       </Box>
@@ -102,6 +101,7 @@ export function HomePage() {
           variant="list"
           items={isLoading ? null : items}
           filters={itemFilters}
+          search={{ label: 'Search items', ...itemFilters.bind('search') }}
           isLoading={isLoading}
           loadingLabel="Loading items"
           pageSize={10}
@@ -117,7 +117,6 @@ export function HomePage() {
           titleLabel="Item"
           columns={itemColumns}
         >
-          <SearchFilter label="Search items" {...itemFilters.bind('search')} />
           <SelectFilter label="Slot" options={slotOptions} {...itemFilters.bind('slot')} />
           <SelectFilter label="Eternal" options={eternalOptions} {...itemFilters.bind('eternal')} />
           <MultiSelectFilter label="Mechanics" options={itemMechanics} {...itemFilters.bind('mechanics')} />

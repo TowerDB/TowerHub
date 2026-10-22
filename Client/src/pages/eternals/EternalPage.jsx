@@ -2,8 +2,10 @@ import { Box, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { Loadout } from './Loadout';
+import { Changelog } from '../../components/changelog/Changelog';
 import { PageMeta } from '../../components/PageMeta';
-import { useEternal } from '../../utilities/hooks/useEternal';
+import { api } from '../../utilities/api';
+import { useApi } from '../../utilities/hooks/useApi';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
 
@@ -31,7 +33,7 @@ export function EternalPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { slug } = useParams();
-  const { data: eternal, isLoading } = useEternal(slug);
+  const { data: eternal, isLoading } = useApi((signal) => api.eternals.get(slug, signal), slug);
   const [loadedKeyartUrl, setLoadedKeyartUrl] = useState(null);
   // The art needs only the slug, so it loads alongside the API call rather than after it.
   const auraUrl = auras[`../../assets/eternals/${slug}/aura.webp`];
@@ -93,6 +95,9 @@ export function EternalPage() {
         items={eternal?.items}
         eternalSlug={slug}
       />
+      {
+        eternal && <Changelog key={slug} load={(signal) => api.eternals.changelog(slug, signal)} />
+      }
     </Stack>
   );
 }
@@ -111,18 +116,15 @@ function getStyles(theme) {
     root: {
       gap: theme.tokens.layout.sectionGap,
     },
-    // Phones put the text under the art, overlapping its bottom edge. Wider screens lay the text
-    // over the art's left side, with the art right of center. It fills the rest of the first
-    // screen, so the next section starts below the fold rather than peeking up from the bottom.
+    // Phones put the text under the art, overlapping its bottom edge, and take only the height they
+    // need. Wider screens lay the text over the art's left side, with the art right of center. It
+    // fills the rest of the first screen, so the next section starts below the fold rather than
+    // peeking up from the bottom.
     spotlight: {
       display: 'grid',
       alignItems: 'center',
       alignContent: { xs: 'start', md: 'normal' },
-      minHeight: {
-        xs: belowHeader(theme, headerHeight.xs, pageY.xs),
-        sm: belowHeader(theme, headerHeight.sm, pageY.xs),
-        md: belowHeader(theme, headerHeight.sm, pageY.md),
-      },
+      minHeight: { md: belowHeader(theme, headerHeight.sm, pageY.md) },
     },
     // Fixed to the viewport. zIndex -1 puts it behind the header, content and footer, but still
     // above the body's own background. Nothing around it may animate transform, translate, scale

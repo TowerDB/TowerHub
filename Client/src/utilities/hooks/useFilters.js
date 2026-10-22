@@ -21,9 +21,14 @@ export function useFilters(config) {
     setInputValues(getInitialValues(config));
   }
 
-  // The props a filter input takes: its value, and an onChange that's called with the new value.
+  // The props a filter input takes: its value, an onChange that's called with the new value, and
+  // whether the value narrows the results.
   function bind(key) {
-    return { value: inputValues[key], onChange: (value) => setValue(key, value) };
+    return {
+      value: inputValues[key],
+      onChange: (value) => setValue(key, value),
+      isActive: !isInitial(inputValues[key], config[key].initial),
+    };
   }
 
   function apply(items) {

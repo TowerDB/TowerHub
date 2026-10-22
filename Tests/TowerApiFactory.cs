@@ -1,3 +1,4 @@
+using AspNet.Security.OpenId.Steam;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -11,6 +12,8 @@ namespace Tower.Server.Tests;
 /// <summary>Runs the API in memory, pointed at the test database, with a fake Arkheron API and a clock tests can move.</summary>
 public class TowerApiFactory : WebApplicationFactory<Program>
 {
+    public const string SteamLoginEndpoint = "https://steamcommunity.com/openid/login";
+
     /// <summary>Offline unless a test turns it on, so a cold game data cache never imports a build by surprise.</summary>
     public FakeArkheron Arkheron { get; } = new();
     public TestClock Clock { get; } = new();
@@ -22,14 +25,21 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         {
             services.AddHttpClient<ArkheronClient>().ConfigurePrimaryHttpMessageHandler(Arkheron.CreateHandler);
             services.AddSingleton<TimeProvider>(Clock);
+            // Steam's login endpoint never changes, so naming it spares sign-in tests a trip to Steam to discover it.
+            services.Configure<SteamAuthenticationOptions>(
+                SteamAuthenticationDefaults.AuthenticationScheme,
+                options => options.Configuration = new() { AuthenticationEndpoint = SteamLoginEndpoint });
         });
     }
 
     /// <summary>Deletes every row, takes the Arkheron API offline and empties the cache, for tests that commit. Every other test rolls back.</summary>
     public async Task ResetAsync()
     {
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        using IServiceScope scope = Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        await db.Guides.ExecuteDeleteAsync();
+        await db.NewsArticles.ExecuteDeleteAsync();
+        await db.Users.ExecuteDeleteAsync();
         await db.AbilityStats.ExecuteDeleteAsync();
         await db.AbilityLevels.ExecuteDeleteAsync();
         await db.AbilityMechanics.ExecuteDeleteAsync();

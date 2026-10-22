@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFilters } from '../../utilities/hooks/useFilters';
-import { SearchFilter } from '../filters/SearchFilter';
 import { SelectFilter } from '../filters/SelectFilter';
 import { ThemeProvider } from '../ThemeProvider';
 import { FilterGrid } from './FilterGrid';
@@ -33,6 +32,7 @@ function Posts({ variant, items = posts, isLoading = false, titleLabel, columns 
       variant={variant}
       items={items}
       filters={filters}
+      search={{ label: 'Search', ...filters.bind('search') }}
       isLoading={isLoading}
       loadingLabel="Loading posts"
       getKey={(post) => post.slug}
@@ -50,7 +50,6 @@ function Posts({ variant, items = posts, isLoading = false, titleLabel, columns 
       titleLabel={titleLabel}
       columns={columns}
     >
-      <SearchFilter label="Search" {...filters.bind('search')} />
       <SelectFilter label="Category" options={categories} {...filters.bind('category')} />
     </FilterGrid>
   );
@@ -81,6 +80,7 @@ function search(text) {
 }
 
 function chooseCategory(label) {
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.mouseDown(screen.getByRole('combobox', { name: /Category/ }));
   fireEvent.click(screen.getByRole('option', { name: label }));
   settle();
@@ -217,6 +217,27 @@ describe('FilterGrid', () => {
     settle();
     expect(screen.getByText('30 results')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('folds the other filters behind a Filters button, keeping the search in view', () => {
+    renderPosts({ variant: 'card' });
+    const toggle = screen.getByRole('button', { name: 'Filters' });
+
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeVisible();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('combobox', { name: /Category/ })).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('combobox', { name: /Category/ })).toBeInTheDocument();
+  });
+
+  it('keeps a filter that narrows the results in view while the others are folded', () => {
+    renderPosts({ variant: 'card' });
+    chooseCategory('Event');
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+
+    expect(screen.getByRole('combobox', { name: /Category/ })).toBeVisible();
   });
 
   it('says when nothing matches the filters', () => {

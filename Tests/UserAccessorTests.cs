@@ -1,0 +1,150 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Tower.Server.Accessors;
+using Tower.Server.Enums;
+using Tower.Server.Models.Entities;
+using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
+using Tower.Server.Utilities.Auth;
+
+namespace Tower.Server.Tests;
+
+public class UserAccessorTests
+{
+    private TowerApiFactory _factory = null!;
+    private IServiceScope _scope = null!;
+    private TowerDbContext _db = null!;
+    private UserAccessor _users = null!;
+
+    [OneTimeSetUp]
+    public void CreateFactory()
+    {
+        _factory = new TowerApiFactory();
+    }
+
+    [OneTimeTearDown]
+    public void DisposeFactory()
+    {
+        _factory.Dispose();
+    }
+
+    // Each test runs in a transaction that's never committed, so no test sees another's rows.
+    [SetUp]
+    public async Task BeginTransactionAsync()
+    {
+        _scope = _factory.Services.CreateScope();
+        _db = _scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        _users = _scope.ServiceProvider.GetRequiredService<UserAccessor>();
+        await _db.Database.BeginTransactionAsync();
+    }
+
+    // Disposing the context rolls its transaction back.
+    [TearDown]
+    public void DisposeContext()
+    {
+        _db.Dispose();
+        _scope.Dispose();
+    }
+
+    [Test]
+    public async Task SignIn_CreatesAUserWithNoUsernameYet()
+    {
+        int id = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/ravah.jpg"), CancellationToken.None);
+
+        User user = await _db.Users.AsNoTracking().SingleAsync(row => row.Id == id);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(user.SteamId, Is.EqualTo(76561198000000001));
+            Assert.That(user.Username, Is.Null);
+            Assert.That(user.AvatarUrl, Is.EqualTo("https://avatars.steamstatic.com/ravah.jpg"));
+            Assert.That(user.UserRole, Is.EqualTo(Role.User));
+            Assert.That(user.IsBanned, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task SignIn_FindsTheSameUser_AndRefreshesTheAvatar_OnLaterSignIns()
+    {
+        int first = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/old.jpg"), CancellationToken.None);
+        await _users.SetUsernameAsync(first, "Ravah", CancellationToken.None);
+        int changed = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/new.jpg"), CancellationToken.None);
+        int unreadable = await _users.SignInAsync(new SteamProfile(76561198000000001, null), CancellationToken.None);
+
+        CurrentUser? user = await _users.GetCurrentAsync(first, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(new[] { changed, unreadable }, Is.All.EqualTo(first));
+            Assert.That(user?.Username, Is.EqualTo("Ravah"));
+            Assert.That(user?.AvatarUrl, Is.EqualTo("https://avatars.steamstatic.com/new.jpg"));
+        }
+    }
+
+    [Test]
+    public async Task SetUsername_GivesTheUserTheUsername()
+    {
+        int id = await NewUserAsync(76561198000000001);
+
+        bool result = await _users.SetUsernameAsync(id, "Ravah", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.True);
+            Assert.That((await _users.GetCurrentAsync(id, CancellationToken.None))?.Username, Is.EqualTo("Ravah"));
+        }
+    }
+
+    [Test]
+    public async Task IsTaken_IgnoresCase()
+    {
+        await _users.SetUsernameAsync(await NewUserAsync(76561198000000001), "Ravah", CancellationToken.None);
+
+        Assert.That(await _users.IsTakenAsync("rAVAH", CancellationToken.None), Is.True);
+        Assert.That(await _users.IsTakenAsync("Vaton", CancellationToken.None), Is.False);
+    }
+
+    [TestCase("Admin")]
+    [TestCase("TowerHub")]
+    [TestCase("tower_hub")]
+    [TestCase("Bonfire-Studios")]
+    public void IsReserved_IgnoresCaseUnderscoresAndHyphens(string username)
+    {
+        Assert.That(UserAccessor.IsReserved(username), Is.True);
+    }
+
+    [Test]
+    public void IsReserved_AllowsAUsernameThatOnlyContainsAReservedOne()
+    {
+        Assert.That(UserAccessor.IsReserved("Admiral_Mod"), Is.False);
+    }
+
+    [Test]
+    public async Task SetUsername_NeverChangesAUsernameOnceSet()
+    {
+        int id = await NewUserAsync(76561198000000001);
+        await _users.SetUsernameAsync(id, "Ravah", CancellationToken.None);
+
+        bool result = await _users.SetUsernameAsync(id, "Vaton", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.False);
+            Assert.That((await _users.GetCurrentAsync(id, CancellationToken.None))?.Username, Is.EqualTo("Ravah"));
+        }
+    }
+
+    [Test]
+    public async Task GetCurrent_ReturnsNull_ForAnIdWithNoUser()
+    {
+        Assert.That(await _users.GetCurrentAsync(-1, CancellationToken.None), Is.Null);
+    }
+
+    private async Task<int> NewUserAsync(long steamId)
+    {
+        User user = new User { SteamId = steamId };
+        _db.Users.Add(user);
+        await _db.SaveChangesAsync();
+        return user.Id;
+    }
+}

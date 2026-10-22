@@ -38,10 +38,15 @@ function item(slug, name, slot) {
   };
 }
 
-// Videos download as they would from the server, and every other request gets the API response.
-function renderPage(slug, response) {
+// Videos download as they would from the server, the changelog request gets the changelog, and
+// the eternal's request gets the response.
+function renderPage(slug, response, changelog = []) {
   vi.stubGlobal('fetch', vi.fn((url) => (
-    url.includes('.mp4') ? Promise.resolve(new Response('video')) : response
+    url.includes('.mp4')
+      ? Promise.resolve(new Response('video'))
+      : url.endsWith('/changelog')
+        ? Promise.resolve(Response.json(changelog))
+        : response
   )));
   render(
     <ThemeProvider>
@@ -84,7 +89,7 @@ describe('EternalPage', () => {
     renderPage('ravah', Promise.resolve(Response.json(ravah)));
 
     await screen.findByRole('heading', { level: 1, name: 'Ravah' });
-    expect(document.title).toBe('Ravah — Tower');
+    expect(document.title).toBe('Ravah — TowerHub');
     expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
       `Ravah, The Fading Huntress: set bonus, items and abilities. ${ravah.description}`,
@@ -150,6 +155,37 @@ describe('EternalPage', () => {
     expect(within(loadout).queryByRole('button', { name: 'Shadow Stalk' })).not.toBeInTheDocument();
   });
 
+  it('shows the changelog below the loadout once the eternal has loaded', async () => {
+    renderPage('ravah', Promise.resolve(Response.json(ravah)), [
+      {
+        version: '0.22.0',
+        releasedOn: '2026-08-25',
+        subjects: [{
+          kind: 'Eternal',
+          slug: 'ravah',
+          name: 'Ravah',
+          isNew: false,
+          changes: [{
+            property: 'IsActive',
+            kind: 'Changed',
+            ability: null,
+            name: null,
+            unit: null,
+            values: [{ level: null, before: 'false', after: 'true', runs: null }],
+          }],
+        }],
+      },
+    ]);
+
+    const changelog = await screen.findByRole('region', { name: 'Changelog' });
+    const loadout = screen.getByRole('region', { name: 'Loadout' });
+    const position = loadout.compareDocumentPosition(changelog);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(changelog).getByRole('heading', { level: 3, name: '0.22.0' })).toBeInTheDocument();
+    expect(within(changelog).getByText('Entered rotation')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/eternals/ravah/changelog', expect.anything());
+  });
+
   it('shows a placeholder loadout while it loads', () => {
     renderPage('ravah', new Promise(() => {}));
 
@@ -172,7 +208,8 @@ describe('EternalPage', () => {
   it('shows a toast when the eternal can\'t be loaded', async () => {
     renderPage('ravah', Promise.resolve(new Response(null, { status: 404 })));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('This eternal couldn\'t be loaded');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith('/api/eternals/ravah/changelog', expect.anything());
   });
 });

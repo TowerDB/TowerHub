@@ -26,4 +26,17 @@ public class EternalsController(GameDataCache cache) : ControllerBase
 
         return eternal;
     }
+
+    /// <summary>What each patch changed about the eternal, its core ability and its items, newest patch first.</summary>
+    [HttpGet("{slug}/changelog")]
+    public async Task<ActionResult<List<ChangelogPatch>>> GetChangelogAsync(string slug, CancellationToken cancellationToken)
+    {
+        GameData game = await cache.GetAsync(cancellationToken);
+        if (!game.EternalChangelogsBySlug.TryGetValue(slug, out List<ChangelogPatch>? changelog))
+        {
+            return NotFound();
+        }
+
+        return changelog;
+    }
 }

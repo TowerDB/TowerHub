@@ -1,0 +1,97 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CurrentUserProvider } from '../CurrentUserProvider';
+import { ThemeProvider } from '../ThemeProvider';
+import { ToastProvider } from '../ToastProvider';
+import { AccountMenu } from './AccountMenu';
+
+const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://avatars.steamstatic.com/ravah_full.jpg', role: 'User' };
+
+// Answers /api/users/me with `me`, and the sign-out with `logout`.
+function renderMenu({ me, logout = Promise.resolve(new Response(null, { status: 204 })), path = '/' }) {
+  vi.stubGlobal('fetch', vi.fn((url) => url === '/api/users/me' ? me : logout));
+  render(
+    <ThemeProvider>
+      <ToastProvider>
+        <CurrentUserProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <AccountMenu />
+          </MemoryRouter>
+        </CurrentUserProvider>
+      </ToastProvider>
+    </ThemeProvider>,
+  );
+}
+
+function signedIn() {
+  return Promise.resolve(Response.json(ravah));
+}
+
+function signedOut() {
+  return Promise.resolve(new Response(null, { status: 401 }));
+}
+
+describe('AccountMenu', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('shows a placeholder while it checks who is signed in', () => {
+    renderMenu({ me: new Promise(() => {}) });
+
+    expect(screen.getByRole('progressbar', { name: 'Loading your account' })).toBeInTheDocument();
+  });
+
+  it('shows a Sign in link to Steam that comes back to the same page', async () => {
+    renderMenu({ me: signedOut(), path: '/eternals/ravah?tab=lore' });
+
+    expect(await screen.findByRole('link', { name: 'Sign in' }))
+      .toHaveAttribute('href', '/api/auth/steam/login?returnUrl=%2Feternals%2Fravah%3Ftab%3Dlore');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
+  it('shows the signed-in user\'s Steam avatar and username without telling Steam which page it\'s on', async () => {
+    renderMenu({ me: signedIn() });
+
+    const profile = await screen.findByRole('link', { name: /Ravah/ });
+    const avatar = within(profile).getByRole('img', { name: 'Ravah' });
+
+    expect(profile).toHaveAttribute('href', '/profile');
+    expect(avatar).toHaveAttribute('src', ravah.avatarUrl);
+    expect(avatar).toHaveAttribute('referrerpolicy', 'no-referrer');
+  });
+
+  it('shows just the avatar until the user has a username', async () => {
+    renderMenu({ me: Promise.resolve(Response.json({ ...ravah, username: null })) });
+
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Your avatar' })).toBeInTheDocument();
+    expect(screen.queryByText('Ravah')).not.toBeInTheDocument();
+  });
+
+  it('signs out and offers to sign in again', async () => {
+    renderMenu({ me: signedIn() });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
+  });
+
+  it('stays signed in and shows a toast when signing out fails', async () => {
+    renderMenu({ me: signedIn(), logout: Promise.resolve(new Response(null, { status: 500 })) });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+  });
+
+  it('shows a toast and offers to sign in when the account can\'t be loaded', async () => {
+    renderMenu({ me: Promise.resolve(new Response(null, { status: 500 })) });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+  });
+});

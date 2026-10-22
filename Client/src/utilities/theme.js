@@ -27,6 +27,8 @@ const colors = {
 const fonts = {
   heading: '"Rajdhani", "Segoe UI", system-ui, sans-serif',
   body: '"Inter Variable", "Segoe UI", system-ui, -apple-system, sans-serif',
+  // The system's own, so code in guides loads no font from anywhere.
+  mono: 'ui-monospace, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace',
 };
 
 // MUI spacing units (1 = 8px). Responsive objects can be passed straight to sx.
@@ -137,7 +139,7 @@ const baseTheme = createTheme({
     h6: { ...heading, fontSize: '1rem' },
     overline: { fontWeight: 600, letterSpacing: '0.15em', lineHeight: 1.5 },
     button: { fontWeight: 600, textTransform: 'none' },
-    // The TOWER wordmark in the header and footer.
+    // The wordmark in the header and footer.
     brand: {
       fontFamily: fonts.heading,
       fontSize: '1.375rem',

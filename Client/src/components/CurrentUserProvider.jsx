@@ -1,0 +1,41 @@
+import { useCallback, useMemo } from 'react';
+import { api } from '../utilities/api';
+import { CurrentUserContext } from '../utilities/currentUserContext';
+import { useApi } from '../utilities/hooks/useApi';
+
+// Loads who's signed in once and shares it, so the header and the profile page agree.
+export function CurrentUserProvider({ children }) {
+  const { data: user, isLoading, setData: setUser } = useApi(api.users.me);
+
+  const signOut = useCallback(async () => {
+    try {
+      await api.auth.logout();
+      setUser(null);
+    }
+    catch {
+      // The failure is already shown, and the user stays signed in.
+    }
+  }, [setUser]);
+
+  // Resolves to false when someone already has the username, and throws if it can't be saved
+  // for any other reason.
+  const saveUsername = useCallback(async (username) => {
+    try {
+      setUser(await api.users.setUsername(username));
+      return true;
+    }
+    catch (error) {
+      if (error.status === 409) {
+        return false;
+      }
+      throw error;
+    }
+  }, [setUser]);
+
+  const value = useMemo(
+    () => ({ user, isLoading, signOut, saveUsername }),
+    [user, isLoading, signOut, saveUsername],
+  );
+
+  return <CurrentUserContext value={value}>{children}</CurrentUserContext>;
+}

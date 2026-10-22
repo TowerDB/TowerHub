@@ -1,10 +1,10 @@
 import { useLocation } from 'react-router';
 
 // Canonical links name this domain even when the site is reached through another one, such as
-// Railway's, so search engines list only towerdb.gg.
-const siteUrl = 'https://towerdb.gg';
-const siteTitle = 'Tower — The Arkheron Database';
-const siteDescription = 'Tower is the Arkheron database and community hub, with every eternal\'s lore, set bonus, '
+// Railway's, so search engines list only towerhub.io.
+const siteUrl = 'https://towerhub.io';
+const siteTitle = 'TowerHub — The Arkheron Database';
+const siteDescription = 'TowerHub is the Arkheron database and community hub, with every eternal\'s lore, set bonus, '
   + 'items and abilities, kept up to date with each patch.';
 
 // React moves these into the document head and takes them out when the page unmounts.
@@ -17,7 +17,7 @@ export function PageMeta({ title, description = siteDescription, noIndex = false
 
   return (
     <>
-      <title>{title ? `${title} — Tower` : siteTitle}</title>
+      <title>{title ? `${title} — TowerHub` : siteTitle}</title>
       <meta name="description" content={description} />
       <link rel="canonical" href={`${siteUrl}${canonicalPath}`} />
       {noIndex && <meta name="robots" content="noindex" />}

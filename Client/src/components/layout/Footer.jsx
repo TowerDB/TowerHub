@@ -36,12 +36,13 @@ export function Footer() {
       <Container sx={styles.content}>
         <Box sx={styles.top}>
           <Stack sx={styles.intro}>
-            <Typography variant="brand" sx={styles.brand}>TOWER</Typography>
+            <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
             <Typography variant="body2" sx={styles.tagline}>
               The Arkheron database and community hub.
             </Typography>
             <Typography variant="caption" sx={styles.copyright}>
-              © {new Date().getFullYear()} Tower. Not affiliated with Bonfire Studios or Arkheron.
+              © {new Date().getFullYear()} TowerHub. Not affiliated with Bonfire Studios or
+              Arkheron.
             </Typography>
           </Stack>
           <Box component="nav" sx={styles.sections}>

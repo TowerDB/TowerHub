@@ -6,7 +6,7 @@ using Tower.Server.Utilities.Cache;
 namespace Tower.Server.Tests;
 
 /// <summary>
-/// Stands in for api.arkheron.net. While online it serves build 0.23.0, saved from the real API, which Database/Seed.sql
+/// Stands in for api.arkheron.net. While online it serves build 0.23.0, saved from the real API, which Database/Migrations/V2__Seed.sql
 /// was generated from. While offline every request fails, as if the API were down.
 /// </summary>
 public class FakeArkheron
@@ -25,7 +25,7 @@ public class FakeArkheron
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             arkheron.Requests++;
-            var file = Path.Combine(Folder, Path.GetFileName(request.RequestUri!.AbsolutePath));
+            string file = Path.Combine(Folder, Path.GetFileName(request.RequestUri!.AbsolutePath));
             if (!arkheron.IsOnline)
             {
                 return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable);
@@ -35,7 +35,7 @@ public class FakeArkheron
                 return new HttpResponseMessage(HttpStatusCode.NotFound);
             }
 
-            var content = new ByteArrayContent(await File.ReadAllBytesAsync(file, cancellationToken));
+            ByteArrayContent content = new ByteArrayContent(await File.ReadAllBytesAsync(file, cancellationToken));
             content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
         }
@@ -44,9 +44,9 @@ public class FakeArkheron
     /// <summary>The saved build, read the way the importer reads the live one.</summary>
     public static async Task<Build> LoadBuildAsync()
     {
-        var arkheron = new FakeArkheron { IsOnline = true };
-        var client = new ArkheronClient(new HttpClient(arkheron.CreateHandler()) { BaseAddress = new Uri("https://api.arkheron.net/") });
-        var index = await client.GetIndexAsync(CancellationToken.None);
+        FakeArkheron arkheron = new FakeArkheron { IsOnline = true };
+        ArkheronClient client = new ArkheronClient(new HttpClient(arkheron.CreateHandler()) { BaseAddress = new Uri("https://api.arkheron.net/") });
+        ArkheronIndex index = await client.GetIndexAsync(CancellationToken.None);
         return new Build(index, await client.GetLocaleAsync(index.Version, CancellationToken.None));
     }
 

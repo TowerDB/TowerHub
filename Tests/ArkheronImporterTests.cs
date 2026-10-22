@@ -53,9 +53,9 @@ public class ArkheronImporterTests
     public async Task ImportNewBuild_DoesNothing_WhenTheBuildIsAlreadyAPatch()
     {
         await TestDatabase.SeedAsync(_db);
-        var patches = await _db.Patches.CountAsync();
+        int patches = await _db.Patches.CountAsync();
 
-        var imported = await _importer.ImportNewBuildAsync(CancellationToken.None);
+        bool imported = await _importer.ImportNewBuildAsync(CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
@@ -67,18 +67,18 @@ public class ArkheronImporterTests
     [Test]
     public async Task ImportNewBuild_ImportsEverything_IntoAnEmptyDatabase()
     {
-        var imported = await _importer.ImportNewBuildAsync(CancellationToken.None);
+        bool imported = await _importer.ImportNewBuildAsync(CancellationToken.None);
         _db.ChangeTracker.Clear();
 
-        var patch = await _db.Patches.SingleAsync();
-        var twistingThorn = await _db.AbilityMechanics.AsNoTracking()
+        Patch patch = await _db.Patches.SingleAsync();
+        AbilityMechanic twistingThorn = await _db.AbilityMechanics.AsNoTracking()
             .SingleAsync(mechanic => mechanic.AbilityVersion.Name == "Twisting Thorn" && mechanic.Mechanic.Name == "Reset on Kill");
-        var fireCage = await _db.AbilityMechanics.AsNoTracking()
+        List<string> fireCage = await _db.AbilityMechanics.AsNoTracking()
             .Where(mechanic => mechanic.AbilityVersion.Name == "Fire Cage")
             .Select(mechanic => mechanic.Mechanic.Name)
             .ToListAsync();
-        var leodin = await _db.EternalVersions.AsNoTracking().SingleAsync(version => version.Name == "Leodin");
-        var crossbow = await _db.Items.AsNoTracking().Include(item => item.Versions).SingleAsync(item => item.GameIdentifier == "item_E04_crossbow");
+        EternalVersion leodin = await _db.EternalVersions.AsNoTracking().SingleAsync(version => version.Name == "Leodin");
+        Item crossbow = await _db.Items.AsNoTracking().Include(item => item.Versions).SingleAsync(item => item.GameIdentifier == "item_E04_crossbow");
 
         using (Assert.EnterMultipleScope())
         {
@@ -86,8 +86,8 @@ public class ArkheronImporterTests
             Assert.That(patch.Version, Is.EqualTo("0.23.0"));
             Assert.That(patch.ReleasedOn, Is.EqualTo(new DateOnly(2026, 10, 7)));
             Assert.That(await _db.Eternals.CountAsync(), Is.EqualTo(12));
-            Assert.That(await _db.Items.CountAsync(), Is.EqualTo(85));
-            Assert.That(await _db.Abilities.CountAsync(), Is.EqualTo(114));
+            Assert.That(await _db.Items.CountAsync(), Is.EqualTo(81));
+            Assert.That(await _db.Abilities.CountAsync(), Is.EqualTo(110));
             Assert.That(twistingThorn.UnlockedAtLevel, Is.EqualTo(3));
             // With no glossary to match, a mechanic keeps the API's spelling.
             Assert.That(fireCage, Is.EquivalentTo(new[] { "Aoe", "Searing Damage Over Time", "Underground Attack" }));
@@ -103,9 +103,9 @@ public class ArkheronImporterTests
     public async Task Import_WritesNoVersions_WhenTheBuildChangedNothing()
     {
         await TestDatabase.SeedAsync(_db);
-        var (index, locale) = await FakeArkheron.LoadBuildAsync();
-        var mechanics = await _db.Mechanics.CountAsync();
-        var stats = await _db.Stats.CountAsync();
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        int mechanics = await _db.Mechanics.CountAsync();
+        int stats = await _db.Stats.CountAsync();
 
         await _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None);
 
@@ -126,21 +126,21 @@ public class ArkheronImporterTests
     public async Task Import_LosesNothing_WhenTheBuildChangesEverything()
     {
         await TestDatabase.SeedAsync(_db);
-        var seeded = await LatestVersionsAsync();
-        var history = await VersionsOutsideAsync("0.24.0");
-        var glossary = await _db.Mechanics.AsNoTracking().ToDictionaryAsync(mechanic => mechanic.Name, mechanic => mechanic.Definition);
-        var stats = await _db.Stats.AsNoTracking().ToDictionaryAsync(stat => stat.Name, stat => stat.Unit);
-        var (index, locale) = await FakeArkheron.LoadBuildAsync();
+        PatchVersions seeded = await LatestVersionsAsync();
+        Dictionary<string, string> history = await VersionsOutsideAsync("0.24.0");
+        Dictionary<string, string> glossary = await _db.Mechanics.AsNoTracking().ToDictionaryAsync(mechanic => mechanic.Name, mechanic => mechanic.Definition);
+        Dictionary<string, Unit> stats = await _db.Stats.AsNoTracking().ToDictionaryAsync(stat => stat.Name, stat => stat.Unit);
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
 
         await _importer.ImportAsync(index with { Version = "0.24.0" }, ChangeEverything(locale), CancellationToken.None);
         _db.ChangeTracker.Clear();
 
-        var imported = await VersionsAsync("0.24.0");
+        PatchVersions imported = await VersionsAsync("0.24.0");
         using (Assert.EnterMultipleScope())
         {
             Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("eternal")), Is.EqualTo(12));
-            Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("item")), Is.EqualTo(85));
-            Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("ability")), Is.EqualTo(114));
+            Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("item")), Is.EqualTo(81));
+            Assert.That(seeded.Curated.Keys.Count(key => key.StartsWith("ability")), Is.EqualTo(110));
             Assert.That(imported.Curated, Is.EqualTo(seeded.Curated));
             Assert.That(await VersionsOutsideAsync("0.24.0"), Is.EqualTo(history));
             Assert.That(await _db.Mechanics.AsNoTracking().ToDictionaryAsync(mechanic => mechanic.Name, mechanic => mechanic.Definition), Is.EqualTo(glossary));
@@ -153,8 +153,8 @@ public class ArkheronImporterTests
     public async Task Import_KeepsDamageTextAndUpgradeEffects_WhenAnAbilityChanges()
     {
         await TestDatabase.SeedAsync(_db);
-        var (index, locale) = await FakeArkheron.LoadBuildAsync();
-        var blade = locale.Items.FindIndex(item => item.Identifier == "item_E01_blade_lvl2");
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        int blade = locale.Items.FindIndex(item => item.Identifier == "item_E01_blade_lvl2");
         locale.Items[blade] = locale.Items[blade] with
         {
             Abilities = [locale.Items[blade].Abilities[0], locale.Items[blade].Abilities[1] with { CooldownSeconds = 11m }],
@@ -163,11 +163,11 @@ public class ArkheronImporterTests
         await _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None);
         _db.ChangeTracker.Clear();
 
-        var version = await _db.AbilityVersions.AsNoTracking()
+        AbilityVersion version = await _db.AbilityVersions.AsNoTracking()
             .Include(version => version.Levels).ThenInclude(level => level.Stats).ThenInclude(stat => stat.Stat)
             .Include(version => version.Mechanics).ThenInclude(mechanic => mechanic.Mechanic)
             .SingleAsync(version => version.Patch.Version == "0.24.0");
-        var levels = version.Levels.OrderBy(level => level.Level).ToList();
+        List<AbilityLevel> levels = version.Levels.OrderBy(level => level.Level).ToList();
 
         using (Assert.EnterMultipleScope())
         {
@@ -184,13 +184,13 @@ public class ArkheronImporterTests
     public async Task Import_KeepsTitleLoreAndRotation_WhenAnEternalChanges()
     {
         await TestDatabase.SeedAsync(_db);
-        var (index, locale) = await FakeArkheron.LoadBuildAsync();
-        var leodin = locale.Eternals.FindIndex(eternal => eternal.DisplayName == "Leodin");
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        int leodin = locale.Eternals.FindIndex(eternal => eternal.DisplayName == "Leodin");
         locale.Eternals[leodin] = locale.Eternals[leodin] with { SetBonuses = [new ArkheronSetBonus("Divine: 25% Damage Reduction")] };
 
         await _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None);
 
-        var version = await _db.EternalVersions.AsNoTracking().SingleAsync(version => version.Patch.Version == "0.24.0");
+        EternalVersion version = await _db.EternalVersions.AsNoTracking().SingleAsync(version => version.Patch.Version == "0.24.0");
         using (Assert.EnterMultipleScope())
         {
             Assert.That(version.SetBonusDescription, Is.EqualTo("25% Damage Reduction"));
@@ -204,13 +204,13 @@ public class ArkheronImporterTests
     public async Task Import_KeepsAnItemOutOfTheGame_WhenItChanges()
     {
         await TestDatabase.SeedAsync(_db);
-        var (index, locale) = await FakeArkheron.LoadBuildAsync();
-        var fish = locale.Items.FindIndex(item => item.Identifier == "item_E00_amulet_fish");
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        int fish = locale.Items.FindIndex(item => item.Identifier == "item_E00_amulet_fish");
         locale.Items[fish] = locale.Items[fish] with { ItemLore = "Splash." };
 
         await _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None);
 
-        var version = await _db.ItemVersions.AsNoTracking().SingleAsync(version => version.Patch.Version == "0.24.0");
+        ItemVersion version = await _db.ItemVersions.AsNoTracking().SingleAsync(version => version.Patch.Version == "0.24.0");
         Assert.That((version.Name, version.Lore, version.IsActive), Is.EqualTo(("Coelacanth", "Splash.", false)));
     }
 
@@ -218,8 +218,8 @@ public class ArkheronImporterTests
     public async Task Import_AddsNewItemsMechanicsAndStats_OutOfTheGame()
     {
         await TestDatabase.SeedAsync(_db);
-        var (index, locale) = await FakeArkheron.LoadBuildAsync();
-        var barrage = locale.Items.Single(item => item.Identifier == "item_E00_amulet_barrage");
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        ArkheronItem barrage = locale.Items.Single(item => item.Identifier == "item_E00_amulet_barrage");
         locale.Items.Add(barrage with
         {
             Identifier = "item_E04_amulet_hail",
@@ -238,13 +238,13 @@ public class ArkheronImporterTests
         await _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None);
         _db.ChangeTracker.Clear();
 
-        var item = await _db.Items.AsNoTracking().Include(item => item.Versions).SingleAsync(item => item.GameIdentifier == "item_E04_amulet_hail");
-        var mechanics = await _db.AbilityMechanics.AsNoTracking()
+        Item item = await _db.Items.AsNoTracking().Include(item => item.Versions).SingleAsync(item => item.GameIdentifier == "item_E04_amulet_hail");
+        Dictionary<string, short> mechanics = await _db.AbilityMechanics.AsNoTracking()
             .Where(mechanic => mechanic.AbilityVersion.Name == "Hail")
             .Select(mechanic => new { mechanic.Mechanic.Name, mechanic.UnlockedAtLevel })
             .ToDictionaryAsync(mechanic => mechanic.Name, mechanic => mechanic.UnlockedAtLevel);
-        var frostbite = await _db.Mechanics.AsNoTracking().SingleAsync(mechanic => mechanic.Name == "Frostbite");
-        var duration = await _db.Stats.AsNoTracking().SingleAsync(stat => stat.Name == "Frostbite Duration");
+        Mechanic frostbite = await _db.Mechanics.AsNoTracking().SingleAsync(mechanic => mechanic.Name == "Frostbite");
+        Stat duration = await _db.Stats.AsNoTracking().SingleAsync(stat => stat.Name == "Frostbite Duration");
 
         using (Assert.EnterMultipleScope())
         {
@@ -277,7 +277,7 @@ public class ArkheronImporterTests
     // Each version written in the patch, keyed by what it's a version of.
     private async Task<PatchVersions> VersionsAsync(string patch)
     {
-        var versions = await DescribeAsync(
+        List<VersionText> versions = await DescribeAsync(
             _db.EternalVersions.Where(version => version.Patch.Version == patch),
             _db.ItemVersions.Where(version => version.Patch.Version == patch),
             _db.AbilityVersions.Where(version => version.Patch.Version == patch));
@@ -287,7 +287,7 @@ public class ArkheronImporterTests
     // Each eternal's, item's and ability's latest version, keyed by what it's a version of.
     private async Task<PatchVersions> LatestVersionsAsync()
     {
-        var versions = await DescribeAsync(
+        List<VersionText> versions = await DescribeAsync(
             _db.EternalVersions.Where(version => _db.LatestEternalVersions.Any(latest => latest.EternalVersionId == version.Id)),
             _db.ItemVersions.Where(version => _db.LatestItemVersions.Any(latest => latest.ItemVersionId == version.Id)),
             _db.AbilityVersions.Where(version => _db.LatestAbilityVersions.Any(latest => latest.AbilityVersionId == version.Id)));
@@ -297,7 +297,7 @@ public class ArkheronImporterTests
     // Every column of each version from any other patch, keyed by its patch and what it's a version of.
     private async Task<Dictionary<string, string>> VersionsOutsideAsync(string patch)
     {
-        var versions = await DescribeAsync(
+        List<VersionText> versions = await DescribeAsync(
             _db.EternalVersions.Where(version => version.Patch.Version != patch),
             _db.ItemVersions.Where(version => version.Patch.Version != patch),
             _db.AbilityVersions.Where(version => version.Patch.Version != patch));
@@ -308,9 +308,9 @@ public class ArkheronImporterTests
     // ChangeEverything leaves alone; Everything has every column.
     private static async Task<List<VersionText>> DescribeAsync(IQueryable<EternalVersion> eternals, IQueryable<ItemVersion> items, IQueryable<AbilityVersion> abilities)
     {
-        var versions = new List<VersionText>();
+        List<VersionText> versions = new List<VersionText>();
 
-        foreach (var eternal in await eternals.AsNoTracking().Include(version => version.Patch).ToListAsync())
+        foreach (EternalVersion? eternal in await eternals.AsNoTracking().Include(version => version.Patch).ToListAsync())
         {
             versions.Add(new VersionText(
                 eternal.Patch.Version,
@@ -319,7 +319,7 @@ public class ArkheronImporterTests
                 $"{eternal.Name} | {eternal.Title} | {eternal.Description} | {eternal.IconPath} | {eternal.SetBonusName} | {eternal.SetBonusDescription} | {eternal.IsActive}"));
         }
 
-        foreach (var item in await items.AsNoTracking().Include(version => version.Patch).ToListAsync())
+        foreach (ItemVersion? item in await items.AsNoTracking().Include(version => version.Patch).ToListAsync())
         {
             versions.Add(new VersionText(
                 item.Patch.Version,
@@ -328,16 +328,16 @@ public class ArkheronImporterTests
                 $"{item.Name} | {item.Description} | {item.Lore} | {item.IconPath} | {item.MaxStackCount} | {item.IsActive}"));
         }
 
-        var loaded = await abilities.AsNoTracking()
+        List<AbilityVersion> loaded = await abilities.AsNoTracking()
             .Include(version => version.Patch)
             .Include(version => version.Levels).ThenInclude(level => level.Stats).ThenInclude(stat => stat.Stat)
             .Include(version => version.Mechanics).ThenInclude(mechanic => mechanic.Mechanic)
             .AsSplitQuery()
             .ToListAsync();
-        foreach (var ability in loaded)
+        foreach (AbilityVersion? ability in loaded)
         {
-            var mechanics = string.Join(", ", ability.Mechanics.Select(mechanic => $"{mechanic.Mechanic.Name}@{mechanic.UnlockedAtLevel}").Order());
-            var levels = string.Join(" / ", ability.Levels.OrderBy(level => level.Level).Select(level =>
+            string mechanics = string.Join(", ", ability.Mechanics.Select(mechanic => $"{mechanic.Mechanic.Name}@{mechanic.UnlockedAtLevel}").Order());
+            string levels = string.Join(" / ", ability.Levels.OrderBy(level => level.Level).Select(level =>
                 $"{level.Level}: {level.DamageText} | {level.UpgradeEffect} | {string.Join(", ", level.Stats.Select(stat => $"{stat.Stat.Name}={stat.Value}").Order())}"));
             versions.Add(new VersionText(
                 ability.Patch.Version,

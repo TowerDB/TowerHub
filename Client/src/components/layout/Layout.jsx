@@ -4,7 +4,7 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
-// The frame around every page: header, content column, footer.
+// The frame around every page: header, content column and footer.
 export function Layout() {
   const theme = useTheme();
   const styles = getStyles(theme);

@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** early. The site has a header, a footer, an eternals page, a privacy policy and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals` and `GET /api/eternals/{slug}`, plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and `Database/Seed.sql` loads the game data for patch 0.23.0, with the history of each eternal and item back to 0.16.0 from the patch notes. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
+**Status:** early. The site has a header, a footer, an eternals page, a privacy policy and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals`, `GET /api/eternals/{slug}` and `GET /api/eternals/{slug}/changelog` (what each patch changed, derived from the versions), plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and a seed migration loads the game data for patch 0.23.0, with the history of each eternal and item back to 0.16.0 from the patch notes. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 
@@ -12,7 +12,7 @@ The [original prototype](https://bogrodnik.github.io/Tower/) is the visual refer
 | -------- | -------------------------------------------------------------------- |
 | Client   | React 19 (JavaScript), Vite, MUI 9, React Router 8                   |
 | API      | ASP.NET Core Web API on .NET 10, EF Core with Npgsql                 |
-| Database | PostgreSQL 18; the schema is plain SQL scripts, applied by hand       |
+| Database | PostgreSQL 18; the schema is versioned SQL migrations, run by Flyway |
 | Tests    | Vitest + Testing Library (client), NUnit + Testcontainers (API)      |
 | CI       | GitHub Actions                                                       |
 
@@ -25,19 +25,13 @@ The [original prototype](https://bogrodnik.github.io/Tower/) is the visual refer
 ## Getting started
 
 ```sh
-# 1. Start Postgres on localhost:5432
+# 1. Start Postgres on localhost:5432. Flyway then creates the schema and loads the game data
 docker compose up -d
 
-# 2. Create the schema (see "Changing the database" for the order)
-docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Enums/ItemSlot.sql
-
-# 3. Load the game data
-docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Seed.sql
-
-# 4. Start the API on http://localhost:5080
+# 2. Start the API on http://localhost:5080
 dotnet run --project Server
 
-# 5. In a second terminal, start the client on http://localhost:5173
+# 3. In a second terminal, start the client on http://localhost:5173
 cd Client
 npm install
 npm run dev
@@ -57,11 +51,9 @@ Client/                  React app
       skeletons/         Reusable loading placeholders, such as CardSkeleton
     pages/               One component per route (HomePage, EternalsPage, ...)
     utilities/           Theme and helpers (theme.js), plus hooks/ (useTheme.js, useApi.js, useToast.js)
-Database/                SQL that defines the schema, applied by hand
-  Enums/                 One CREATE TYPE ... AS ENUM per file, named after the type
-  Tables/                One CREATE TABLE per file, named after the table
-  Views/                 One CREATE OR REPLACE VIEW per file, named after the view
-  Seed.sql               Initial game data, run once on an empty database
+Database/
+  Migrations/            Flyway migrations: the schema (V1) and the game data (V2)
+  Dockerfile             Flyway image that applies them; Railway runs it as its own service
 Server/                  ASP.NET Core Web API
   Controllers/           HTTP endpoints, kept thin
   Models/
@@ -100,20 +92,15 @@ Client, from `Client/`:
 
 ## Changing the database
 
-The schema is defined by the SQL files in `Database/`, not by C# code. There's no migrator: each file holds the current definition of one enum type, table or view, and changes are applied to each database by hand.
+The schema is defined by the versioned SQL files in `Database/Migrations/`, not by C# code. [Flyway](https://documentation.red-gate.com/flyway) applies the ones a database hasn't had yet, in version order, each in its own transaction, and records them in its `flyway_schema_history` table. It also refuses to continue if an applied file has been edited. The API never migrates. Locally, `docker compose up -d` applies them, and `docker compose run --rm migrate` applies new ones. On Railway, a separate service runs Flyway on each deploy (see [Railway](#railway)).
 
-- **New enum, table or view:** add `Database/Enums/<TypeName>.sql`, `Database/Tables/<TableName>.sql` or `Database/Views/<ViewName>.sql`, then run it.
-- **Change to a view:** edit its file and rerun it. It's a `create or replace view`, so the file is its own `ALTER`.
-- **Change to an existing one:** edit its file so it stays the current definition, then run the matching `ALTER` against each database.
-- In both cases, add or update the entity class in `Server/models` and its `DbSet` in `Server/Accessors/TowerDbContext.cs`.
+- **Any schema change:** add the next numbered file, such as `Database/Migrations/V3__AddNewsSlug.sql` (`V`, the next version number, two underscores, a description), with the `ALTER`, `CREATE` or `create or replace view`. Never edit one that has shipped.
+- Add or update the entity class in `Server/Models` and its `DbSet` in `Server/Utilities/TowerDbContext.cs`.
+- The old version of the API keeps serving while a deploy migrates, so write each migration to work with both versions of the code. Drop or rename a column in a later migration, after the code that stopped using it has shipped.
 
-To build a database from scratch, run every script in `Enums/` first, then the scripts in `Tables/`, each after any table it references, then the scripts in `Views/`. To run one against the local database:
+`V1__Initial.sql` is the schema, and `V2__Seed.sql` loads the game data (patch 0.23.0, with history back to 0.16.0). The tests build their database with the migrations but leave the seed out, because most tests start empty and load it themselves.
 
-```sh
-docker compose exec -T db psql -U tower -d tower -v ON_ERROR_STOP=1 < Database/Tables/Patches.sql
-```
-
-The tests build their database the same way, working out the table order from each script's `references`. That's why a table script must create only its own table and be named after it.
+To start over locally, run `docker compose down -v`, then `docker compose up -d` again.
 
 Names are PascalCase, so they must be double-quoted in SQL: `select "Name" from "Items"`.
 
@@ -127,7 +114,7 @@ The game data comes from the [Arkheron API](https://api.arkheron.net/items/index
 
 Game data is cached in memory and only reloaded after an import, so edits made straight to the database show after the app restarts.
 
-Run `Database/Seed.sql` before the API first starts against a new database. Otherwise the API imports the build itself, without the damage text, titles and other curated data the seed has.
+The API needs the migrations applied before it first starts against a database. The seed migration holds the damage text, titles and other curated data the importer can't supply, so the importer only ever adds builds newer than 0.23.0.
 
 ## Theme
 
@@ -165,14 +152,15 @@ A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `
 | `PORT`                     | Railway               | Set to `8080`, the port the container listens on            |
 | `ASPNETCORE_ENVIRONMENT`   | No                    | Defaults to `Production` in the container                   |
 | `Arkheron__BaseUrl`        | No                    | Defaults to `https://api.arkheron.net/`                     |
+| `Steam__ApplicationKey`    | Railway               | Secret. A [Steam Web API key](https://steamcommunity.com/dev/apikey), used to read each user's Steam avatar when they sign in. Without one, sign-in still works, but users have no avatar. Locally, set it with `dotnet user-secrets`. |
 
 **Client variables:** Vite compiles any `VITE_*` variable into the JavaScript at build time, so anyone using the site can read it. Never put a secret in one. The client doesn't need any yet, because it calls the API at relative `/api` paths.
 
 ## Deployment
 
-The `Dockerfile` builds a single container. The API serves the built client, so the site and the API share one address. Postgres is not in this container; it runs as its own service. Schema changes aren't part of a deploy: apply them to the database by hand before deploying code that needs them.
+The `Dockerfile` builds a single container. The API serves the built client, so the site and the API share one address. Postgres is not in this container; it runs as its own service. Schema changes ship as migrations, which Flyway applies on each deploy.
 
-To run the container locally against the compose database, first create the schema (see [Changing the database](#changing-the-database)), then:
+To run the container locally against the compose database, create the schema first (`docker compose up -d` does it), then:
 
 ```sh
 docker build -t tower .
@@ -198,6 +186,24 @@ Then open http://localhost:8080.
    - **Healthcheck path:** `/api/health`
    - **Wait for CI:** on, so a commit deploys only after the GitHub Actions checks pass.
 5. Under **Networking**, generate a domain using port `8080`.
+
+### Railway migrations
+
+Add one more service to the project for the migrations:
+
+1. Add a service from the same GitHub repo. In its **Settings → Source**, set the **Root Directory** to `/Database`. Railway builds `Database/Dockerfile`, which is the Flyway image with the migrations copied in.
+2. In its **Variables**, add (replace `Postgres` if your database service is named differently):
+
+   ```
+   FLYWAY_URL=jdbc:postgresql://${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/${{Postgres.PGDATABASE}}
+   FLYWAY_USER=${{Postgres.PGUSER}}
+   FLYWAY_PASSWORD=${{Postgres.PGPASSWORD}}
+   ```
+
+3. In **Settings → Deploy**, set the restart policy to **Never** (or On Failure), so it runs once and stays stopped. Give it no domain.
+
+It rebuilds when files under `Database/` change, runs `flyway migrate` and exits. A stopped service costs nothing. Railway doesn't order services, so the app can start before the migration finishes: write each migration to work with the previous version of the code too, and wait for it to finish before relying on new schema.
+
 
 ## Continuous integration
 

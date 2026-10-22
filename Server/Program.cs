@@ -1,10 +1,12 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Npgsql.NameTranslation;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
+using Tower.Server.Utilities.Extensions;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -15,13 +17,17 @@ NpgsqlNullNameTranslator keepNames = new();
 builder.Services.AddDbContext<TowerDbContext>((services, options) => options.UseNpgsql(
     services.GetRequiredService<IConfiguration>().GetConnectionString("Tower")
         ?? throw new InvalidOperationException("Connection string 'Tower' is not configured."),
-    npgsql => npgsql
-        .MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)
-        .MapEnum<Unit>("Unit", nameTranslator: keepNames)));
+    npgsql => npgsql.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)
+        .MapEnum<Unit>("Unit", nameTranslator: keepNames)
+        .MapEnum<Role>("Role", nameTranslator: keepNames)
+        .MapEnum<NewsCategory>("NewsCategory", nameTranslator: keepNames)));
 
+builder.Services.AddScoped<ChangelogAccessor>();
 builder.Services.AddScoped<EternalAccessor>();
+builder.Services.AddScoped<GuideAccessor>();
 builder.Services.AddScoped<ItemAccessor>();
 builder.Services.AddScoped<MechanicAccessor>();
+builder.Services.AddScoped<UserAccessor>();
 builder.Services.AddScoped<ArkheronImporter>();
 builder.Services.AddSingleton<GameDataCache>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -35,7 +41,22 @@ builder.Services.AddHttpClient<ArkheronClient>((services, client) =>
 
 builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>();
 
+builder.Services.AddTowerAuthentication(builder.Configuration);
+
 WebApplication app = builder.Build();
+
+// Railway ends HTTPS at its proxy and forwards plain HTTP. Taking the scheme and host from X-Forwarded-Proto and
+// X-Forwarded-Host makes Steam send people back to the public address over HTTPS and marks the sign-in cookie Secure.
+// Only Railway's proxy can reach the app, and its address isn't fixed, so any sender is trusted. That makes the
+// forwarded host untrusted input, so host filtering runs again after it and rejects any host not in AllowedHosts.
+ForwardedHeadersOptions forwardedHeaders = new()
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
+};
+forwardedHeaders.KnownIPNetworks.Clear();
+forwardedHeaders.KnownProxies.Clear();
+app.UseForwardedHeaders(forwardedHeaders);
+app.UseHostFiltering();
 
 if (app.Environment.IsDevelopment())
 {
@@ -46,6 +67,7 @@ else
     app.UseHttpsRedirection();
 }
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 // Vite names each file it builds into /assets after a hash of its contents, so changed art gets a new
