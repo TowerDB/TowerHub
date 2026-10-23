@@ -24,8 +24,8 @@ const categories = [
   { value: 'Event', label: 'Event' },
 ];
 
-function Posts({ variant, items = posts, isLoading = false, titleLabel, columns }) {
-  const filters = useFilters(filterConfig);
+function Posts({ variant, items = posts, source, isLoading = false, titleLabel, columns }) {
+  const filters = useFilters(filterConfig, source);
 
   return (
     <FilterGrid
@@ -84,6 +84,22 @@ function chooseCategory(label) {
   fireEvent.mouseDown(screen.getByRole('combobox', { name: /Category/ }));
   fireEvent.click(screen.getByRole('option', { name: label }));
   settle();
+}
+
+// A source whose loads wait for the test to answer them, in the order they were asked for.
+function createSource(pageSize) {
+  const requests = [];
+  const load = vi.fn((query) => new Promise((resolve) => requests.push({ query, resolve })));
+  return { source: { pageSize, load }, requests };
+}
+
+// Answers a request with the page of posts it asked for.
+async function answer(request) {
+  const { page, pageSize } = request.query;
+  await act(async () => request.resolve({
+    items: posts.slice((page - 1) * pageSize, page * pageSize),
+    total: posts.length,
+  }));
 }
 
 describe('FilterGrid', () => {
@@ -201,6 +217,68 @@ describe('FilterGrid', () => {
       top.mockReturnValue({ top: -800 });
       fireEvent.click(screen.getByRole('button', { name: 'Go to page 1' }));
       expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+    });
+  });
+
+  describe('with pages from a server', () => {
+    it('shows each card page as it comes, with placeholders for the next while it loads', async () => {
+      const { source, requests } = createSource(9);
+      renderPosts({ variant: 'card', source });
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
+      expect(requests[0].query).toEqual({ search: '', category: '', page: 1, pageSize: 9 });
+
+      await answer(requests[0]);
+      expect(shownTitles()).toHaveLength(9);
+      expect(screen.getByText('30 results')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      expect(requests[1].query).toMatchObject({ page: 2 });
+      expect(shownTitles()).toHaveLength(9);
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+
+      await answer(requests[1]);
+      expect(shownTitles()).toHaveLength(18);
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    it('stops offering Load more once the server has sent every card', async () => {
+      const { source, requests } = createSource(20);
+      renderPosts({ variant: 'card', source });
+      await answer(requests[0]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      await answer(requests[1]);
+
+      expect(shownTitles()).toHaveLength(30);
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    });
+
+    it('asks the server for the page of rows chosen', async () => {
+      const { source, requests } = createSource(20);
+      renderPosts({ variant: 'list', source });
+      await answer(requests[0]);
+      expect(shownTitles()).toHaveLength(20);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+      expect(requests[1].query).toMatchObject({ page: 2 });
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
+
+      await answer(requests[1]);
+      expect(shownTitles()).toEqual(posts.slice(20).map((post) => post.title));
+    });
+
+    it('sends the server the filters, starting again from the first page', async () => {
+      const { source, requests } = createSource(9);
+      renderPosts({ variant: 'card', source });
+      await answer(requests[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      await answer(requests[1]);
+
+      chooseCategory('Event');
+
+      expect(requests[2].query).toEqual({ search: '', category: 'Event', page: 1, pageSize: 9 });
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
     });
   });
 

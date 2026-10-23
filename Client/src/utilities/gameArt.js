@@ -34,6 +34,7 @@ const smallKeyarts = import.meta.glob('../assets/eternals/*/keyart-small.webp', 
   eager: true,
   import: 'default',
 });
+const cardArts = import.meta.glob('../assets/eternals/*/card.webp', { eager: true, import: 'default' });
 const thumbnails = import.meta.glob('../assets/eternals/*/thumbnail.webp', { eager: true, import: 'default' });
 
 export function getItemIcon(slug) {
@@ -70,4 +71,8 @@ export function getSmallKeyart(eternalSlug) {
 
 export function getThumbnail(eternalSlug) {
   return thumbnails[`../assets/eternals/${eternalSlug}/thumbnail.webp`];
+}
+
+export function getCardArt(eternalSlug) {
+  return cardArts[`../assets/eternals/${eternalSlug}/card.webp`];
 }

@@ -29,10 +29,10 @@ describe('ThumbnailCard', () => {
     expect(card).toHaveTextContent('Patch notesPatch 0.24Ravah\'s cooldowns come down.');
   });
 
-  it('shows the title alone when it has nothing else', () => {
+  it('shows the fallback image and the title alone when it has nothing else', () => {
     const card = renderCard();
 
-    expect(screen.queryByRole('presentation')).not.toBeInTheDocument();
+    expect(screen.getByRole('presentation')).toHaveAttribute('src', expect.stringContaining('fallback'));
     expect(card).toHaveTextContent(/^Patch 0\.24$/);
   });
 });

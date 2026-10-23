@@ -1,5 +1,6 @@
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Histories;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities.Changelogs;
 

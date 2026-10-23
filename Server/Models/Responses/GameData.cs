@@ -1,6 +1,6 @@
 namespace Tower.Server.Models.Responses;
 
-/// <summary>The game as of the latest patch, as <see cref="Utilities.Cache.GameDataCache"/> holds it in memory.</summary>
+/// <summary>The game as of the latest patch, as <see cref="Utilities.CacheCache"/> holds it in memory.</summary>
 public class GameData
 {
     /// <summary>Ordered by name.</summary>

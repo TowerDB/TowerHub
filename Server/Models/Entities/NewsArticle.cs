@@ -12,6 +12,9 @@ public class NewsArticle
     public required string Summary { get; set; }
     public required string Body { get; set; }
     public DateTimeOffset PublishedAt { get; set; }
+    /// <summary>The Steam announcement the article was imported from. Null for TowerHub's own articles.</summary>
+    public string? SteamGid { get; set; }
+    public string? ImageUrl { get; set; }
 
     public User Author { get; set; } = null!;
 }

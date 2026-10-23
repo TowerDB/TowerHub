@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -26,17 +26,18 @@ describe('App', () => {
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Not affiliated with Bonfire Studios or Arkheron');
   });
 
-  it('links to the eternals page from the main navigation', () => {
+  it('links to the eternals page from the footer navigation', () => {
     renderApp();
 
-    const nav = screen.getByRole('navigation', { name: 'Main' });
+    const nav = within(screen.getByRole('contentinfo')).getByRole('navigation');
     expect(within(nav).getByRole('link', { name: 'Eternals' })).toHaveAttribute('href', '/eternals');
   });
 
-  it('shows the privacy policy at /privacy', async () => {
+  it('has a page at /privacy, which is blank until the policy is written', async () => {
     renderApp('/privacy');
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
+    await waitFor(() => expect(document.title).toBe('Privacy Policy — TowerHub'));
+    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
   });
 
   it('shows a not found page that search engines won\'t index for an address no route matches', async () => {

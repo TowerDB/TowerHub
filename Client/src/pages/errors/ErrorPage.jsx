@@ -12,7 +12,8 @@ export function ErrorPage() {
       <PageMeta title="Something went wrong" noIndex />
       <Typography variant="h1">Something went wrong</Typography>
       <Typography sx={styles.message}>
-        This page hit an unexpected error. If the problem persists, please contact the developers on discord.
+        This page hit an unexpected error. If the problem persists, please contact the developers on
+        discord.
       </Typography>
       <Button variant="contained" sx={styles.button} onClick={() => window.location.reload()}>
         Reload

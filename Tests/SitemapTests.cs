@@ -33,7 +33,7 @@ public class SitemapTests
     }
 
     [Test]
-    public async Task Get_ListsThePublicPages_EveryEternal_EveryItemInTheGame_AndEveryGuide_OnTheSitesDomain()
+    public async Task Get_ListsThePublicPages_EveryEternal_EveryItemInTheGame_EveryGuide_AndEveryNewsArticle_OnTheSitesDomain()
     {
         List<string> slugs;
         List<string> itemSlugs;
@@ -45,6 +45,15 @@ public class SitemapTests
             Body = "Open with The Parliament.",
             PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
         };
+        NewsArticle article = new NewsArticle
+        {
+            Slug = "0-23-0-patch-notes",
+            Category = NewsCategory.PatchNotes,
+            Title = "0.23.0 Patch Notes",
+            Summary = "What changed.",
+            Body = "Fixed a crash.",
+            PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
+        };
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
             TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
@@ -53,6 +62,8 @@ public class SitemapTests
             slugs = await db.Eternals.Select(eternal => eternal.Slug).ToListAsync();
             itemSlugs = await db.LatestItemVersions.Where(latest => latest.Version.IsActive).Select(latest => latest.Item.Slug).ToListAsync();
             db.Guides.Add(guide);
+            article.AuthorId = await db.Users.Where(user => user.Username == "Arkheron Official").Select(user => user.Id).SingleAsync();
+            db.NewsArticles.Add(article);
             await db.SaveChangesAsync();
         }
 
@@ -71,7 +82,8 @@ public class SitemapTests
                     .Select(path => $"https://towerhub.io{path}")
                     .Concat(slugs.Select(slug => $"https://towerhub.io/eternals/{slug}"))
                     .Concat(itemSlugs.Select(slug => $"https://towerhub.io/items/{slug}"))
-                    .Append($"https://towerhub.io/guides/{guide.Id}")));
+                    .Append($"https://towerhub.io/guides/{guide.Id}")
+                    .Append("https://towerhub.io/news/0-23-0-patch-notes")));
         }
     }
 }

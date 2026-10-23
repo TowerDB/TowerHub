@@ -2,7 +2,7 @@
 
 The Arkheron database and community hub.
 
-**Status:** early. The site has a header, a footer, an eternals page, a privacy policy and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals`, `GET /api/eternals/{slug}` and `GET /api/eternals/{slug}/changelog` (what each patch changed, derived from the versions), plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and a seed migration loads the game data for patch 0.23.0, with the history of each eternal and item back to 0.16.0 from the patch notes. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
+**Status:** early. The site has a header, a footer, an eternals page and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals`, `GET /api/eternals/{slug}` and `GET /api/eternals/{slug}/changelog` (what each patch changed, derived from the versions), plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and a seed migration loads the game data for patch 0.23.0, with the history of each eternal and item back to 0.16.0 from the patch notes. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
 
 The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
 
@@ -60,10 +60,12 @@ Server/                  ASP.NET Core Web API
     Entities/            Entity classes, one per table or view
     Responses/           What the API returns
     Arkheron/            What the Arkheron API returns
+    Steam/               What Steam's news API returns
   Enums/                 C# enums that match the Postgres enum types
   Accessors/             Query classes, one per kind of game data
   Utilities/             TowerDbContext, shared projections and query extensions
     Cache/               The in-memory game data and the import of new builds from the Arkheron API
+    News/                The import of Arkheron's announcements from Steam
 Tests/                   NUnit tests for the API, run against a real Postgres in Docker
 compose.yaml             Local Postgres container
 Dockerfile               Production container: API and built client
@@ -115,6 +117,17 @@ The game data comes from the [Arkheron API](https://api.arkheron.net/items/index
 Game data is cached in memory and only reloaded after an import, so edits made straight to the database show after the app restarts.
 
 The API needs the migrations applied before it first starts against a database. The seed migration holds the damage text, titles and other curated data the importer can't supply, so the importer only ever adds builds newer than 0.23.0.
+
+## News updates
+
+The news page shows Arkheron's announcements from its [Steam community page](https://steamcommunity.com/app/3333850/allnews/), read from Steam's public news API, which needs no key. A request for the news checks Steam once 30 minutes have passed since the last check. Nothing checks on a timer. The check reads back from the newest announcement until it reaches one it already has, so the first one imports them all:
+
+- Each becomes an article by Arkheron Official, one of TowerHub's own accounts. `V4__SteamNews.sql` adds it and TowerHub Official. Neither has a Steam ID, so no one can sign in to them.
+- Its BBCode becomes the Markdown that `MarkdownBody` renders, and its opening text the summary. Patch notes and hotfixes are `PatchNotes`, and everything else is an `Announcement`.
+- Cover art isn't in Steam's news API, so each check also reads the latest 100 events from Steam's community hub page for their images (`V5__NewsImages.sql` adds the column). Older announcements have none, and a failed read imports the articles without art.
+- An announcement read again takes any edits made on Steam, but keeps its slug.
+
+If Steam can't be reached, the news page shows what's already imported, and the next check is 30 minutes later.
 
 ## Theme
 

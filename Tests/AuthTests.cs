@@ -218,7 +218,7 @@ public class AuthTests
         ClaimsPrincipal principal = await SignInThroughSteamAsync();
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<TowerDbContext>().Users.ExecuteDeleteAsync();
+            await scope.ServiceProvider.GetRequiredService<TowerDbContext>().Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
         }
 
         using HttpClient client = CreateClient(CookieFor(principal));

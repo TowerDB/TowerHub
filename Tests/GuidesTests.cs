@@ -52,7 +52,8 @@ public class GuidesTests
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         await db.Guides.ExecuteDeleteAsync();
-        await db.Users.ExecuteDeleteAsync();
+        // TowerHub's own accounts come from the migrations, so they stay.
+        await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
     }
 
     [Test]
@@ -88,6 +89,19 @@ public class GuidesTests
         Assert.That(
             results!.Where(result => result.Kind == SearchResultKind.Guide).Select(result => result.Name),
             Is.EqualTo(new[] { "Opening moves", "Ravah tips" }));
+    }
+
+    [Test]
+    public async Task Search_TreatsLikesWildcardsAsText()
+    {
+        User author = await AddUserAsync("Vaton");
+        await AddGuideAsync(author, "100% Ravah", Morning);
+        await AddGuideAsync(author, "1000 ways to win", Morning);
+        using HttpClient client = CreateClient();
+
+        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=0%25", Json);
+
+        Assert.That(results!.Select(result => result.Name), Is.EqualTo(new[] { "100% Ravah" }));
     }
 
     [TestCase("", 10)]

@@ -24,13 +24,15 @@ export function FilterGrid({
   const theme = useTheme();
   const styles = getStyles(theme);
   const Results = variants[variant];
-  const results = items && (filters ? filters.apply(items) : items);
+  // Filters with a source are applied on the server, which sends the results a page at a time.
+  const pages = filters?.pages;
+  const results = pages ? pages.results : items && (filters ? filters.apply(items) : items);
 
   return (
     <Box sx={styles.root}>
       <FilterGridControls
         search={search}
-        count={results?.length}
+        count={pages ? pages.total : results?.length}
         isFiltered={filters?.isFiltered}
         onClear={filters?.reset}
       >
@@ -46,8 +48,10 @@ export function FilterGrid({
           : (
               <Results
                 {...resultsProps}
+                pageSize={pages?.pageSize ?? resultsProps.pageSize}
                 results={results}
-                isLoading={isLoading}
+                pages={pages}
+                isLoading={pages ? pages.isLoading && !results : isLoading}
                 loadingLabel={loadingLabel}
                 // A new values object means the filters changed, so paging starts over.
                 resetKey={filters?.values}

@@ -1,4 +1,5 @@
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Histories;
 using Tower.Server.Utilities.Changelogs;
 
 namespace Tower.Server.Utilities.Extensions;

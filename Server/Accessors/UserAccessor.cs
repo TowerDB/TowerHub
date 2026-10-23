@@ -12,6 +12,7 @@ public class UserAccessor(TowerDbContext db)
     [
         "admin", "administrator", "moderator", "mod", "staff", "support", "official", "system",
         "tower", "towerhub", "towerdb", "arkheron", "bonfire", "bonfirestudios", "steam", "valve",
+        "towerhubofficial", "arkheronofficial",
         "anonymous", "deleted", "null", "undefined",
     ];
 

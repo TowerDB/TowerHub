@@ -88,6 +88,21 @@ describe('useFilters', () => {
     expect(filters.current.isFiltered).toBe(false);
   });
 
+  it('hands its values to a source, which loads the results from the server a page at a time', () => {
+    const load = vi.fn(() => new Promise(() => {}));
+    const filters = renderHook(() => useFilters(config, { pageSize: 9, load })).result;
+
+    expect(load).toHaveBeenCalledWith(
+      { search: '', slot: 'All', patch: null, page: 1, pageSize: 9 },
+      expect.any(AbortSignal),
+    );
+    expect(filters.current.pages).toMatchObject({ results: null, isLoading: true, pageSize: 9 });
+  });
+
+  it('has no pages without a source', () => {
+    expect(renderFilters().current.pages).toBeNull();
+  });
+
   it('keeps the same values when a filter is set to the value it already has', () => {
     const filters = renderFilters();
     const before = filters.current.values;

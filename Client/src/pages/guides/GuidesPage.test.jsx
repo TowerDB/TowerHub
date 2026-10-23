@@ -112,19 +112,12 @@ describe('GuidesPage', () => {
     await waitFor(() => expect(titles()).toEqual(['Oldest']));
   });
 
-  it('shows each guide\'s eternal, date and summary', async () => {
+  it('shows each guide\'s author, date and summary', async () => {
     renderPage();
 
     const card = (await screen.findByRole('heading', { name: 'Newest' })).closest('a');
     expect(card).toHaveTextContent(`Ravah - ${formatDate(newest.publishedAt)}`);
     expect(within(card).getByText('Getting started with Ravah.')).toBeInTheDocument();
-  });
-
-  it('labels a guide that isn\'t about one eternal General', async () => {
-    renderPage();
-
-    const card = (await screen.findByRole('heading', { name: 'Ranked basics' })).closest('a');
-    expect(card).toHaveTextContent('General - ');
   });
 
   it('links each card to its guide', async () => {

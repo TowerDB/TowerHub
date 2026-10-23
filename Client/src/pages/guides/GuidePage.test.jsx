@@ -101,7 +101,7 @@ describe('GuidePage', () => {
     const date = screen.getByText(formatDate(ravah101.publishedAt));
     expect(date.tagName).toBe('TIME');
     expect(date).toHaveAttribute('datetime', toIsoDate(ravah101.publishedAt));
-    expect(date.parentElement).toHaveTextContent('Ravah - 4 min read');
+    expect(screen.getByText(/4 min read/)).toHaveTextContent('Ravah - 4 min read');
     expect(screen.getByText('Getting started with Ravah.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Opening' })).toBeInTheDocument();
     expect(screen.getByText('The Parliament').tagName).toBe('STRONG');
@@ -170,7 +170,7 @@ describe('GuidePage', () => {
     expect(field('Title')).toHaveValue('Ravah 101');
     expect(field('Summary')).toHaveValue('Getting started with Ravah.');
     expect(field('Body')).toHaveValue(ravah101.body);
-    expect(screen.getByRole('combobox', { name: /Eternal/ })).toHaveTextContent('Ravah');
+    expect(screen.getByRole('combobox', { name: /Topic/ })).toHaveTextContent('Ravah');
   });
 
   it('deletes the guide after confirming, and returns to all the guides', async () => {

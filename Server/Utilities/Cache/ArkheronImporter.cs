@@ -146,7 +146,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                     Eternal added = new()
                     {
                         Id = id,
-                        Slug = UniqueSlug(version.Name, _eternalSlugs),
+                        Slug = Slugs.Claim(version.Name, _eternalSlugs),
                         Ability = new Ability { Versions = [NewAbilityVersion(ability, null)] },
                         Versions = [version],
                     };
@@ -285,19 +285,6 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
             return number;
         }
 
-        /// <summary>Makes a slug from the name and claims it, adding -2, -3 and so on when it's already taken.</summary>
-        private static string UniqueSlug(string name, HashSet<string> taken)
-        {
-            string slug = ToSlug(name);
-            string unique = slug;
-            for (int suffix = 2; !taken.Add(unique); suffix++)
-            {
-                unique = $"{slug}-{suffix}";
-            }
-
-            return unique;
-        }
-
         /// <summary>
         /// Adds the item if it's new. Otherwise adds a version of the item, or of its abilities, for whatever the build changed.
         /// Shared by items and anchors.
@@ -309,7 +296,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
             {
                 db.Items.Add(new Item
                 {
-                    Slug = UniqueSlug(version.Name, _itemSlugs),
+                    Slug = Slugs.Claim(version.Name, _itemSlugs),
                     GameIdentifier = identifier,
                     Slot = slot,
                     EternalId = eternalId,
@@ -545,12 +532,6 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         return cleaned.Length == 0 ? null : cleaned;
     }
 
-    /// <summary>Turns a name into a URL slug: "Wrath Cleaver" becomes wrath-cleaver. Apostrophes are dropped rather than becoming hyphens.</summary>
-    private static string ToSlug(string name)
-    {
-        return SlugSeparators().Replace(Quotes().Replace(name.ToLowerInvariant(), ""), "-").Trim('-');
-    }
-
     /// <summary>
     /// The API doesn't give units, so a new stat's unit is guessed from the last word of its name.
     /// Unreliable but wcyd.
@@ -599,14 +580,6 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
     /// <summary>Matches the API's keyword markup: [keyword tag=pierce] and [/keyword].</summary>
     [GeneratedRegex(@"\[/?keyword[^\]]*\]")]
     private static partial Regex KeywordTag();
-
-    /// <summary>Matches straight and curly quotes, which slugs drop.</summary>
-    [GeneratedRegex("['\"’]")]
-    private static partial Regex Quotes();
-
-    /// <summary>Matches each run of characters a slug can't contain, which becomes one hyphen.</summary>
-    [GeneratedRegex("[^a-z0-9]+")]
-    private static partial Regex SlugSeparators();
 
     /// <summary>Splits item_E01_blade_lvl2 into the identifier item_E01_blade and the level 2. The level is optional.</summary>
     [GeneratedRegex(@"^(?<identifier>.+?)(?:_lvl(?<level>\d+))?$", RegexOptions.IgnoreCase)]

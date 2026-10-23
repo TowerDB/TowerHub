@@ -2,7 +2,7 @@ using Tower.Server.Enums;
 
 namespace Tower.Server.Models.Entities;
 
-/// <summary>Someone who has signed in through Steam.</summary>
+/// <summary>Someone who has signed in through Steam, or one of TowerHub's own accounts that publish news.</summary>
 public class User
 {
     public int Id { get; set; }

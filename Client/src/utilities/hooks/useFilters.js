@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useDebouncedValue } from './useDebouncedValue';
+import { usePagedResults } from './usePagedResults';
 
 const debounceDelay = 250;
 
-export function useFilters(config) {
+export function useFilters(config, source) {
   const [inputValues, setInputValues] = useState(() => getInitialValues(config));
   const values = useDebouncedValue(inputValues, debounceDelay);
+  const pages = usePagedResults(source, values);
   const isFiltered = Object.entries(config).some(
     ([key, filter]) => !isInitial(values[key], filter.initial),
   );
@@ -37,7 +39,7 @@ export function useFilters(config) {
     return items.filter((item) => tests.every(([key, filter]) => filter.match(item, values[key])));
   }
 
-  return { values, isFiltered, setValue, reset, bind, apply };
+  return { values, isFiltered, setValue, reset, bind, apply, pages };
 }
 
 // A list is back to its initial value when it has the same entries, such as an emptied selection.

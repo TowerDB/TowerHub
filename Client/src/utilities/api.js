@@ -107,6 +107,23 @@ export const api = {
     }),
   },
 
+  news: {
+    // A page of articles, newest first, without their bodies, as { items, total }, where total
+    // counts every page. Filters that aren't set are left out.
+    list: ({ search, category, page, pageSize }, signal) => {
+      const query = Object.entries({ search: search?.trim(), category, page, pageSize })
+        .filter(([, value]) => value);
+      return request(`/api/news?${new URLSearchParams(query)}`, {
+        signal,
+      });
+    },
+    // Refuses with a 404 for an article that doesn't exist, which the page shows itself.
+    get: (slug, signal) => request(`/api/news/${encodeURIComponent(slug)}`, {
+      signal,
+      expected: [404],
+    }),
+  },
+
   users: {
     // Refuses with a 401 for a visitor who isn't signed in.
     me: (signal) => request('/api/users/me', {

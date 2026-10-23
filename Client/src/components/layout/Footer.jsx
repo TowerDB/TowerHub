@@ -22,7 +22,7 @@ const sections = [
   {
     heading: 'About',
     links: [
-      { label: 'Official Arkheron', href: 'https://www.arkheron.com/' },
+      { label: 'Arkheron Official', href: 'https://www.arkheron.com/' },
       { label: 'Privacy Policy', to: '/privacy' },
     ],
   },

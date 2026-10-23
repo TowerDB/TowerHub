@@ -5,6 +5,7 @@ import { NewGuideButton } from '../../components/guides/NewGuideButton';
 import { PageMeta } from '../../components/PageMeta';
 import { api } from '../../utilities/api';
 import { formatDate } from '../../utilities/date';
+import { getCardArt } from '../../utilities/gameArt';
 import { canWriteGuides } from '../../utilities/guides';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
@@ -60,7 +61,8 @@ export function GuidesPage() {
         getCard={
           (guide) => ({
             to: `/guides/${guide.id}`,
-            overline: `${getCategory(guide)} - ${formatDate(guide.publishedAt)}`,
+            imageUrl: guide.eternal && getCardArt(guide.eternal.slug),
+            overline: `${guide.author} - ${formatDate(guide.publishedAt)}`,
             title: guide.title,
             summary: guide.summary,
           })

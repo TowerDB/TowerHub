@@ -108,6 +108,8 @@ public class UserAccessorTests
     [TestCase("TowerHub")]
     [TestCase("tower_hub")]
     [TestCase("Bonfire-Studios")]
+    [TestCase("TowerHub_Official")]
+    [TestCase("arkheron-official")]
     public void IsReserved_IgnoresCaseUnderscoresAndHyphens(string username)
     {
         Assert.That(UserAccessor.IsReserved(username), Is.True);

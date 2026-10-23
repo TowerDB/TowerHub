@@ -28,10 +28,10 @@ describe('Footer', () => {
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
   });
 
-  it('opens the official Arkheron site in a new tab', () => {
+  it('opens Arkheron Official in a new tab', () => {
     renderFooter();
 
-    const link = screen.getByRole('link', { name: 'Official Arkheron' });
+    const link = screen.getByRole('link', { name: 'Arkheron Official' });
     expect(link).toHaveAttribute('href', 'https://www.arkheron.com/');
     expect(link).toHaveAttribute('target', '_blank');
   });

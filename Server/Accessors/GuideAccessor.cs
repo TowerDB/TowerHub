@@ -33,11 +33,11 @@ public class GuideAccessor(TowerDbContext db, TimeProvider time)
     /// <summary>Guides whose title or eternal's name contains the text, ignoring case, newest first.</summary>
     public async Task<List<SearchResult>> SearchAsync(string text, int take, CancellationToken cancellationToken)
     {
-        string pattern = $"%{text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+        string pattern = text.ToLikePattern();
 
         return await db.Guides.AsNoTracking()
-            .Where(guide => EF.Functions.ILike(guide.Title, pattern)
-                || (guide.Eternal != null && EF.Functions.ILike(guide.Eternal.Latest!.Version.Name, pattern)))
+            .Where(guide => EF.Functions.ILike(guide.Title, pattern, StringExtensions.LikeEscape)
+                || (guide.Eternal != null && EF.Functions.ILike(guide.Eternal.Latest!.Version.Name, pattern, StringExtensions.LikeEscape)))
             .OrderByDescending(guide => guide.PublishedAt)
             .ThenByDescending(guide => guide.Id)
             .Take(take)

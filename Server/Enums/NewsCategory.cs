@@ -5,7 +5,5 @@ public enum NewsCategory
 {
     Announcement,
     News,
-    Community,
-    DeveloperUpdate,
     PatchNotes,
 }

@@ -82,7 +82,7 @@ function fill(name, value) {
 }
 
 function chooseEternal(name) {
-  fireEvent.mouseDown(screen.getByRole('combobox', { name: /Eternal/ }));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: /Topic/ }));
   fireEvent.click(screen.getByRole('option', { name }));
 }
 
@@ -122,13 +122,13 @@ describe('NewGuidePage', () => {
     expect(field('Title')).toHaveValue('');
     expect(field('Summary')).toHaveValue('');
     expect(field('Body')).toHaveValue('');
-    expect(screen.getByRole('combobox', { name: /Eternal/ })).toHaveTextContent('General');
+    expect(screen.getByRole('combobox', { name: /Topic/ })).toHaveTextContent('General');
   });
 
   it('offers General and every eternal the game data lists', async () => {
     renderAt('/guides/new');
 
-    fireEvent.mouseDown(await screen.findByRole('combobox', { name: /Eternal/ }));
+    fireEvent.mouseDown(await screen.findByRole('combobox', { name: /Topic/ }));
 
     await waitFor(() => {
       expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['General', 'Ravah', 'Vaton']);
@@ -139,7 +139,7 @@ describe('NewGuidePage', () => {
     renderAt('/guides/new', { 'GET /api/system/gamedata': status(500) });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: /Eternal/ }));
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /Topic/ }));
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['General']);
   });
 
@@ -210,7 +210,7 @@ describe('NewGuidePage', () => {
   it('publishes what was written, trimmed, without an author, and lands on the new guide', async () => {
     renderAt('/guides/new', { 'POST /api/guides': ok({ ...ravah101, id: 9 }, 201) });
     await screen.findByRole('heading', { name: 'Write a guide' });
-    await screen.findByRole('combobox', { name: /Eternal/ });
+    await screen.findByRole('combobox', { name: /Topic/ });
 
     fill('Title', '  Vaton 101 ');
     chooseEternal('Vaton');

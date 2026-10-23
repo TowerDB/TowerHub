@@ -1,15 +1,25 @@
 import { Box, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
+import fallbackImage from '../../assets/fallback.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-export function ThumbnailCard({ to, imageUrl, overline, title, summary }) {
+export function ThumbnailCard({ to, imageUrl, overline, title, summary, isEager = false }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Link component={RouterLink} to={to} underline="none" sx={styles.root}>
       <Box sx={styles.frame}>
-        {imageUrl && <Box component="img" src={imageUrl} alt="" loading="lazy" sx={styles.image} />}
+        <Box
+          component="img"
+          src={imageUrl || fallbackImage}
+          alt=""
+          loading={isEager ? 'eager' : 'lazy'}
+          fetchPriority={isEager ? 'high' : 'auto'}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          sx={styles.image}
+        />
       </Box>
       <Box sx={styles.text}>
         {overline && <Typography variant="overline" component="p">{overline}</Typography>}
@@ -40,7 +50,6 @@ function getStyles(theme) {
         scale: '1.04',
       },
     },
-    // Keeps its shape without an image, so the cards in a row still line up.
     frame: {
       aspectRatio: '16 / 9',
       overflow: 'hidden',

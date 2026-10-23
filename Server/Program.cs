@@ -26,16 +26,24 @@ builder.Services.AddScoped<ChangelogAccessor>();
 builder.Services.AddScoped<EternalAccessor>();
 builder.Services.AddScoped<GuideAccessor>();
 builder.Services.AddScoped<ItemAccessor>();
+builder.Services.AddScoped<NewsAccessor>();
 builder.Services.AddScoped<SystemAccessor>();
 builder.Services.AddScoped<UserAccessor>();
 builder.Services.AddScoped<ArkheronImporter>();
+builder.Services.AddScoped<SteamNewsImporter>();
 builder.Services.AddSingleton<GameDataCache>();
+builder.Services.AddSingleton<NewsCache>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<ArkheronClient>((services, client) =>
 {
     client.BaseAddress = new Uri(services.GetRequiredService<IConfiguration>()["Arkheron:BaseUrl"]
         ?? throw new InvalidOperationException("Arkheron:BaseUrl is not configured."));
     // The request that finds the game data cache cold waits for the check, so a slow API can't hold it for long.
+    client.Timeout = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddHttpClient<SteamNewsClient>(client =>
+{
+    client.BaseAddress = new Uri("https://api.steampowered.com/");
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 

@@ -6,9 +6,11 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../IconTile';
 import { RowSkeleton } from '../skeletons/RowSkeleton';
 
-// FilterGrid's grid variant
+// FilterGrid's grid variant. Given pages from the server, it shows the one page they hold, and the
+// page controls ask for another.
 export function ListResults({
   results,
+  pages,
   isLoading,
   loadingLabel,
   pageSize = 20,
@@ -21,7 +23,10 @@ export function ListResults({
   const theme = useTheme();
   const styles = getStyles(theme);
   const frameRef = useRef(null);
-  const { page, pageCount, setPage } = usePagination(results?.length ?? 0, pageSize, resetKey);
+  const local = usePagination(results?.length ?? 0, pageSize, resetKey);
+  const { page, pageCount, setPage } = pages ?? local;
+  const eagerCount = 10;
+  const pageResults = pages ? results : results?.slice((page - 1) * pageSize, page * pageSize);
 
   function handlePageChange(event, nextPage) {
     setPage(nextPage);
@@ -45,9 +50,9 @@ export function ListResults({
           <Box sx={styles.root}>
             <RowCollection ref={frameRef} titleLabel={titleLabel} columns={columns} listKey={page}>
               {
-                results.slice((page - 1) * pageSize, page * pageSize).map((result) => (
+                pageResults.map((result, index) => (
                   <li key={getKey(result)}>
-                    <ResultRow {...getRow(result)} isEager>
+                    <ResultRow {...getRow(result)} isEager={index < eagerCount}>
                       {
                         columns.map((column) => (
                           <Typography key={column.label} variant="body2" component="div">

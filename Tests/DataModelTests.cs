@@ -243,6 +243,14 @@ public class DataModelTests
     }
 
     [Test]
+    public async Task TheMigrations_AddTowerHubsOwnAccounts_WhichNoOneSignsInTo()
+    {
+        List<string?> usernames = await _db.Users.AsNoTracking().Where(user => user.SteamId <= 2).Select(user => user.Username).ToListAsync();
+
+        Assert.That(usernames, Is.EquivalentTo(new[] { "TowerHub Official", "Arkheron Official" }));
+    }
+
+    [Test]
     public async Task Guides_RoundTrip()
     {
         User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
@@ -312,12 +320,13 @@ public class DataModelTests
         NewsArticle article = new NewsArticle
         {
             Slug = "developer-update-1",
-            Category = NewsCategory.DeveloperUpdate,
+            Category = NewsCategory.Announcement,
             Author = new User { SteamId = 76561198000000001, Username = "Ravah" },
             Title = "Developer Update #1",
             Summary = "What the team is working on.",
             Body = "A new eternal is on the way.",
             PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
+            SteamGid = "1846651706683120",
         };
         _db.NewsArticles.Add(article);
         await _db.SaveChangesAsync();
@@ -328,13 +337,25 @@ public class DataModelTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(saved.Slug, Is.EqualTo("developer-update-1"));
-            Assert.That(saved.Category, Is.EqualTo(NewsCategory.DeveloperUpdate));
+            Assert.That(saved.Category, Is.EqualTo(NewsCategory.Announcement));
             Assert.That(saved.AuthorId, Is.EqualTo(article.AuthorId));
             Assert.That(saved.Title, Is.EqualTo("Developer Update #1"));
             Assert.That(saved.Summary, Is.EqualTo("What the team is working on."));
             Assert.That(saved.Body, Is.EqualTo("A new eternal is on the way."));
             Assert.That(saved.PublishedAt, Is.EqualTo(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero)));
+            Assert.That(saved.SteamGid, Is.EqualTo("1846651706683120"));
         }
+    }
+
+    [Test]
+    public void NewsArticles_FromTheSameSteamAnnouncement_AreRejected()
+    {
+        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        _db.NewsArticles.AddRange(
+            new NewsArticle { Slug = "patch-notes", Author = author, Title = "Patch Notes", Summary = "", Body = "", SteamGid = "1846651706683120" },
+            new NewsArticle { Slug = "patch-notes-2", Author = author, Title = "Patch Notes", Summary = "", Body = "", SteamGid = "1846651706683120" });
+
+        Assert.That(ViolatedConstraint(), Is.EqualTo("NewsArticles_SteamGid_key"));
     }
 
     [Test]
