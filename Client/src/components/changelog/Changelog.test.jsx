@@ -192,9 +192,11 @@ describe('Changelog', () => {
     expect(screen.getByRole('progressbar', { name: 'Loading changelog' })).toBeInTheDocument();
   });
 
-  it('leaves the section out when nothing has changed', async () => {
-    await renderLoaded([]);
+  it('says so when nothing has changed', async () => {
+    await renderLoaded([patch('1.99', '2026-03-02', [])]);
 
-    expect(screen.queryByRole('region', { name: 'Changelog' })).not.toBeInTheDocument();
+    const changelog = screen.getByRole('region', { name: 'Changelog' });
+    expect(within(changelog).getByText('No changes have been recorded.')).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 });

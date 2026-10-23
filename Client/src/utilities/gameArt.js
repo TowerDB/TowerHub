@@ -36,6 +36,7 @@ const smallKeyarts = import.meta.glob('../assets/eternals/*/keyart-small.webp', 
 });
 const cardArts = import.meta.glob('../assets/eternals/*/card.webp', { eager: true, import: 'default' });
 const thumbnails = import.meta.glob('../assets/eternals/*/thumbnail.webp', { eager: true, import: 'default' });
+const eternalIcons = import.meta.glob('../assets/eternals/*/icon.webp', { eager: true, import: 'default' });
 
 export function getItemIcon(slug) {
   return itemIcons[`../assets/items/${slug}/icon.webp`];
@@ -71,6 +72,11 @@ export function getSmallKeyart(eternalSlug) {
 
 export function getThumbnail(eternalSlug) {
   return thumbnails[`../assets/eternals/${eternalSlug}/thumbnail.webp`];
+}
+
+// A small portrait for icon-sized spots, so they don't load the full thumbnail.
+export function getEternalIcon(eternalSlug) {
+  return eternalIcons[`../assets/eternals/${eternalSlug}/icon.webp`];
 }
 
 export function getCardArt(eternalSlug) {

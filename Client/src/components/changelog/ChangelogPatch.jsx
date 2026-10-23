@@ -4,7 +4,7 @@ import { ChangeLine } from './ChangeLine';
 import { IconTile } from '../IconTile';
 import { formatDay } from '../../utilities/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { getAbilityIcon, getItemIcon, getThumbnail } from '../../utilities/gameArt';
+import { getAbilityIcon, getEternalIcon, getItemIcon } from '../../utilities/gameArt';
 
 const kindLabels = {
   Eternal: 'Eternal',
@@ -129,7 +129,7 @@ function groupByAbility(changes) {
 
 function getIconUrl(subject) {
   return subject.kind === 'Eternal'
-    ? getThumbnail(subject.slug)
+    ? getEternalIcon(subject.slug)
     : subject.kind === 'Ability'
       ? getAbilityIcon(subject.slug)
       : getItemIcon(subject.slug);

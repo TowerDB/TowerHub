@@ -38,7 +38,7 @@ export function Footer() {
         <Box sx={styles.top}>
           <Stack sx={styles.intro}>
             <Box sx={styles.brandRow}>
-              <Box component="img" src={logo} alt="" width={130} height={160} sx={styles.logo} />
+              <Box component="img" src={logo} alt="" width={78} height={120} sx={styles.logo} />
               <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
             </Box>
             <Typography variant="body2" sx={styles.tagline}>

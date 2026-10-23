@@ -1,6 +1,6 @@
 import { Box, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import fallbackImage from '../../assets/fallback.webp';
+import fallbackImage from '../../assets/fallback-small.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function ThumbnailCard({ to, imageUrl, overline, title, summary, isEager = false }) {
