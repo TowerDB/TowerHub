@@ -41,8 +41,8 @@ public class GameDataCacheTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(game.Eternals, Has.Count.EqualTo(12));
-            Assert.That(game.Items, Has.Count.EqualTo(81));
-            Assert.That(game.Mechanics, Is.Not.Empty);
+            // A new build's items start out of the game.
+            Assert.That(game.Items, Is.Empty);
             Assert.That(await PatchesAsync(), Is.EqualTo(new[] { "0.23.0" }));
         }
     }

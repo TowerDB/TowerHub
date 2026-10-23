@@ -31,7 +31,7 @@ public static class EternalExtensions
                 version.IsActive)).ToList()));
     }
 
-    /// <summary>Projects each eternal's latest version into its details, with its core ability and its items that are in the game.</summary>
+    /// <summary>Projects each eternal's latest version into its details, with its core ability.</summary>
     public static IQueryable<EternalDetails> SelectDetails(this IQueryable<LatestEternalVersion> eternals)
     {
         return eternals.Select(latest => new EternalDetails(
@@ -46,12 +46,6 @@ public static class EternalExtensions
             latest.Eternal.Ability.Versions.Where(version => version.Id == latest.Eternal.Ability.Latest!.AbilityVersionId)
                 .AsQueryable()
                 .Select(Expressions.ToAbilityDetails)
-                .FirstOrDefault(),
-            latest.Eternal.Items.Where(item => item.Latest != null && item.Latest.Version.IsActive)
-                .OrderBy(item => item.Slot)
-                .ThenBy(item => item.Latest!.Version.Name)
-                .AsQueryable()
-                .Select(Expressions.ToEternalItem)
-                .ToList()));
+                .FirstOrDefault()));
     }
 }

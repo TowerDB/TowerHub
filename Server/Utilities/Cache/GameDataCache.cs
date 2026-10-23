@@ -108,9 +108,9 @@ public class GameDataCache(IServiceScopeFactory scopes, TimeProvider time, ILogg
 
         List<EternalDetails> eternals = await services.GetRequiredService<EternalAccessor>().GetAllAsync(CancellationToken.None);
         Dictionary<string, List<ChangelogPatch>> eternalChangelogs = await services.GetRequiredService<ChangelogAccessor>().GetEternalChangelogsAsync(CancellationToken.None);
-        List<ItemDetails> items = await services.GetRequiredService<ItemAccessor>().GetAllAsync(CancellationToken.None);
-        List<MechanicDetails> mechanics = await services.GetRequiredService<MechanicAccessor>().GetAllAsync(CancellationToken.None);
+        List<ItemDetails> items = await services.GetRequiredService<ItemAccessor>().GetAllActiveAsync(CancellationToken.None);
+        Dictionary<string, List<ChangelogPatch>> itemChangelogs = await services.GetRequiredService<ChangelogAccessor>().GetItemChangelogsAsync(CancellationToken.None);
 
-        return new GameData(eternals, eternalChangelogs, items, mechanics);
+        return new GameData(eternals, eternalChangelogs, items, itemChangelogs);
     }
 }

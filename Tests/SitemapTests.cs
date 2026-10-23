@@ -33,9 +33,10 @@ public class SitemapTests
     }
 
     [Test]
-    public async Task Get_ListsThePublicPages_EveryEternal_AndEveryGuide_OnTheSitesDomain()
+    public async Task Get_ListsThePublicPages_EveryEternal_EveryItemInTheGame_AndEveryGuide_OnTheSitesDomain()
     {
         List<string> slugs;
+        List<string> itemSlugs;
         Guide guide = new Guide
         {
             Author = new User { SteamId = 76561198000000001, Username = "Ravah", UserRole = Role.Creator },
@@ -50,6 +51,7 @@ public class SitemapTests
             await db.Database.OpenConnectionAsync();
             await TestDatabase.SeedAsync(db);
             slugs = await db.Eternals.Select(eternal => eternal.Slug).ToListAsync();
+            itemSlugs = await db.LatestItemVersions.Where(latest => latest.Version.IsActive).Select(latest => latest.Item.Slug).ToListAsync();
             db.Guides.Add(guide);
             await db.SaveChangesAsync();
         }
@@ -63,10 +65,12 @@ public class SitemapTests
         {
             Assert.That(response.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/xml"));
             Assert.That(slugs, Is.Not.Empty);
+            Assert.That(itemSlugs, Is.Not.Empty);
             Assert.That(locations, Is.EquivalentTo(
                 new[] { "/", "/eternals", "/items", "/builds", "/guides", "/news", "/draft", "/privacy" }
                     .Select(path => $"https://towerhub.io{path}")
                     .Concat(slugs.Select(slug => $"https://towerhub.io/eternals/{slug}"))
+                    .Concat(itemSlugs.Select(slug => $"https://towerhub.io/items/{slug}"))
                     .Append($"https://towerhub.io/guides/{guide.Id}")));
         }
     }

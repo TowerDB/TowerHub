@@ -1,24 +1,10 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Link, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router';
 import { ChangeLine } from './ChangeLine';
 import { IconTile } from '../IconTile';
 import { formatDay } from '../../utilities/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
-
-const thumbnails = import.meta.glob('../../assets/eternals/*/thumbnail.webp', {
-  eager: true,
-  import: 'default',
-});
-// Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
-const abilityIcons = import.meta.glob('../../assets/eternals/*/ability.webp', {
-  eager: true,
-  import: 'default',
-  query: '?no-inline',
-});
-const itemIcons = import.meta.glob('../../assets/items/*/icon.webp', {
-  eager: true,
-  import: 'default',
-  query: '?no-inline',
-});
+import { getAbilityIcon, getItemIcon, getThumbnail } from '../../utilities/gameArt';
 
 const kindLabels = {
   Eternal: 'Eternal',
@@ -78,7 +64,17 @@ function ChangelogSubject({ subject }) {
               )
             }
           </Typography>
-          <Typography variant="h6" component="h4">{subject.name}</Typography>
+          <Typography variant="h6" component="h4">
+            {
+              subject.kind === 'Item'
+                ? (
+                    <Link component={RouterLink} to={`/items/${subject.slug}`} underline="hover">
+                      {subject.name}
+                    </Link>
+                  )
+                : subject.name
+            }
+          </Typography>
         </Box>
       </Box>
       {
@@ -133,10 +129,10 @@ function groupByAbility(changes) {
 
 function getIconUrl(subject) {
   return subject.kind === 'Eternal'
-    ? thumbnails[`../../assets/eternals/${subject.slug}/thumbnail.webp`]
+    ? getThumbnail(subject.slug)
     : subject.kind === 'Ability'
-      ? abilityIcons[`../../assets/eternals/${subject.slug}/ability.webp`]
-      : itemIcons[`../../assets/items/${subject.slug}/icon.webp`];
+      ? getAbilityIcon(subject.slug)
+      : getItemIcon(subject.slug);
 }
 
 function getStyles(theme) {

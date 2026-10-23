@@ -34,4 +34,18 @@ public class ChangelogAccessor(TowerDbContext db)
 
         return eternals.ToDictionary(eternal => eternal.Slug, eternal => eternal.ToChangelog(patches, items, abilities), StringComparer.Ordinal);
     }
+
+    /// <summary>Each item's changelog, by slug: what each patch changed about the item and its abilities.</summary>
+    public async Task<Dictionary<string, List<ChangelogPatch>>> GetItemChangelogsAsync(CancellationToken cancellationToken)
+    {
+        List<Patch> patches = await db.Patches.AsNoTracking().OrderBy(patch => patch.ReleasedOn).ThenBy(patch => patch.Id).ToListAsync(cancellationToken);
+        List<ItemHistory> items = await db.Items.AsNoTracking().SelectHistories().AsSplitQuery().ToListAsync(cancellationToken);
+        Dictionary<int, List<IVersionSnapshot>> abilities = (await db.Abilities.AsNoTracking()
+            .SelectHistories()
+            .AsSplitQuery()
+            .ToListAsync(cancellationToken))
+            .ToDictionary(ability => ability.Id, ability => ability.ToSnapshots());
+
+        return items.ToDictionary(item => item.Slug, item => item.ToChangelog(patches, abilities), StringComparer.Ordinal);
+    }
 }

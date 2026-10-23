@@ -17,6 +17,12 @@ public static class ItemExtensions
             item.AbilityIds.Select(id => abilities[id]).ToList());
     }
 
+    /// <summary>Builds an item's changelog from the history of the item and its abilities.</summary>
+    public static List<ChangelogPatch> ToChangelog(this ItemHistory item, List<Patch> patches, Dictionary<int, List<IVersionSnapshot>> abilities)
+    {
+        return ChangelogBuilder.Build(patches, [item.ToSubject(abilities)]);
+    }
+
     /// <summary>Projects each item into a snapshot of every one of its versions, for building its changelog.</summary>
     public static IQueryable<ItemHistory> SelectHistories(this IQueryable<Item> items)
     {
@@ -42,7 +48,6 @@ public static class ItemExtensions
             latest.Version.Description,
             latest.Version.Lore,
             latest.Version.MaxStackCount,
-            latest.Version.IsActive,
             latest.Item.Abilities.Where(link => link.Ability.Latest != null)
                 .OrderBy(link => link.IsSecondary)
                 .Select(link => link.Ability.Latest!.Version)

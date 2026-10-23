@@ -2,34 +2,13 @@ import { Box, Skeleton, Typography } from '@mui/material';
 import { useState } from 'react';
 import { EternalAbilityCard } from '../../components/cards/EternalAbilityCard';
 import { ItemCard } from '../../components/cards/ItemCard';
-import { ShowcaseRow } from './ShowcaseRow';
+import { ShowcaseRow } from '../../components/ShowcaseRow';
 import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
 import { useInView } from '../../utilities/hooks/useInView';
 import { usePreloadedVideos } from '../../utilities/hooks/usePreloadedVideos';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
-
-// Kept as files rather than inlined, so every page's bundle doesn't carry all of them.
-const itemIcons = import.meta.glob('../../assets/items/*/icon.webp', {
-  eager: true,
-  import: 'default',
-  query: '?no-inline',
-});
-const abilityIcons = import.meta.glob('../../assets/eternals/*/ability.webp', {
-  eager: true,
-  import: 'default',
-  query: '?no-inline',
-});
-const itemVideos = import.meta.glob('../../assets/items/*/video.mp4', {
-  eager: true,
-  import: 'default',
-  query: '?no-inline',
-});
-const abilityVideo = import.meta.glob('../../assets/eternals/*/video.mp4', {
-  eager: true,
-  import: 'default',
-  query: '?no-inline',
-});
+import { getAbilityIcon, getAbilityVideo, getItemIcon, getItemVideo } from '../../utilities/gameArt';
 
 const skeletonCount = 5;
 const slotOrder = ['Crown', 'Amulet', 'Ability', 'Weapon'];
@@ -113,8 +92,8 @@ function getEntries(ability, items, eternalSlug) {
     key: item.slug,
     slot: item.slot,
     name: item.name,
-    iconUrl: itemIcons[`../../assets/items/${item.slug}/icon.webp`],
-    videoUrl: itemVideos[`../../assets/items/${item.slug}/video.mp4`],
+    iconUrl: getItemIcon(item.slug),
+    videoUrl: getItemVideo(item.slug),
     Card: <ItemCard item={item} />,
   }));
 
@@ -123,8 +102,8 @@ function getEntries(ability, items, eternalSlug) {
       key: 'ability',
       slot: 'Ability',
       name: ability.name,
-      iconUrl: abilityIcons[`../../assets/eternals/${eternalSlug}/ability.webp`],
-      videoUrl: abilityVideo[`../../assets/eternals/${eternalSlug}/video.mp4`],
+      iconUrl: getAbilityIcon(eternalSlug),
+      videoUrl: getAbilityVideo(eternalSlug),
       Card: <EternalAbilityCard ability={ability} eternalSlug={eternalSlug} />,
     });
   }

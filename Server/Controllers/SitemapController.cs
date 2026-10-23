@@ -24,6 +24,7 @@ public class SitemapController(GameDataCache cache, GuideAccessor guides) : Cont
         List<int> guideIds = await guides.GetIdsAsync(cancellationToken);
         IEnumerable<string> paths = Pages
             .Concat(game.Eternals.Select(eternal => $"/eternals/{Uri.EscapeDataString(eternal.Slug)}"))
+            .Concat(game.Items.Select(item => $"/items/{Uri.EscapeDataString(item.Slug)}"))
             .Concat(guideIds.Select(id => $"/guides/{id}"));
 
         XDocument sitemap = new(

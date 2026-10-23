@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
@@ -27,6 +28,25 @@ public class GuideAccessor(TowerDbContext db, TimeProvider time)
             .Where(guide => guide.Id == id)
             .SelectDetails(user)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>Guides whose title or eternal's name contains the text, ignoring case, newest first.</summary>
+    public async Task<List<SearchResult>> SearchAsync(string text, int take, CancellationToken cancellationToken)
+    {
+        string pattern = $"%{text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
+
+        return await db.Guides.AsNoTracking()
+            .Where(guide => EF.Functions.ILike(guide.Title, pattern)
+                || (guide.Eternal != null && EF.Functions.ILike(guide.Eternal.Latest!.Version.Name, pattern)))
+            .OrderByDescending(guide => guide.PublishedAt)
+            .ThenByDescending(guide => guide.Id)
+            .Take(take)
+            .Select(guide => new SearchResult(
+                SearchResultKind.Guide,
+                guide.Title,
+                guide.Eternal == null ? null : guide.Eternal.Slug,
+                guide.Id))
+            .ToListAsync(cancellationToken);
     }
 
     /// <summary>Used to feed the sitemap.</summary>

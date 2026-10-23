@@ -1,25 +1,27 @@
 import { Box } from '@mui/material';
 import { useTheme } from '../utilities/hooks/useTheme';
 
-export function IconTile({ src, aspectRatio = '16 / 9' }) {
+// Images load lazily unless isEager, which is for ones in view when the page opens.
+// The tile is `size` theme spacing units tall.
+export function IconTile({ src, aspectRatio = '16 / 9', size = 6, isEager = false }) {
   const theme = useTheme();
-  const styles = getStyles(theme, aspectRatio);
+  const styles = getStyles(theme, aspectRatio, size);
 
   return (
     <Box sx={styles.root}>
-      {src && <Box component="img" src={src} alt="" loading="lazy" sx={styles.icon} />}
+      {src && <Box component="img" src={src} alt="" loading={isEager ? 'eager' : 'lazy'} sx={styles.icon} />}
     </Box>
   );
 }
 
-function getStyles(theme, aspectRatio) {
+function getStyles(theme, aspectRatio, size) {
   return {
     root: {
       display: 'flex',
       flexShrink: 0,
       alignItems: 'center',
       justifyContent: 'center',
-      height: theme.spacing(6),
+      height: theme.spacing(size),
       aspectRatio,
       p: 0.5,
       bgcolor: theme.palette.background.default,

@@ -1,5 +1,6 @@
 import { Box, Container, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
+import logo from '../../assets/logo.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 const sections = [
@@ -36,7 +37,10 @@ export function Footer() {
       <Container sx={styles.content}>
         <Box sx={styles.top}>
           <Stack sx={styles.intro}>
-            <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
+            <Box sx={styles.brandRow}>
+              <Box component="img" src={logo} alt="" width={130} height={160} sx={styles.logo} />
+              <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
+            </Box>
             <Typography variant="body2" sx={styles.tagline}>
               The Arkheron database and community hub.
             </Typography>
@@ -98,6 +102,15 @@ function getStyles(theme) {
     },
     intro: {
       gap: 1,
+    },
+    brandRow: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1,
+    },
+    logo: {
+      height: theme.spacing(4),
+      width: 'auto',
     },
     brand: {
       fontSize: '1rem',

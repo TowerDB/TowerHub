@@ -37,8 +37,9 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         private readonly HashSet<string> _eternalSlugs = [];
         private readonly HashSet<string> _itemSlugs = [];
         private readonly HashSet<int> _eternalsInBuild = [];
-        private readonly HashSet<string> _itemsInBuild = [];
+        private readonly HashSet<string> _itemsInBuild = new(StringComparer.OrdinalIgnoreCase);
         private readonly List<string> _added = [];
+        private readonly List<string> _droppedAbilities = [];
         private Dictionary<int, Eternal> _eternals = new();
         private Dictionary<int, EternalVersion> _eternalVersions = new();
         private Dictionary<string, Item> _items = new();
@@ -67,7 +68,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
             _eternalVersions = await db.LatestEternalVersions.AsNoTracking()
                 .Select(latest => latest.Version)
                 .ToDictionaryAsync(version => version.EternalId, cancellationToken);
-            _items = await db.Items.AsNoTracking().ToDictionaryAsync(item => item.GameIdentifier, cancellationToken);
+            _items = await db.Items.AsNoTracking().ToDictionaryAsync(item => item.GameIdentifier, StringComparer.OrdinalIgnoreCase, cancellationToken);
             _itemVersions = await db.LatestItemVersions.AsNoTracking()
                 .Select(latest => latest.Version)
                 .ToDictionaryAsync(version => version.ItemId, cancellationToken);
@@ -164,10 +165,10 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         /// </summary>
         public void ImportItems(List<ArkheronItem> items)
         {
-            foreach (IGrouping<string, ArkheronItem> group in items.GroupBy(item => ItemLevel().Match(item.Identifier).Groups["identifier"].Value))
+            foreach (IGrouping<string, ArkheronItem> group in items.GroupBy(item => ItemLevel().Match(item.Identifier).Groups["identifier"].Value, StringComparer.OrdinalIgnoreCase))
             {
                 // Bundles are the same consumables sold in packs, so they're not kept.
-                if (group.Key.EndsWith("_bundle", StringComparison.Ordinal))
+                if (group.Key.EndsWith("_bundle", StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -244,6 +245,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
 
             List<string> missing = _eternals.Values.Where(eternal => !_eternalsInBuild.Contains(eternal.Id)).Select(eternal => eternal.Slug)
                 .Concat(_items.Keys.Where(identifier => !_itemsInBuild.Contains(identifier)))
+                .Concat(_droppedAbilities)
                 .ToList();
 
             if (missing.Count > 0)
@@ -354,6 +356,13 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                 {
                     UpdateAbility(link.AbilityId, abilities[index]);
                 }
+            }
+
+            // An ability the item no longer has stays on it, like anything else the build drops, so it's warned about for curating.
+            foreach (ItemAbility dropped in _itemAbilities[item.Id].Where(link => (link.IsSecondary ? 1 : 0) >= abilities.Count))
+            {
+                string name = _abilities.GetValueOrDefault(dropped.AbilityId)?.Name ?? $"ability {dropped.AbilityId}";
+                _droppedAbilities.Add($"{name} on {identifier}");
             }
         }
 
@@ -600,7 +609,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
     private static partial Regex SlugSeparators();
 
     /// <summary>Splits item_E01_blade_lvl2 into the identifier item_E01_blade and the level 2. The level is optional.</summary>
-    [GeneratedRegex(@"^(?<identifier>.+?)(?:_lvl(?<level>\d+))?$")]
+    [GeneratedRegex(@"^(?<identifier>.+?)(?:_lvl(?<level>\d+))?$", RegexOptions.IgnoreCase)]
     private static partial Regex ItemLevel();
 
     /// <summary>Matches the E number that starts an item's identifier. Ignores case, as the API has item_e00_amulet_cluster.</summary>

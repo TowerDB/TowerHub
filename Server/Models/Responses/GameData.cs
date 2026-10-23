@@ -4,25 +4,23 @@ namespace Tower.Server.Models.Responses;
 public class GameData
 {
     /// <summary>Ordered by name.</summary>
-    public IReadOnlyList<EternalSummary> Eternals { get; }
-    public IReadOnlyDictionary<string, EternalDetails> EternalsBySlug { get; }
+    public IReadOnlyList<EternalDetails> Eternals { get; }
     /// <summary>Each eternal's changelog, newest patch first.</summary>
     public IReadOnlyDictionary<string, List<ChangelogPatch>> EternalChangelogsBySlug { get; }
-    /// <summary>Every item, in the game or not, ordered by slot then name.</summary>
+    /// <summary>Every item in the game, ordered by slot then name.</summary>
     public IReadOnlyList<ItemDetails> Items { get; }
-    /// <summary>The glossary, ordered by name.</summary>
-    public IReadOnlyList<MechanicDetails> Mechanics { get; }
+    /// <summary>Each item's changelog, newest patch first.</summary>
+    public IReadOnlyDictionary<string, List<ChangelogPatch>> ItemChangelogsBySlug { get; }
 
     public GameData(
         List<EternalDetails> eternals,
         Dictionary<string, List<ChangelogPatch>> eternalChangelogs,
         List<ItemDetails> items,
-        List<MechanicDetails> mechanics)
+        Dictionary<string, List<ChangelogPatch>> itemChangelogs)
     {
-        Eternals = eternals.Select(eternal => new EternalSummary(eternal.Slug, eternal.Name, eternal.Title, eternal.IsActive)).ToList();
-        EternalsBySlug = eternals.ToDictionary(eternal => eternal.Slug, StringComparer.Ordinal);
+        Eternals = eternals;
         EternalChangelogsBySlug = eternalChangelogs;
         Items = items;
-        Mechanics = mechanics;
+        ItemChangelogsBySlug = itemChangelogs;
     }
 }

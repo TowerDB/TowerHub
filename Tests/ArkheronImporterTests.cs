@@ -214,6 +214,28 @@ public class ArkheronImporterTests
         Assert.That((version.Name, version.Lore, version.IsActive), Is.EqualTo(("Coelacanth", "Splash.", false)));
     }
 
+    // The unique index on GameIdentifier ignores case, so treating item_e01_blade as new would make the import fail on every check.
+    [Test]
+    public async Task Import_MatchesItems_WhenTheirIdentifiersChangeCase()
+    {
+        await TestDatabase.SeedAsync(_db);
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        int items = await _db.Items.CountAsync();
+        for (int item = 0; item < locale.Items.Count; item++)
+        {
+            locale.Items[item] = locale.Items[item] with { Identifier = locale.Items[item].Identifier.Replace("item_E01_", "item_e01_", StringComparison.Ordinal).Replace("_lvl", "_LVL", StringComparison.Ordinal) };
+        }
+
+        await _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await _db.Items.CountAsync(), Is.EqualTo(items));
+            Assert.That(await _db.ItemVersions.CountAsync(version => version.Patch.Version == "0.24.0"), Is.Zero);
+            Assert.That(await _db.AbilityVersions.CountAsync(version => version.Patch.Version == "0.24.0"), Is.Zero);
+        }
+    }
+
     [Test]
     public async Task Import_AddsNewItemsMechanicsAndStats_OutOfTheGame()
     {

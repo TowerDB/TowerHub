@@ -1,11 +1,9 @@
 import { AppBar, Box, Container, Link, Toolbar, Typography } from '@mui/material';
-import { NavLink, Link as RouterLink } from 'react-router';
+import { Link as RouterLink } from 'react-router';
+import logo from '../../assets/logo.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { AccountMenu } from './AccountMenu';
-
-const navLinks = [
-  { to: '/eternals', label: 'Eternals' },
-];
+import { SearchBox } from './SearchBox';
 
 export function Header() {
   const theme = useTheme();
@@ -16,24 +14,10 @@ export function Header() {
       <Container>
         <Toolbar disableGutters sx={styles.toolbar}>
           <Link component={RouterLink} to="/" underline="none" sx={styles.brandLink}>
-            <Typography variant="brand">TowerHub</Typography>
+            <Box component="img" src={logo} alt="" width={130} height={160} sx={styles.logo} />
+            <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
           </Link>
-          <Box component="nav" aria-label="Main" sx={styles.nav}>
-            {
-              navLinks.map((link) => (
-                <Link
-                  key={link.to}
-                  component={NavLink}
-                  to={link.to}
-                  variant="h6"
-                  underline="none"
-                  sx={styles.navLink}
-                >
-                  {link.label}
-                </Link>
-              ))
-            }
-          </Box>
+          <SearchBox />
           <Box sx={styles.account}>
             <AccountMenu />
           </Box>
@@ -56,7 +40,18 @@ function getStyles(theme) {
       gap: { xs: 3, md: 5 },
     },
     brandLink: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1.5,
       color: theme.palette.text.primary,
+    },
+    // The wordmark makes room for the search on a phone.
+    brand: {
+      display: { xs: 'none', sm: 'block' },
+    },
+    logo: {
+      height: theme.spacing(4),
+      width: 'auto',
     },
     // Stretches to the header's full height, so each link is a tall touch target.
     nav: {

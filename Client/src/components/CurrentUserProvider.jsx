@@ -1,11 +1,16 @@
-import { useCallback, useMemo } from 'react';
-import { api } from '../utilities/api';
+import { useCallback, useEffect, useMemo } from 'react';
+import { api, setSignedOutHandler } from '../utilities/api';
 import { CurrentUserContext } from '../utilities/currentUserContext';
 import { useApi } from '../utilities/hooks/useApi';
 
 // Loads who's signed in once and shares it, so the header and the profile page agree.
 export function CurrentUserProvider({ children }) {
   const { data: user, isLoading, setData: setUser } = useApi(api.users.me);
+
+  useEffect(() => {
+    setSignedOutHandler(() => setUser(null));
+    return () => setSignedOutHandler(null);
+  }, [setUser]);
 
   const signOut = useCallback(async () => {
     try {

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api } from './api';
+import { api, setSignedOutHandler } from './api';
 
 const errorMessage = 'Something went wrong. Try again later.';
 
@@ -26,11 +26,11 @@ describe('api', () => {
   });
 
   it('reads with the signal it is given', async () => {
-    stubFetch(Promise.resolve(Response.json([])));
+    stubFetch(Promise.resolve(Response.json({ eternals: [] })));
     const { signal } = new AbortController();
 
-    expect(await api.eternals.list(signal)).toEqual([]);
-    expect(fetch).toHaveBeenCalledWith('/api/eternals', { signal });
+    expect(await api.game.get(signal)).toEqual({ eternals: [] });
+    expect(fetch).toHaveBeenCalledWith('/api/system/gamedata', { signal });
   });
 
   it('resolves to null for a response with no content', async () => {
@@ -65,5 +65,17 @@ describe('api', () => {
     stubFetch(Promise.reject(new TypeError('Failed to fetch')));
 
     await expect(api.guides.create({})).rejects.toThrow(errorMessage);
+  });
+
+  it('signs the user out and says so when a request comes back 401', async () => {
+    const signOut = vi.fn();
+    setSignedOutHandler(signOut);
+    stubFetch(Promise.resolve(new Response(null, { status: 401 })));
+
+    await expect(api.guides.create({}))
+      .rejects.toMatchObject({ message: 'You\'re signed out. Sign in and try again.', status: 401 });
+    expect(signOut).toHaveBeenCalledOnce();
+
+    setSignedOutHandler(null);
   });
 });

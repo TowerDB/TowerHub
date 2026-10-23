@@ -2,11 +2,11 @@ import PublishIcon from '@mui/icons-material/Publish';
 import { Box, Button, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
-import { MarkdownBody } from '../../components/markdown/MarkdownBody';
+import { MarkdownPreview } from '../../components/markdown/MarkdownPreview';
 import { MarkdownReference } from '../../components/markdown/MarkdownReference';
 import { api } from '../../utilities/api';
 import { maxSummaryLength, maxTitleLength } from '../../utilities/guides';
-import { useApi } from '../../utilities/hooks/useApi';
+import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { findUnresolvedLinks } from '../../utilities/links';
 
@@ -15,7 +15,7 @@ const general = 'General';
 export function GuideForm({ guide, onSaved, onCancel }) {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const { data: eternals } = useApi(api.eternals.list);
+  const { eternals } = useAppContext();
   const eternalOptions = eternals ?? (guide?.eternal ? [guide.eternal] : []);
   const [title, setTitle] = useState(guide?.title ?? '');
   const [eternalSlug, setEternalSlug] = useState(guide?.eternal?.slug ?? general);
@@ -56,82 +56,78 @@ export function GuideForm({ guide, onSaved, onCancel }) {
       <Typography variant="h1" id="editor-heading" sx={styles.heading}>
         {guide ? 'Edit your guide' : 'Write a guide'}
       </Typography>
-      <Stack sx={styles.fields}>
-        <TextField
-          label="Title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          required
-          autoFocus
-          helperText={`${title.length}/${maxTitleLength}`}
-          slotProps={{ htmlInput: { maxLength: maxTitleLength } }}
-        />
-        <TextField
-          select
-          label="Eternal"
-          value={eternalSlug}
-          onChange={(event) => setEternalSlug(event.target.value)}
-          helperText="Shown on the guide's card. Choose General for a guide that isn't about one eternal."
-        >
-          <MenuItem value={general}>General</MenuItem>
-          {
-            eternalOptions.map((eternal) => (
-              <MenuItem key={eternal.slug} value={eternal.slug}>{eternal.name}</MenuItem>
-            ))
-          }
-        </TextField>
-        <TextField
-          label="Summary"
-          value={summary}
-          onChange={(event) => setSummary(event.target.value)}
-          required
-          multiline
-          minRows={2}
-          helperText={`Shown on the guide's card and under its title. ${summary.length}/${maxSummaryLength}`}
-          slotProps={{ htmlInput: { maxLength: maxSummaryLength } }}
-        />
-        <Box>
-          <Tabs
-            value={isPreviewing ? 1 : 0}
-            onChange={(event, value) => setIsPreviewing(value === 1)}
-            sx={styles.tabs}
+      <Box sx={styles.layout}>
+        <Stack sx={styles.fields}>
+          <TextField
+            label="Title"
+            value={title}
+            onChange={(event) => setTitle(event.target.value)}
+            required
+            autoFocus
+            helperText={`${title.length}/${maxTitleLength}`}
+            slotProps={{ htmlInput: { maxLength: maxTitleLength } }}
+          />
+          <TextField
+            select
+            label="Topic"
+            value={eternalSlug}
+            onChange={(event) => setEternalSlug(event.target.value)}
+            helperText="Shown on the guide's card. Choose General for a guide that isn't about one eternal."
           >
-            <Tab label="Write" />
-            <Tab label="Preview" />
-          </Tabs>
+            <MenuItem value={general}>General</MenuItem>
+            {
+              eternalOptions.map((eternal) => (
+                <MenuItem key={eternal.slug} value={eternal.slug}>{eternal.name}</MenuItem>
+              ))
+            }
+          </TextField>
+          <TextField
+            label="Summary"
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+            required
+            multiline
+            minRows={2}
+            helperText={`Shown on the guide's card and under its title. ${summary.length}/${maxSummaryLength}`}
+            slotProps={{ htmlInput: { maxLength: maxSummaryLength } }}
+          />
+          <Box>
+            <Tabs
+              value={isPreviewing ? 1 : 0}
+              onChange={(event, value) => setIsPreviewing(value === 1)}
+              sx={styles.tabs}
+            >
+              <Tab label="Write" />
+              <Tab label="Preview" />
+            </Tabs>
+            {
+              isPreviewing
+                ? <MarkdownPreview markdown={body} />
+                : (
+                    <TextField
+                      label="Body"
+                      value={body}
+                      onChange={(event) => setBody(event.target.value)}
+                      required
+                      fullWidth
+                      multiline
+                      minRows={12}
+                      helperText="Markdown. The reference below shows what you can use."
+                    />
+                  )
+            }
+          </Box>
           {
-            isPreviewing
-              ? (
-                  <Box sx={styles.preview}>
-                    {
-                      body.trim()
-                        ? <MarkdownBody markdown={body} />
-                        : <Typography variant="body2" sx={styles.emptyPreview}>Nothing to preview yet.</Typography>
-                    }
-                  </Box>
-                )
-              : (
-                  <TextField
-                    label="Body"
-                    value={body}
-                    onChange={(event) => setBody(event.target.value)}
-                    required
-                    fullWidth
-                    multiline
-                    minRows={12}
-                    helperText="Markdown. The reference below shows what you can use."
-                  />
-                )
+            unresolvedLinks.length > 0 && (
+              <Typography variant="body2" sx={styles.warning}>
+                These links and images can't be used, and will show as plain text: {unresolvedLinks.join(', ')}
+              </Typography>
+            )
           }
+        </Stack>
+        <Box sx={styles.reference}>
+          <MarkdownReference />
         </Box>
-        {
-          unresolvedLinks.length > 0 && (
-            <Typography variant="body2" sx={styles.warning}>
-              These links and images can't be used, and will show as plain text: {unresolvedLinks.join(', ')}
-            </Typography>
-          )
-        }
-        <MarkdownReference />
         <Box sx={styles.actions}>
           <Button
             onClick={save}
@@ -151,7 +147,7 @@ export function GuideForm({ guide, onSaved, onCancel }) {
             Cancel
           </Button>
         </Box>
-      </Stack>
+      </Box>
       <ConfirmDialog
         open={isConfirmingDiscard}
         title="Discard changes?"
@@ -167,7 +163,22 @@ export function GuideForm({ guide, onSaved, onCancel }) {
 function getStyles(theme) {
   return {
     root: {
-      maxWidth: theme.breakpoints.values.md,
+      maxWidth: theme.breakpoints.values.lg,
+    },
+    layout: {
+      display: 'grid',
+      gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) 360px' },
+      columnGap: 4,
+      rowGap: 3,
+      alignItems: 'start',
+      // The extra height of a tall reference goes to the last row, below the buttons.
+      gridTemplateRows: { md: 'auto 1fr' },
+    },
+    reference: {
+      [theme.breakpoints.up('md')]: {
+        gridColumn: 2,
+        gridRow: '1 / span 2',
+      },
     },
     heading: {
       mb: { xs: 2, md: 3 },
@@ -178,17 +189,6 @@ function getStyles(theme) {
     tabs: {
       mb: 2,
       borderBottom: `1px solid ${theme.palette.divider}`,
-    },
-    // As tall as the body field, so switching tabs doesn't move what's below.
-    preview: {
-      minHeight: theme.spacing(40),
-      p: 2,
-      border: `1px solid ${theme.palette.divider}`,
-      borderRadius: 1,
-    },
-    emptyPreview: {
-      color: theme.palette.text.secondary,
-      fontStyle: 'italic',
     },
     warning: {
       color: theme.palette.error.main,

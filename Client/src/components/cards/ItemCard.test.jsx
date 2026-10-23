@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { ItemCard } from './ItemCard';
 import { ThemeProvider } from '../ThemeProvider';
@@ -49,13 +50,22 @@ const cleaver = {
 function renderCard(item, eternalName) {
   render(
     <ThemeProvider>
-      <ItemCard item={item} eternalName={eternalName} />
+      <MemoryRouter>
+        <ItemCard item={item} eternalName={eternalName} />
+      </MemoryRouter>
     </ThemeProvider>,
   );
   return screen.getByRole('article', { name: 'Rynshi\'s Wrath Cleaver' });
 }
 
 describe('ItemCard', () => {
+  it('links the item\'s name to its page', () => {
+    const card = renderCard(cleaver);
+
+    expect(within(card).getByRole('link', { name: 'Rynshi\'s Wrath Cleaver' }))
+      .toHaveAttribute('href', '/items/wrath-cleaver');
+  });
+
   it('heads the card with the item\'s icon, slot, name and lore', () => {
     const card = renderCard(cleaver);
 

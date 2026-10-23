@@ -47,7 +47,7 @@ export function ListResults({
               {
                 results.slice((page - 1) * pageSize, page * pageSize).map((result) => (
                   <li key={getKey(result)}>
-                    <ResultRow {...getRow(result)}>
+                    <ResultRow {...getRow(result)} isEager>
                       {
                         columns.map((column) => (
                           <Typography key={column.label} variant="body2" component="div">
@@ -93,7 +93,7 @@ function RowCollection({ ref, titleLabel, columns, listKey, children }) {
   const hasColumns = columns.length > 0;
 
   return (
-    <Box ref={ref} sx={[styles.frame, hasColumns && styles.columns(columns.length)]}>
+    <Box ref={ref} sx={[styles.frame, hasColumns && styles.columns(columns)]}>
       {
         hasColumns && (
           <Box sx={styles.header}>
@@ -114,14 +114,14 @@ function RowCollection({ ref, titleLabel, columns, listKey, children }) {
 }
 
 // A linked row: an icon and the title above an optional subtitle, then a child for each column.
-function ResultRow({ to, imageUrl, title, subtitle, children }) {
+function ResultRow({ to, imageUrl, title, subtitle, isEager, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Link component={RouterLink} to={to} underline="none" sx={styles.row}>
       <Box sx={styles.lead}>
-        <IconTile src={imageUrl} />
+        <IconTile src={imageUrl} isEager={isEager} />
         <Box sx={styles.text}>
           <Typography variant="h6" component="h3">{title}</Typography>
           {subtitle && <Typography variant="body2" sx={styles.subtitle}>{subtitle}</Typography>}
@@ -177,11 +177,12 @@ function getStyles(theme) {
         sm: `calc(${headerHeight.sm}px + ${theme.spacing(2)})`,
       },
     },
-    // The first column takes the room the others leave. Every level from the frame down to a row's
+    // The first column takes the room the others leave. A column's width is any grid track size,
+    // such as a minmax() or a share of the room (fr). Every level from the frame down to a row's
     // children shares the frame's columns, so each child lines up with its label.
-    columns: (count) => ({
+    columns: (columns) => ({
       'display': 'grid',
-      'gridTemplateColumns': `minmax(${theme.spacing(25)}, 1fr) repeat(${count}, auto)`,
+      'gridTemplateColumns': `minmax(${theme.spacing(25)}, 1fr) ${columns.map((column) => column.width ?? 'auto').join(' ')}`,
       'columnGap': 2,
       '& > *, & > ul > li, & > ul > li > *': {
         display: 'grid',

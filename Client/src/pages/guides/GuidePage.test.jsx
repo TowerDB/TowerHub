@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppProvider } from '../../components/AppProvider';
 import { CurrentUserProvider } from '../../components/CurrentUserProvider';
 import { ThemeProvider } from '../../components/ThemeProvider';
 import { ToastProvider } from '../../components/ToastProvider';
@@ -37,8 +38,8 @@ function renderPage({ guides = { 7: ok(ravah101) }, me, api = {}, path = '/guide
     if (route) {
       return route();
     }
-    else if (url === '/api/eternals') {
-      return Promise.resolve(Response.json(eternals));
+    else if (url === '/api/system/gamedata') {
+      return Promise.resolve(Response.json({ eternals, items: [] }));
     }
     else if (url === '/api/users/me') {
       return Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }));
@@ -50,14 +51,16 @@ function renderPage({ guides = { 7: ok(ravah101) }, me, api = {}, path = '/guide
   render(
     <ThemeProvider>
       <ToastProvider>
-        <CurrentUserProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route path="guides" element={<p>All guides</p>} />
-              <Route path="guides/:id" element={<GuidePage />} />
-            </Routes>
-          </MemoryRouter>
-        </CurrentUserProvider>
+        <AppProvider>
+          <CurrentUserProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route path="guides" element={<p>All guides</p>} />
+                <Route path="guides/:id" element={<GuidePage />} />
+              </Routes>
+            </MemoryRouter>
+          </CurrentUserProvider>
+        </AppProvider>
       </ToastProvider>
     </ThemeProvider>,
   );

@@ -1,6 +1,6 @@
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { Accordion, AccordionDetails, AccordionSummary, Box, Typography } from '@mui/material';
-import { Fragment } from 'react';
+import { Accordion, AccordionDetails, AccordionSummary, Box, Typography, useMediaQuery } from '@mui/material';
+import { Fragment, useState } from 'react';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 const fence = '```';
@@ -22,41 +22,58 @@ const syntaxHelp = [
     '![Caption](https://example.com/shot.png)',
     'Image, from a web address or a path on this site, with its caption below',
   ],
+  ['@wrath-cleaver', 'An item, by its slug (the end of its address), with its card on hover'],
 ];
 
-// A cheat sheet for the editor's body field.
+// A cheat sheet for the editor's body field: a collapsible accordion on a phone, always open beside
+// the form on desktop.
 export function MarkdownReference() {
   const theme = useTheme();
   const styles = getStyles(theme);
 
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const [isOpen, setIsOpen] = useState(false);
+
   return (
-    <Accordion disableGutters sx={styles.root}>
+    <Accordion
+      disableGutters
+      expanded={isDesktop || isOpen}
+      onChange={(event, expanded) => setIsOpen(expanded)}
+      sx={styles.panel}
+    >
       <AccordionSummary expandIcon={<ExpandMoreIcon />} sx={styles.summary}>
-        <Typography variant="body2">Markdown reference</Typography>
+        <Typography variant="body2" component="h2" sx={styles.title}>
+          Markdown reference
+        </Typography>
       </AccordionSummary>
       <AccordionDetails>
-        <Box component="dl" sx={styles.cheatSheet}>
-          {
-            syntaxHelp.map(([syntax, description]) => (
-              <Fragment key={syntax}>
-                <Box component="dt" sx={styles.syntax}>{syntax}</Box>
-                <Box component="dd" sx={styles.description}>{description}</Box>
-              </Fragment>
-            ))
-          }
-        </Box>
-        <Typography variant="body2" sx={styles.note}>
-          Press Enter once for a line break, and twice for a new paragraph. HTML isn't rendered. It
-          shows as plain text.
-        </Typography>
+        <CheatSheet />
       </AccordionDetails>
     </Accordion>
   );
 }
 
+function CheatSheet() {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <Box component="dl" sx={styles.cheatSheet}>
+      {
+        syntaxHelp.map(([syntax, description]) => (
+          <Fragment key={syntax}>
+            <Box component="dt" sx={styles.syntax}>{syntax}</Box>
+            <Box component="dd" sx={styles.description}>{description}</Box>
+          </Fragment>
+        ))
+      }
+    </Box>
+  );
+}
+
 function getStyles(theme) {
   return {
-    root: {
+    panel: {
       'bgcolor': theme.palette.background.paper,
       'border': `1px solid ${theme.palette.divider}`,
       'borderRadius': 1,
@@ -64,14 +81,35 @@ function getStyles(theme) {
         display: 'none',
       },
     },
+    // On desktop the panel is always open, so the summary stops acting as a toggle.
     summary: {
       minHeight: theme.spacing(5.5),
+      [theme.breakpoints.up('md')]: {
+        'pointerEvents': 'none',
+        'mx': 2,
+        'width': `calc(100% - ${theme.spacing(4)})`,
+        'px': 0,
+        'pt': 2,
+        'pb': 1.5,
+        'mb': 2,
+        'borderBottom': `1px solid ${theme.palette.divider}`,
+        '& .MuiAccordionSummary-content': {
+          m: 0,
+        },
+        '& .MuiAccordionSummary-expandIconWrapper': {
+          display: 'none',
+        },
+      },
+    },
+    title: {
+      [theme.breakpoints.up('md')]: {
+        typography: 'h4',
+        color: theme.palette.primary.main,
+      },
     },
     cheatSheet: {
       display: 'grid',
-      gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'auto minmax(0, 1fr)' },
-      columnGap: 4,
-      rowGap: { md: 2 },
+      gridTemplateColumns: 'minmax(0, 1fr)',
       m: 0,
       color: theme.palette.text.secondary,
       typography: 'body2',
@@ -86,7 +124,7 @@ function getStyles(theme) {
     },
     description: {
       'mt': 0.5,
-      'mb': { xs: 2, md: 0 },
+      'mb': 2,
       'mx': 0,
       '&:last-of-type': {
         mb: 0,

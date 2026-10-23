@@ -2,9 +2,8 @@ using Tower.Server.Enums;
 
 namespace Tower.Server.Models.Responses;
 
-/// <summary>An item as of the latest patch, whether or not it's in the game.</summary>
+/// <summary>An item in the game as of the latest patch.</summary>
 /// <param name="EternalSlug">Null for generic items and anchors.</param>
-/// <param name="IsActive">In game.</param>
 /// <param name="Abilities">The primary ability first, then a weapon's secondary. Anchors have none.</param>
 public record ItemDetails(
     string Slug,
@@ -14,5 +13,4 @@ public record ItemDetails(
     string? Description,
     string? Lore,
     short MaxStackCount,
-    bool IsActive,
     List<AbilityDetails> Abilities);

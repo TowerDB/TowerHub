@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { Changelog } from './Changelog';
 import { ThemeProvider } from '../ThemeProvider';
@@ -74,9 +75,11 @@ function value(before, after, level = null) {
 
 function renderChangelog(load) {
   render(
-    <ThemeProvider>
-      <Changelog load={load} />
-    </ThemeProvider>,
+    <MemoryRouter>
+      <ThemeProvider>
+        <Changelog load={load} />
+      </ThemeProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -93,6 +96,13 @@ describe('Changelog', () => {
     expect(within(changelog).getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent))
       .toEqual(['0.21.0f', '0.21.0', '0.20.0', '0.19h', '0.16c']);
     expect(screen.getByText(formatDay('2026-07-29'))).toHaveAttribute('datetime', '2026-07-29');
+  });
+
+  it('links an item to its page', async () => {
+    await renderLoaded(patches);
+
+    expect(screen.getByRole('link', { name: 'Ringblade' })).toHaveAttribute('href', '/items/ringblade');
+    expect(screen.queryByRole('link', { name: 'Ravah' })).not.toBeInTheDocument();
   });
 
   it('heads each subject with its kind and name', async () => {

@@ -26,7 +26,7 @@ builder.Services.AddScoped<ChangelogAccessor>();
 builder.Services.AddScoped<EternalAccessor>();
 builder.Services.AddScoped<GuideAccessor>();
 builder.Services.AddScoped<ItemAccessor>();
-builder.Services.AddScoped<MechanicAccessor>();
+builder.Services.AddScoped<SystemAccessor>();
 builder.Services.AddScoped<UserAccessor>();
 builder.Services.AddScoped<ArkheronImporter>();
 builder.Services.AddSingleton<GameDataCache>();

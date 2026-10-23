@@ -74,6 +74,22 @@ public class GuidesTests
         }
     }
 
+    [Test]
+    public async Task Search_FindsGuides_ByTitle_AndByTheirEternalsName()
+    {
+        User author = await AddUserAsync("Vaton");
+        await AddGuideAsync(author, "Opening moves", Morning.AddDays(1), eternalSlug: "ravah");
+        await AddGuideAsync(author, "Ravah tips", Morning);
+        await AddGuideAsync(author, "Ranked basics", Morning.AddDays(2));
+        using HttpClient client = CreateClient();
+
+        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=ravah", Json);
+
+        Assert.That(
+            results!.Where(result => result.Kind == SearchResultKind.Guide).Select(result => result.Name),
+            Is.EqualTo(new[] { "Opening moves", "Ravah tips" }));
+    }
+
     [TestCase("", 10)]
     [TestCase("?take=2", 2)]
     [TestCase("?take=0", 10)]

@@ -12,12 +12,16 @@ export function CardSection({ children }) {
 function getStyles(theme) {
   return {
     root: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 0.5,
-      px: 2,
-      py: 1.5,
-      borderTop: `1px solid ${theme.palette.divider}`,
+      'display': 'flex',
+      'flexDirection': 'column',
+      'gap': 0.5,
+      'px': 2,
+      'py': 1.5,
+      'borderTop': `1px solid ${theme.palette.divider}`,
+      // Nothing above it to divide from when the card has no header.
+      '&:first-child': {
+        borderTop: 'none',
+      },
     },
   };
 }

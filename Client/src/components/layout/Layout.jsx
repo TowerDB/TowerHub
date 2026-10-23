@@ -1,5 +1,6 @@
 import { Box, Container } from '@mui/material';
 import { Outlet } from 'react-router';
+import { useScrollToTop } from '../../utilities/hooks/useScrollToTop';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { Footer } from './Footer';
 import { Header } from './Header';
@@ -8,6 +9,7 @@ import { Header } from './Header';
 export function Layout() {
   const theme = useTheme();
   const styles = getStyles(theme);
+  useScrollToTop();
 
   return (
     <>

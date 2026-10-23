@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppProvider } from '../../components/AppProvider';
 import { CurrentUserProvider } from '../../components/CurrentUserProvider';
 import { ThemeProvider } from '../../components/ThemeProvider';
 import { ToastProvider } from '../../components/ToastProvider';
@@ -42,7 +43,7 @@ function never() {
 function renderAt(path, api = {}) {
   const routes = {
     'GET /api/users/me': ok(creator),
-    'GET /api/eternals': ok(eternals),
+    'GET /api/system/gamedata': ok({ eternals, items: [] }),
     ...api,
   };
   vi.stubGlobal('fetch', vi.fn((url, options = {}) => (
@@ -51,15 +52,17 @@ function renderAt(path, api = {}) {
   render(
     <ThemeProvider>
       <ToastProvider>
-        <CurrentUserProvider>
-          <MemoryRouter initialEntries={[path]}>
-            <Routes>
-              <Route path="guides" element={<p>All guides</p>} />
-              <Route path="guides/new" element={<NewGuidePage />} />
-              <Route path="guides/:id" element={<SavedGuide />} />
-            </Routes>
-          </MemoryRouter>
-        </CurrentUserProvider>
+        <AppProvider>
+          <CurrentUserProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route path="guides" element={<p>All guides</p>} />
+                <Route path="guides/new" element={<NewGuidePage />} />
+                <Route path="guides/:id" element={<SavedGuide />} />
+              </Routes>
+            </MemoryRouter>
+          </CurrentUserProvider>
+        </AppProvider>
       </ToastProvider>
     </ThemeProvider>,
   );
@@ -122,7 +125,7 @@ describe('NewGuidePage', () => {
     expect(screen.getByRole('combobox', { name: /Eternal/ })).toHaveTextContent('General');
   });
 
-  it('offers General and every eternal the API lists', async () => {
+  it('offers General and every eternal the game data lists', async () => {
     renderAt('/guides/new');
 
     fireEvent.mouseDown(await screen.findByRole('combobox', { name: /Eternal/ }));
@@ -133,7 +136,7 @@ describe('NewGuidePage', () => {
   });
 
   it('still works with General when the eternals can\'t be loaded', async () => {
-    renderAt('/guides/new', { 'GET /api/eternals': status(500) });
+    renderAt('/guides/new', { 'GET /api/system/gamedata': status(500) });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Eternal/ }));

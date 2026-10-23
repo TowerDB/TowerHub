@@ -1,17 +1,33 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { AppProvider } from '../AppProvider';
 import { ThemeProvider } from '../ThemeProvider';
 import { MarkdownBody } from './MarkdownBody';
 
 const fence = '```';
 
+const gameData = {
+  eternals: [{ slug: 'ravah', name: 'Ravah' }],
+  items: [{
+    slug: 'wrath-cleaver',
+    name: 'Wrath Cleaver',
+    slot: 'Weapon',
+    lore: 'Forged in anger.',
+    eternalSlug: 'ravah',
+    abilities: [],
+  }],
+};
+
 function renderMarkdown(markdown) {
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json(gameData))));
   const { container } = render(
     <ThemeProvider>
-      <MemoryRouter>
-        <MarkdownBody markdown={markdown} />
-      </MemoryRouter>
+      <AppProvider>
+        <MemoryRouter>
+          <MarkdownBody markdown={markdown} />
+        </MemoryRouter>
+      </AppProvider>
     </ThemeProvider>,
   );
   return container;
@@ -135,6 +151,28 @@ describe('MarkdownBody', () => {
     expect(container.querySelector('script')).not.toBeInTheDocument();
     expect(container.querySelector('img')).not.toBeInTheDocument();
     expect(window.pwned).toBeUndefined();
+  });
+
+  it('embeds an item as a link with its card in a tooltip', async () => {
+    renderMarkdown('Take @wrath-cleaver first.');
+
+    const link = await screen.findByRole('link', { name: 'Wrath Cleaver' });
+    expect(link).toHaveAttribute('href', '/items/wrath-cleaver');
+
+    fireEvent.mouseOver(link);
+    expect(await screen.findByText('Forged in anger.')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['an unknown slug', '@no-such-item'],
+    ['an email address', 'hi@wrath-cleaver.com'],
+    ['inline code', '`@wrath-cleaver`'],
+  ])('leaves %s as typed', async (label, markdown) => {
+    const container = renderMarkdown(markdown);
+
+    await screen.findByText(/./);
+    expect(screen.queryByRole('link', { name: 'Wrath Cleaver' })).not.toBeInTheDocument();
+    expect(container).toHaveTextContent(markdown.replaceAll('`', ''));
   });
 
   it('renders nothing for an empty body', () => {

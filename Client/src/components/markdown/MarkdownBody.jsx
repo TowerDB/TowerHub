@@ -4,11 +4,13 @@ import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { resolveLink } from '../../utilities/links';
+import { remarkItemEmbeds } from '../../utilities/remarkItemEmbeds';
 import { MarkdownCode } from './MarkdownCode';
 import { MarkdownCodeBlock } from './MarkdownCodeBlock';
 import { MarkdownHeading } from './MarkdownHeading';
 import { MarkdownImage } from './MarkdownImage';
 import { MarkdownLink } from './MarkdownLink';
+import { MarkdownItem } from './MarkdownItem';
 import { MarkdownList } from './MarkdownList';
 import { MarkdownParagraph } from './MarkdownParagraph';
 import { MarkdownQuote } from './MarkdownQuote';
@@ -16,22 +18,23 @@ import { MarkdownRule } from './MarkdownRule';
 import { MarkdownTable } from './MarkdownTable';
 
 const components = {
-  p: MarkdownParagraph,
-  h1: (props) => <MarkdownHeading {...props} level={1} />,
-  h2: (props) => <MarkdownHeading {...props} level={2} />,
-  h3: (props) => <MarkdownHeading {...props} level={3} />,
-  h4: (props) => <MarkdownHeading {...props} level={4} />,
-  h5: (props) => <MarkdownHeading {...props} level={5} />,
-  h6: (props) => <MarkdownHeading {...props} level={6} />,
-  a: MarkdownLink,
-  img: MarkdownImage,
-  ul: MarkdownList,
-  ol: (props) => <MarkdownList {...props} ordered />,
-  blockquote: MarkdownQuote,
-  table: MarkdownTable,
-  hr: MarkdownRule,
-  code: MarkdownCode,
-  pre: MarkdownCodeBlock,
+  'p': MarkdownParagraph,
+  'h1': (props) => <MarkdownHeading {...props} level={1} />,
+  'h2': (props) => <MarkdownHeading {...props} level={2} />,
+  'h3': (props) => <MarkdownHeading {...props} level={3} />,
+  'h4': (props) => <MarkdownHeading {...props} level={4} />,
+  'h5': (props) => <MarkdownHeading {...props} level={5} />,
+  'h6': (props) => <MarkdownHeading {...props} level={6} />,
+  'a': MarkdownLink,
+  'img': MarkdownImage,
+  'ul': MarkdownList,
+  'ol': (props) => <MarkdownList {...props} ordered />,
+  'blockquote': MarkdownQuote,
+  'table': MarkdownTable,
+  'hr': MarkdownRule,
+  'code': MarkdownCode,
+  'pre': MarkdownCodeBlock,
+  'item-embed': MarkdownItem,
 };
 
 export function MarkdownBody({ markdown }) {
@@ -41,7 +44,7 @@ export function MarkdownBody({ markdown }) {
   return (
     <Box sx={styles.root}>
       <Markdown
-        remarkPlugins={[remarkGfm, remarkBreaks]}
+        remarkPlugins={[remarkGfm, remarkBreaks, remarkItemEmbeds]}
         urlTransform={resolveLink}
         components={components}
       >

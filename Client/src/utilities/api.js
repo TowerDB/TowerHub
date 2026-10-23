@@ -1,10 +1,18 @@
 const genericError = 'Something went wrong. Try again later.';
+const signedOutError = 'You\'re signed out. Sign in and try again.';
 
 let onError = null;
+let onSignedOut = null;
 
 // ToastProvider registers the function that shows a failed request's message.
 export function setErrorHandler(handler) {
   onError = handler;
+}
+
+// CurrentUserProvider registers the function that signs the user out when a request comes back
+// 401, so the header never shows someone as signed in after their session has ended.
+export function setSignedOutHandler(handler) {
+  onSignedOut = handler;
 }
 
 // A failed request shows its message through the error handler, then throws it so the caller can
@@ -25,8 +33,14 @@ async function request(path, { method, body, signal, expected = [] }) {
   }
 
   if (!response.ok) {
+    const isSignedOut = response.status === 401;
+    if (isSignedOut) {
+      onSignedOut?.();
+    }
+
     const problem = await response.json().catch(() => null);
-    const error = new Error(getErrorDetails(problem) ?? genericError);
+    const fallback = isSignedOut ? signedOutError : genericError;
+    const error = new Error(getErrorDetails(problem) ?? fallback);
     error.status = response.status;
     throw fail(error, signal, expected);
   }
@@ -47,14 +61,25 @@ function getErrorDetails(problem) {
 }
 
 export const api = {
+  game: {
+    // The eternals, items and glossary as of the latest patch, without their version history.
+    get: (signal) => request('/api/system/gamedata', {
+      signal,
+    }),
+    // Eternals, items and guides whose name contains the text, a few of each.
+    search: (text, signal) => request(`/api/system/search?q=${encodeURIComponent(text)}`, {
+      signal,
+    }),
+  },
+
   eternals: {
-    list: (signal) => request('/api/eternals', {
-      signal,
-    }),
-    get: (slug, signal) => request(`/api/eternals/${slug}`, {
-      signal,
-    }),
     changelog: (slug, signal) => request(`/api/eternals/${slug}/changelog`, {
+      signal,
+    }),
+  },
+
+  items: {
+    changelog: (slug, signal) => request(`/api/items/${slug}/changelog`, {
       signal,
     }),
   },

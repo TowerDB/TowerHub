@@ -16,7 +16,7 @@ public static class Expressions
             .Select(stat => new AbilityStatValue(stat.Stat.Name, stat.Stat.Unit, stat.Value))
             .ToList());
 
-    // Declared after ToAbilityLevelDetails and ToEternalItem after this, as static fields initialize in order.
+    // Declared after ToAbilityLevelDetails, as static fields initialize in order.
     public static readonly Expression<Func<AbilityVersion, AbilityDetails>> ToAbilityDetails = ability => new AbilityDetails(
         ability.Name,
         ability.Description,
@@ -27,17 +27,5 @@ public static class Expressions
         ability.Levels.OrderBy(level => level.Level)
             .AsQueryable()
             .Select(ToAbilityLevelDetails)
-            .ToList());
-
-    public static readonly Expression<Func<Item, EternalItem>> ToEternalItem = item => new EternalItem(
-        item.Slug,
-        item.Latest!.Version.Name,
-        item.Slot,
-        item.Latest!.Version.Lore,
-        item.Abilities.Where(link => link.Ability.Latest != null)
-            .OrderBy(link => link.IsSecondary)
-            .Select(link => link.Ability.Latest!.Version)
-            .AsQueryable()
-            .Select(ToAbilityDetails)
             .ToList());
 }

@@ -1,12 +1,11 @@
 import { Box, Typography } from '@mui/material';
 import { EternalGrid } from '../../components/eternals/EternalGrid';
 import { PageMeta } from '../../components/PageMeta';
-import { api } from '../../utilities/api';
-import { useApi } from '../../utilities/hooks/useApi';
+import { useAppContext } from '../../utilities/hooks/useAppContext';
 
 export function EternalsPage() {
   const styles = getStyles();
-  const { data: eternals, isLoading } = useApi(api.eternals.list);
+  const { eternals, isLoading } = useAppContext();
 
   // Out of rotation goes last. The API sorts by name, and filtering keeps that order in each group.
   const ordered = eternals && [
