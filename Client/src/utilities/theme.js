@@ -189,7 +189,8 @@ const baseTheme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
-        // Reserves the scrollbar's width even on short pages, so navigating doesn't shift the layout.
+        // Reserves the scrollbar's width even on short pages, so navigating doesn't shift the
+        // layout.
         'html': {
           scrollbarGutter: 'stable',
         },
