@@ -8,6 +8,7 @@ import { api } from '../../utilities/api';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { entrance } from '../../utilities/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
 import { GuideControls } from './GuideControls';
 import { GuideForm } from './GuideForm';
@@ -102,7 +103,9 @@ function GuideArticle({ guide }) {
           : <Box sx={styles.category}>General</Box>
       }
       <Divider component="div" sx={styles.divider} />
-      <MarkdownBody markdown={guide.body} />
+      <Box sx={styles.body}>
+        <MarkdownBody markdown={guide.body} />
+      </Box>
     </Box>
   );
 }
@@ -132,6 +135,7 @@ function getStyles(theme) {
       justifyContent: 'space-between',
       // Lines the back arrow up with the text below, past the button's own padding.
       ml: -1,
+      ...entrance(theme, 0),
     },
     button: {
       minHeight: theme.spacing(5.5),
@@ -139,19 +143,23 @@ function getStyles(theme) {
     meta: {
       mt: -1,
       color: theme.palette.text.secondary,
+      ...entrance(theme, 1),
     },
     byline: {
       mt: 1,
       color: theme.palette.text.secondary,
+      ...entrance(theme, 1),
     },
     title: {
       mt: 1.5,
       overflowWrap: 'anywhere',
+      ...entrance(theme, 2),
     },
     summary: {
       mt: 1.5,
       color: theme.palette.text.secondary,
       lineHeight: 1.65,
+      ...entrance(theme, 3),
     },
     category: {
       ...theme.typography.overline,
@@ -164,6 +172,7 @@ function getStyles(theme) {
       bgcolor: theme.palette.background.default,
       border: `1px solid ${theme.palette.divider}`,
       color: theme.palette.secondary.main,
+      ...entrance(theme, 3),
     },
     categoryLink: {
       'textDecoration': 'none',
@@ -174,7 +183,9 @@ function getStyles(theme) {
     divider: {
       mt: 1.5,
       mb: 3,
+      ...entrance(theme, 3),
     },
+    body: entrance(theme, 4),
     skeleton: {
       gap: 2,
     },

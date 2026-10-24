@@ -4,7 +4,7 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { EternalLink } from '../EternalLink';
 import { ItemAbilities } from '../items/ItemAbilities';
 import { ItemLink } from '../ItemLink';
-import { ObsoleteChip } from '../ObsoleteChip';
+import { ObsoleteChip } from '../chips/ObsoleteChip';
 import { Card } from './Card';
 import { CardSection } from './CardSection';
 

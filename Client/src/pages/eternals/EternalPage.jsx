@@ -6,6 +6,7 @@ import { Changelog } from '../../components/changelog/Changelog';
 import { Loadout } from '../../components/loadout/Loadout';
 import { PageMeta } from '../../components/PageMeta';
 import { SetBonus } from '../../components/SetBonus';
+import { UnavailableChip } from '../../components/chips/UnavailableChip';
 import { api } from '../../utilities/api';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { getItemEntry } from '../../utilities/loadout';
@@ -67,6 +68,13 @@ export function EternalPage() {
             {
               eternal && (
                 <Box sx={styles.overlay}>
+                  {
+                    !eternal.isActive && (
+                      <Box sx={styles.status}>
+                        <UnavailableChip Details={`${eternal.name} is currently out of rotation.`} />
+                      </Box>
+                    )
+                  }
                   <Typography variant="h1" id="eternal-name" sx={styles.name}>{eternal.name}</Typography>
                   <Typography variant="h4" component="p" sx={styles.title}>{eternal.title}</Typography>
                   <Typography sx={styles.description}>{eternal.description}</Typography>
@@ -182,6 +190,11 @@ function getStyles(theme) {
       background: { md: theme.tokens.gradients.spotlightScrim },
       textShadow: theme.tokens.shadows.textOnArt,
       animation: `${keyframes.fade} ${duration.enter}ms ${easing.enter} both`,
+    },
+    // Shrinks to the chip's width instead of stretching across the column.
+    status: {
+      alignSelf: 'flex-start',
+      ...entrance(theme, 0),
     },
     name: entrance(theme, 0),
     title: {

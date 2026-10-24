@@ -61,6 +61,7 @@ const shadowHunter = {
   ],
   changes: [],
   unavailableItems: [],
+  outOfRotationItems: [],
   canEdit: false,
 };
 
@@ -219,6 +220,16 @@ describe('BuildPage', () => {
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
       'The following items are no longer available in the game: Healing Mist, Rescue',
+    );
+  });
+
+  it('marks a build unavailable, and names the items of eternals out of rotation in its tooltip', async () => {
+    renderPage({ build: { ...shadowHunter, outOfRotationItems: ['Eclipse Hammer', 'Glint Spear'] } });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Unavailable' }));
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'The following items belong to eternals that are out of rotation: Eclipse Hammer, Glint Spear',
     );
   });
 

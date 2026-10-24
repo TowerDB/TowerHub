@@ -11,7 +11,7 @@ function renderChip(mechanic) {
       </ul>
     </ThemeProvider>,
   );
-  return screen.getByRole('listitem');
+  return screen.getByRole('button');
 }
 
 describe('MechanicChip', () => {

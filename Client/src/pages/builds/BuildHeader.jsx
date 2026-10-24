@@ -1,6 +1,6 @@
 import { Box, Chip, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import { BuildWarnings } from '../../components/builds/BuildStatus';
+import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { ShareButton } from '../../components/ShareButton';
 import { formatDate, toIsoDate } from '../../utilities/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
@@ -9,7 +9,9 @@ import { entrance } from '../../utilities/motion';
 export function BuildHeader({ build }) {
   const theme = useTheme();
   const styles = getStyles();
-  const hasStatus = build.changes.length > 0 || build.unavailableItems.length > 0;
+  const hasStatus = build.changes.length > 0
+    || build.unavailableItems.length > 0
+    || build.outOfRotationItems.length > 0;
 
   return (
     <Box sx={styles.root}>

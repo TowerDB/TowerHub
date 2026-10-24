@@ -1,10 +1,10 @@
 import { Chip, ClickAwayListener, Tooltip } from '@mui/material';
 import { useState } from 'react';
-import { useTheme } from '../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
-export function StatusChip({ label, color, Details }) {
+export function StatusChip({ label, color, borderColor = color, Details }) {
   const theme = useTheme();
-  const styles = getStyles(theme, color);
+  const styles = getStyles(theme, color, borderColor);
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -25,18 +25,19 @@ export function StatusChip({ label, color, Details }) {
   );
 }
 
-function getStyles(theme, color) {
+function getStyles(theme, color, borderColor) {
   const tint = theme.palette[color].main;
+  const border = theme.palette[borderColor].main;
 
   return {
     root: {
       'position': 'relative',
-      'borderColor': tint,
+      'borderColor': border,
       'color': tint,
       'cursor': 'help',
       '&:hover, &.Mui-focusVisible': {
         bgcolor: theme.palette.background.default,
-        boxShadow: `0 0 0 1px ${tint}`,
+        boxShadow: `0 0 0 1px ${border}`,
       },
       // Stretches the tap area to 44px tall without making the chip look any bigger.
       '&::after': {

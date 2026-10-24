@@ -2,7 +2,7 @@ import { Box, Typography } from '@mui/material';
 import { Fragment } from 'react';
 import { withUnits } from '../../utilities/abilityLevels';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { MechanicChip } from './MechanicChip';
+import { MechanicChip } from '../chips/MechanicChip';
 
 export function AbilityDetails({ ability }) {
   const theme = useTheme();

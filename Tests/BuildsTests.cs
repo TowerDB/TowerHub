@@ -345,7 +345,7 @@ public class BuildsTests
 
     // Leodin left rotation in 0.21.0f, but his items stayed in the game.
     [Test]
-    public async Task Get_DoesntCountAnEternalLeavingRotation()
+    public async Task Get_ListsTheItemsOfEternalsOutOfRotation_WithoutCountingThemAsChanged()
     {
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), "0.20.0", firstWeapon: "eclipse-hammer", secondWeapon: "glint-spear");
         using HttpClient client = CreateClient();
@@ -355,6 +355,7 @@ public class BuildsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(build!.UnavailableItems, Is.Empty);
+            Assert.That(build.OutOfRotationItems, Has.Count.EqualTo(2));
             Assert.That(build.Changes.SelectMany(subject => subject.Changes).Select(change => change.Property), Has.None.EqualTo(ChangeProperty.IsActive));
         }
     }
