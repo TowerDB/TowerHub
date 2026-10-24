@@ -1,5 +1,6 @@
 import { Box, Container } from '@mui/material';
-import { Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+import towerBackground from '../../assets/TowerBackground.webp';
 import { useScrollToTop } from '../../utilities/hooks/useScrollToTop';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { Footer } from './Footer';
@@ -9,10 +10,14 @@ import { Header } from './Header';
 export function Layout() {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const { pathname } = useLocation();
+  // A single eternal's page carries its own key art.
+  const hasBackdrop = !pathname.startsWith('/eternals/');
   useScrollToTop();
 
   return (
     <>
+      {hasBackdrop ? <Box aria-hidden sx={styles.backdrop} /> : null}
       <Header />
       <Box component="main" sx={styles.main}>
         <Container sx={styles.content}>
@@ -26,6 +31,18 @@ export function Layout() {
 
 function getStyles(theme) {
   return {
+    backdrop: {
+      position: 'fixed',
+      inset: 0,
+      top: theme.tokens.layout.backdropOffset,
+      zIndex: -1,
+      pointerEvents: 'none',
+      backgroundImage: `url(${towerBackground})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center top',
+      opacity: theme.tokens.layout.backdropOpacity,
+      maskImage: theme.tokens.gradients.backdropMask,
+    },
     main: {
       flex: 1,
       width: '100%',

@@ -1,11 +1,12 @@
 import { Box, Link, Typography } from '@mui/material';
+import { alpha } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { getThumbnail } from '../../utilities/gameArt';
 
 export function EternalThumbnail({ eternal }) {
   const theme = useTheme();
-  const styles = getStyles(theme);
+  const styles = getStyles(theme, eternal.slug);
   const imageUrl = getThumbnail(eternal.slug);
 
   return (
@@ -33,7 +34,15 @@ export function EternalThumbnail({ eternal }) {
   );
 }
 
-function getStyles(theme) {
+function getStyles(theme, slug) {
+  const [main, accent, strength = 1] = theme.tokens.eternalColors[slug] ?? [];
+  const portrait = main
+    ? [
+        `radial-gradient(90% 60% at 50% 30%, ${alpha(main, 0.22 * strength)}, transparent 75%)`,
+        `linear-gradient(180deg, ${alpha(accent, 0.2 * strength)}, ${theme.tokens.colors.background})`,
+      ].join(', ')
+    : theme.tokens.gradients.portrait;
+
   return {
     root: {
       'display': 'grid',
@@ -87,7 +96,7 @@ function getStyles(theme) {
       objectFit: 'contain',
       objectPosition: 'bottom',
       transformOrigin: 'bottom',
-      background: theme.tokens.gradients.portrait,
+      background: portrait,
     },
     caption: {
       gridArea: '2 / 1',
