@@ -4,11 +4,12 @@ using Tower.Server.Models.Entities;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
+using Tower.Server.Utilities.Cache;
 using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class GuideAccessor(TowerDbContext db, TimeProvider time)
+public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvider time)
 {
     /// <summary>The newest guides first.</summary>
     public async Task<List<GuideSummary>> GetLatestAsync(int take, CancellationToken cancellationToken)
@@ -24,10 +25,22 @@ public class GuideAccessor(TowerDbContext db, TimeProvider time)
     /// <summary>The user is null when no one is signed in.</summary>
     public async Task<GuideDetails?> GetAsync(int id, CurrentUser? user, CancellationToken cancellationToken)
     {
-        return await db.Guides.AsNoTracking()
-            .Where(guide => guide.Id == id)
-            .SelectDetails(user)
-            .SingleOrDefaultAsync(cancellationToken);
+        GuideDetails? guide = guideCache.Get(id);
+        if (guide is null)
+        {
+            guide = await db.Guides.AsNoTracking()
+                .Where(guide => guide.Id == id)
+                .SelectDetails(null)
+                .SingleOrDefaultAsync(cancellationToken);
+            if (guide is null)
+            {
+                return null;
+            }
+
+            guideCache.Set(guide);
+        }
+
+        return guide with { CanEdit = user is not null && user.CanEdit(guide.AuthorId) };
     }
 
     /// <summary>Guides whose title or eternal's name contains the text, ignoring case, newest first.</summary>
@@ -100,10 +113,12 @@ public class GuideAccessor(TowerDbContext db, TimeProvider time)
                     .SetProperty(guide => guide.Body, body)
                     .SetProperty(guide => guide.UpdatedAt, now),
                 cancellationToken);
+        guideCache.Remove(id);
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
         await db.Guides.Where(guide => guide.Id == id).ExecuteDeleteAsync(cancellationToken);
+        guideCache.Remove(id);
     }
 }

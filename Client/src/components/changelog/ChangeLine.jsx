@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { toNumeral, withUnits } from '../../utilities/abilityLevels';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-export function ChangeLine({ change, subjectKind }) {
+export function ChangeLine({ change, subjectKind, isCompact = false }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const label = getLabel(change);
@@ -11,7 +11,7 @@ export function ChangeLine({ change, subjectKind }) {
   const hasLabel = Boolean(label);
 
   return (
-    <Box component="li" sx={styles.root}>
+    <Box component="li" sx={[styles.root, isCompact && styles.compact]}>
       {
         hasLabel && (
           <Typography variant="caption" component="div" sx={styles.label}>
@@ -130,6 +130,13 @@ function getStyles(theme) {
       alignItems: 'end',
       columnGap: 2,
       rowGap: 0.25,
+    },
+    // Names every breakpoint root does, or root's wider layout would still apply from sm up.
+    compact: {
+      gridTemplateColumns: {
+        xs: 'minmax(0, 1fr)',
+        sm: 'minmax(0, 1fr)',
+      },
     },
     label: {
       color: theme.palette.text.secondary,

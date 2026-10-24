@@ -7,10 +7,7 @@ import { formatDate } from '../../utilities/date';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { categories } from '../../utilities/news';
 
-const categoryOptions = [
-  { value: '', label: 'All' },
-  ...Object.entries(categories).map(([value, label]) => ({ value, label })),
-];
+const categoryOptions = Object.entries(categories).map(([value, label]) => ({ value, label }));
 
 // The server filters the news, so neither filter has a match of its own.
 const filterConfig = {

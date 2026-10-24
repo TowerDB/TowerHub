@@ -5,8 +5,10 @@ import { ThemeProvider } from '../ThemeProvider';
 import { SearchBox } from './SearchBox';
 
 const results = [
-  { kind: 'Eternal', name: 'Ravah', slug: 'ravah', guideId: null },
-  { kind: 'Guide', name: 'Ravah 101', slug: 'ravah', guideId: 7 },
+  { kind: 'Eternal', name: 'Ravah', slug: 'ravah', id: null },
+  { kind: 'Guide', name: 'Ravah 101', slug: 'ravah', id: 7 },
+  { kind: 'Build', name: 'Ravah burst', slug: null, id: 3 },
+  { kind: 'News', name: 'Ravah patch notes', slug: 'ravah-patch-notes', id: null },
 ];
 
 function renderSearch() {
@@ -49,5 +51,20 @@ describe('SearchBox', () => {
     expect(screen.getByText('Ravah 101')).toBeInTheDocument();
     expect(screen.getByText('Eternal')).toBeInTheDocument();
     expect(screen.getByText('Guide')).toBeInTheDocument();
+    expect(screen.getByText('Build')).toBeInTheDocument();
+    expect(screen.getByText('News')).toBeInTheDocument();
+  });
+
+  it('does not search until 3 characters are typed', async () => {
+    const fetchMock = renderSearch();
+    const input = screen.getByRole('combobox', { name: 'Search' });
+
+    fireEvent.change(input, { target: { value: 'ra' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(screen.getByText('Type at least 3 characters')).toBeInTheDocument();
   });
 });

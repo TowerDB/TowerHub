@@ -10,13 +10,14 @@ import { api } from '../../utilities/api';
 import { IconTile } from '../IconTile';
 
 const debounceMilliseconds = 300;
-const minLength = 2;
+const minLength = 3;
 const visibleRows = 5;
 // In theme spacing units.
 const rowHeight = 5;
 const listPadding = 1;
 
-// The header's search: eternals, items and guides by name. The request waits until typing pauses.
+// The header's search: eternals, items, guides, builds and news by name. The request waits until
+// typing pauses.
 export function SearchBox() {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -55,7 +56,7 @@ export function SearchBox() {
       getOptionKey={getKey}
       loading={isWaiting}
       loadingText="Searching…"
-      noOptionsText={text.trim().length < minLength ? 'Type at least 2 characters' : 'No results'}
+      noOptionsText={text.trim().length < minLength ? `Type at least ${minLength} characters` : 'No results'}
       blurOnSelect
       sx={styles.root}
       slotProps={{ paper: { sx: styles.paper }, listbox: { sx: styles.listbox } }}
@@ -91,7 +92,7 @@ export function SearchBox() {
 }
 
 function getKey(result) {
-  return `${result.kind}:${result.guideId ?? result.slug}`;
+  return `${result.kind}:${result.id ?? result.slug}`;
 }
 
 function getPath(result) {
@@ -100,14 +101,18 @@ function getPath(result) {
       return `/eternals/${result.slug}`;
     case 'Item':
       return `/items/${result.slug}`;
+    case 'Build':
+      return `/builds/${result.id}`;
+    case 'News':
+      return `/news/${result.slug}`;
     default:
-      return `/guides/${result.guideId}`;
+      return `/guides/${result.id}`;
   }
 }
 
-// A guide shows its eternal's thumbnail, and a general guide has no icon.
+// A guide shows its eternal's thumbnail. A general guide, a build and a news article have no icon.
 function getIcon(result) {
-  if (!result.slug) {
+  if (!result.slug || result.kind === 'News') {
     return undefined;
   }
 

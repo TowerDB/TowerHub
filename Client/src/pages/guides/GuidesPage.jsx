@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
+import { CreateButton } from '../../components/CreateButton';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { NewGuideButton } from '../../components/guides/NewGuideButton';
 import { PageMeta } from '../../components/PageMeta';
 import { api } from '../../utilities/api';
 import { formatDate } from '../../utilities/date';
@@ -48,7 +48,7 @@ export function GuidesPage() {
       />
       <Box sx={styles.header}>
         <Typography variant="h1" id="guides-heading">Guides</Typography>
-        {canWriteGuides(user) && <NewGuideButton />}
+        {canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />}
       </Box>
       <FilterGrid
         variant="card"
@@ -79,10 +79,10 @@ function getCategory(guide) {
   return guide.eternal?.name ?? generalCategory;
 }
 
-// Options for a SelectFilter: All, then each value the guides have, once and in alphabetical order.
+// Options for a SelectFilter: each value the guides have, once and in alphabetical order.
 function toOptions(values = []) {
   const unique = [...new Set(values)].sort((first, second) => first.localeCompare(second));
-  return [{ value: '', label: 'All' }, ...unique.map((value) => ({ value, label: value }))];
+  return unique.map((value) => ({ value, label: value }));
 }
 
 function getStyles() {

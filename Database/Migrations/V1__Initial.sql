@@ -1,15 +1,17 @@
--- The schema as it stood before migrations: enums, then tables (each after the tables it references), then views.
+-- The schema: enums, then tables (each after the tables it references), then views, then TowerHub's own accounts.
 
 -- Enums/ItemSlot.sql
 create type "ItemSlot" as enum ('Weapon', 'Amulet', 'Crown', 'Consumable', 'Anchor');
 
 -- Enums/NewsCategory.sql
-create type "NewsCategory" as enum ('Announcement', 'News', 'Community', 'DeveloperUpdate', 'PatchNotes');
+create type "NewsCategory" as enum ('Announcement', 'News', 'PatchNotes');
 
 -- Enums/Role.sql
 create type "Role" as enum ('User', 'Creator', 'Admin');
 
 -- Enums/Unit.sql
+create type "Tag" as enum ('Frontline', 'Sustain', 'Mobile', 'Nuker', 'Utility');
+
 create type "Unit" as enum ('Seconds', 'Meters', 'Percent', 'Points', 'Count');
 
 -- Tables/Abilities.sql
@@ -23,9 +25,12 @@ create table "Abilities" (
 -- Versioned data is read as of a patch, ordered by ReleasedOn then Id.
 create table "Patches" (
   "Id" integer generated always as identity primary key,
-  "Version" text not null unique,
+  "Version" text not null,
   "ReleasedOn" date not null
 );
+
+-- Unique text values are unique regardless of case. A unique constraint can't hold an expression, so each is an index.
+create unique index "PatchesVersionKey" on "Patches" (lower("Version"));
 
 -- Tables/AbilityVersions.sql
 -- A full snapshot of the ability as of a patch. Its levels, stats and mechanics hang off the version.
@@ -55,9 +60,11 @@ create table "AbilityLevels" (
 -- Glossary terms.
 create table "Mechanics" (
   "Id" integer generated always as identity primary key,
-  "Name" text not null unique,
+  "Name" text not null,
   "Definition" text not null
 );
+
+create unique index "MechanicsNameKey" on "Mechanics" (lower("Name"));
 
 -- Tables/AbilityMechanics.sql
 create table "AbilityMechanics" (
@@ -73,9 +80,11 @@ create index "AbilityMechanicsMechanicIdIndex" on "AbilityMechanics" ("MechanicI
 -- Tables/Stats.sql
 create table "Stats" (
   "Id" integer generated always as identity primary key,
-  "Name" text not null unique,
+  "Name" text not null,
   "Unit" "Unit" not null
 );
+
+create unique index "StatsNameKey" on "Stats" (lower("Name"));
 
 -- Tables/AbilityStats.sql
 create table "AbilityStats" (
@@ -90,9 +99,11 @@ create table "AbilityStats" (
 -- Id is the game's E number, so E04 (eternal_E04) is 4.
 create table "Eternals" (
   "Id" integer primary key,
-  "Slug" text not null unique,
+  "Slug" text not null,
   "AbilityId" integer not null unique references "Abilities" ("Id") -- core ability
 );
+
+create unique index "EternalsSlugKey" on "Eternals" (lower("Slug"));
 
 -- Tables/EternalVersions.sql
 -- One row per patch that changed the eternal, not one per patch.
@@ -144,13 +155,15 @@ create index "GuidesAuthorIdIndex" on "Guides" ("AuthorId");
 -- Stable identity only. Anything a patch can change lives in ItemVersions.
 create table "Items" (
   "Id" integer generated always as identity primary key,
-  "Slug" text not null unique,
+  "Slug" text not null,
   -- The API identifier without its _lvlN suffix (item_E04_crown), or metaAbility_* for anchors.
-  "GameIdentifier" text not null unique,
+  "GameIdentifier" text not null,
   "Slot" "ItemSlot" not null,
   "EternalId" integer references "Eternals" ("Id") -- null for generic items and anchors
 );
 
+create unique index "ItemsSlugKey" on "Items" (lower("Slug"));
+create unique index "ItemsGameIdentifierKey" on "Items" (lower("GameIdentifier"));
 create index "ItemsEternalIdIndex" on "Items" ("EternalId");
 
 -- Tables/ItemAbilities.sql
@@ -180,13 +193,46 @@ create table "ItemVersions" (
 -- Tables/NewsArticles.sql
 create table "NewsArticles" (
   "Id" integer generated always as identity primary key,
-  "Slug" text not null unique,
+  "Slug" text not null,
   "Category" "NewsCategory" not null,
   "AuthorId" integer not null references "Users" ("Id"),
   "Title" text not null,
   "Summary" text not null,
   "Body" text not null,
-  "PublishedAt" timestamptz not null
+  "PublishedAt" timestamptz not null,
+  "SteamGid" text unique, -- the Steam announcement it was imported from; null for TowerHub's own articles
+  "ImageUrl" text -- that announcement's cover art; null when it has none
+);
+
+create unique index "NewsArticlesSlugKey" on "NewsArticles" (lower("Slug"));
+
+-- Tables/Builds.sql
+-- PatchId locks in the game as it was when the build was last saved. Its items, their abilities and their eternals' set
+-- bonuses are read as of that patch and compared with their latest versions to show what has changed since.
+-- The API checks that each item is in its slot and in the game when the build is saved.
+create table "Builds" (
+  "Id" integer generated always as identity primary key,
+  "AuthorId" integer not null references "Users" ("Id") on delete cascade,
+  "PatchId" integer not null references "Patches" ("Id"),
+  "Name" text not null,
+  "Summary" text not null, -- plain text, not Markdown
+  "CrownId" integer not null references "Items" ("Id"),
+  "AmuletId" integer not null references "Items" ("Id"),
+  "FirstWeaponId" integer not null references "Items" ("Id"),
+  "SecondWeaponId" integer not null references "Items" ("Id"),
+  "AnchorId" integer not null references "Items" ("Id"),
+  "ConsumableId" integer not null references "Items" ("Id"),
+  "PublishedAt" timestamptz not null,
+  "UpdatedAt" timestamptz, -- null until edited
+  constraint "BuildsWeaponsCheck" check ("FirstWeaponId" <> "SecondWeaponId")
+);
+
+create index "BuildsAuthorIdIndex" on "Builds" ("AuthorId");
+
+create table "BuildTags" (
+  "BuildId" integer not null references "Builds" ("Id") on delete cascade,
+  "Tag" "Tag" not null,
+  primary key ("BuildId", "Tag")
 );
 
 -- Views/LatestAbilityVersions.sql
@@ -218,3 +264,8 @@ select distinct on (version."ItemId")
 from "ItemVersions" version
 join "Patches" patch on patch."Id" = version."PatchId"
 order by version."ItemId", patch."ReleasedOn" desc, version."PatchId" desc;
+
+-- Data: TowerHub's own accounts, which publish news. No one signs in to them: a real SteamID64 starts at 76561197960265728, so
+-- the made-up Steam IDs 1 and 2 never match anyone. Their names have a space, which a username chosen at sign-up can't, so
+-- no one can take them.
+insert into "Users" ("SteamId", "Username") values (1, 'TowerHub Official'), (2, 'Arkheron Official');

@@ -44,6 +44,7 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         using IServiceScope scope = Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         await db.Guides.ExecuteDeleteAsync();
+        await db.Builds.ExecuteDeleteAsync();
         await db.NewsArticles.ExecuteDeleteAsync();
         await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
         await db.AbilityStats.ExecuteDeleteAsync();
@@ -66,5 +67,7 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         Steam.EventsAreDown = false;
         Services.GetRequiredService<GameDataCache>().Invalidate();
         Services.GetRequiredService<NewsCache>().Invalidate();
+        Services.GetRequiredService<BuildCache>().Invalidate();
+        Services.GetRequiredService<GuideCache>().Invalidate();
     }
 }

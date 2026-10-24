@@ -18,4 +18,16 @@ public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role
     {
         return CanWrite() && (Role == Role.Admin || authorId == Id);
     }
+
+    /// <summary>Anyone with a username publishes builds, unless they're banned. The username is the build's byline.</summary>
+    public bool CanPublishBuilds()
+    {
+        return !IsBanned && Username is not null;
+    }
+
+    /// <summary>A user edits and deletes their own builds, and an admin anyone's, unless they're banned.</summary>
+    public bool CanEditBuild(int authorId)
+    {
+        return !IsBanned && (Role == Role.Admin || authorId == Id);
+    }
 }

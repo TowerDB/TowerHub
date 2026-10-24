@@ -315,6 +315,74 @@ public class DataModelTests
     }
 
     [Test]
+    public async Task Builds_RoundTrip()
+    {
+        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        Build build = NewBuild(author, NewPatch());
+        build.UpdatedAt = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
+        build.Tags = [new BuildTag { Tag = Tag.Nuker }, new BuildTag { Tag = Tag.Mobile }];
+        _db.Builds.Add(build);
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+
+        Build saved = await _db.Builds.AsNoTracking()
+            .Include(row => row.Patch)
+            .Include(row => row.Crown)
+            .Include(row => row.Amulet)
+            .Include(row => row.FirstWeapon)
+            .Include(row => row.SecondWeapon)
+            .Include(row => row.Anchor)
+            .Include(row => row.Consumable)
+            .Include(row => row.Tags)
+            .SingleAsync(row => row.Id == build.Id);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(saved.AuthorId, Is.EqualTo(author.Id));
+            Assert.That(saved.Patch.Version, Is.EqualTo("1.0.0"));
+            Assert.That(saved.Name, Is.EqualTo("Shadow Hunter"));
+            Assert.That(saved.Summary, Is.EqualTo("Pick targets off from the smoke."));
+            Assert.That(saved.Crown.Slug, Is.EqualTo("shadowsmoke-crown"));
+            Assert.That(saved.Amulet.Slug, Is.EqualTo("stalking-amulet"));
+            Assert.That(saved.FirstWeapon.Slug, Is.EqualTo("talonflight-crossbow"));
+            Assert.That(saved.SecondWeapon.Slug, Is.EqualTo("ringblade"));
+            Assert.That(saved.Anchor.Slug, Is.EqualTo("last-wish"));
+            Assert.That(saved.Consumable.Slug, Is.EqualTo("health-potion"));
+            Assert.That(saved.PublishedAt, Is.EqualTo(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero)));
+            Assert.That(saved.UpdatedAt, Is.EqualTo(new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero)));
+            Assert.That(saved.Tags.Select(tag => tag.Tag), Is.EquivalentTo(new[] { Tag.Nuker, Tag.Mobile }));
+        }
+    }
+
+    [Test]
+    public void Build_WithTheSameWeaponTwice_IsRejected()
+    {
+        Build build = NewBuild(new User { SteamId = 76561198000000001, Username = "Ravah" }, NewPatch());
+        build.SecondWeapon = build.FirstWeapon;
+        _db.Builds.Add(build);
+
+        Assert.That(ViolatedConstraint(), Is.EqualTo("BuildsWeaponsCheck"));
+    }
+
+    [Test]
+    public async Task DeletingAUser_DeletesTheirBuilds()
+    {
+        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        Build build = NewBuild(author, NewPatch());
+        build.Tags = [new BuildTag { Tag = Tag.Frontline }];
+        _db.Builds.Add(build);
+        await _db.SaveChangesAsync();
+
+        await _db.Users.Where(user => user.Id == author.Id).ExecuteDeleteAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await _db.Builds.AnyAsync(row => row.AuthorId == author.Id), Is.False);
+            Assert.That(await _db.BuildTags.AnyAsync(tag => tag.BuildId == build.Id), Is.False);
+        }
+    }
+
+    [Test]
     public async Task NewsArticles_RoundTrip()
     {
         NewsArticle article = new NewsArticle
@@ -433,6 +501,24 @@ public class DataModelTests
             Name = name,
             Description = $"{name} description.",
             IconPath = "icons/item_E04_ability_0.png",
+        };
+    }
+
+    private static Build NewBuild(User author, Patch patch)
+    {
+        return new()
+        {
+            Author = author,
+            Patch = patch,
+            Name = "Shadow Hunter",
+            Summary = "Pick targets off from the smoke.",
+            Crown = new Item { Slug = "shadowsmoke-crown", GameIdentifier = "item_E04_crown", Slot = ItemSlot.Crown },
+            Amulet = new Item { Slug = "stalking-amulet", GameIdentifier = "item_E04_amulet_stealth", Slot = ItemSlot.Amulet },
+            FirstWeapon = new Item { Slug = "talonflight-crossbow", GameIdentifier = "item_E04_crossbow", Slot = ItemSlot.Weapon },
+            SecondWeapon = new Item { Slug = "ringblade", GameIdentifier = "item_E04_ringblade", Slot = ItemSlot.Weapon },
+            Anchor = new Item { Slug = "last-wish", GameIdentifier = "metaAbility_lastwish", Slot = ItemSlot.Anchor },
+            Consumable = new Item { Slug = "health-potion", GameIdentifier = "item_consumable_essence_shard", Slot = ItemSlot.Consumable },
+            PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
         };
     }
 }

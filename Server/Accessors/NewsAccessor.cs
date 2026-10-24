@@ -42,6 +42,21 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache)
         return new PagedResults<NewsArticleSummary>(items, total);
     }
 
+    /// <summary>Articles whose title contains the text, ignoring case, newest first, after checking Steam when it's time.</summary>
+    public async Task<List<SearchResult>> SearchAsync(string text, int take, CancellationToken cancellationToken)
+    {
+        await newsCache.WaitForCheckAsync(cancellationToken);
+        string pattern = text.ToLikePattern();
+
+        return await db.NewsArticles.AsNoTracking()
+            .Where(article => EF.Functions.ILike(article.Title, pattern, StringExtensions.LikeEscape))
+            .OrderByDescending(article => article.PublishedAt)
+            .ThenByDescending(article => article.Id)
+            .Take(take)
+            .Select(article => new SearchResult(SearchResultKind.News, article.Title, article.Slug, null))
+            .ToListAsync(cancellationToken);
+    }
+
     /// <summary>Null when there's no such article.</summary>
     public async Task<NewsArticleDetails?> GetAsync(string slug, CancellationToken cancellationToken)
     {

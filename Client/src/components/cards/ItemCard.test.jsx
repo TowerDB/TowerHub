@@ -8,6 +8,7 @@ const cleaver = {
   slug: 'wrath-cleaver',
   name: 'Rynshi\'s Wrath Cleaver',
   slot: 'Weapon',
+  eternalSlug: 'rynshi',
   lore: 'The beast belongs here.',
   abilities: [
     {
@@ -88,6 +89,7 @@ describe('ItemCard', () => {
 
     const kind = within(card).getByText('Weapon', { exact: false });
     expect(kind).toHaveTextContent(/^Weapon - Rynshi$/);
+    expect(within(kind).getByRole('link', { name: 'Rynshi' })).toHaveAttribute('href', '/eternals/rynshi');
   });
 
   it('shows the slot alone when not given an eternal', () => {

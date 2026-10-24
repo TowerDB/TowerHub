@@ -122,9 +122,9 @@ The API needs the migrations applied before it first starts against a database. 
 
 The news page shows Arkheron's announcements from its [Steam community page](https://steamcommunity.com/app/3333850/allnews/), read from Steam's public news API, which needs no key. A request for the news checks Steam once 30 minutes have passed since the last check. Nothing checks on a timer. The check reads back from the newest announcement until it reaches one it already has, so the first one imports them all:
 
-- Each becomes an article by Arkheron Official, one of TowerHub's own accounts. `V4__SteamNews.sql` adds it and TowerHub Official. Neither has a Steam ID, so no one can sign in to them.
+- Each becomes an article by Arkheron Official, one of TowerHub's own accounts. `V1__Initial.sql` adds it and TowerHub Official. Neither has a Steam ID, so no one can sign in to them.
 - Its BBCode becomes the Markdown that `MarkdownBody` renders, and its opening text the summary. Patch notes and hotfixes are `PatchNotes`, and everything else is an `Announcement`.
-- Cover art isn't in Steam's news API, so each check also reads the latest 100 events from Steam's community hub page for their images (`V5__NewsImages.sql` adds the column). Older announcements have none, and a failed read imports the articles without art.
+- Cover art isn't in Steam's news API, so each check also reads the latest 100 events from Steam's community hub page for their images. Older announcements have none, and a failed read imports the articles without art.
 - An announcement read again takes any edits made on Steam, but keeps its slug.
 
 If Steam can't be reached, the news page shows what's already imported, and the next check is 30 minutes later.
@@ -165,6 +165,13 @@ A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `
 | `PORT`                     | Railway               | Set to `8080`, the port the container listens on            |
 | `ASPNETCORE_ENVIRONMENT`   | No                    | Defaults to `Production` in the container                   |
 | `Arkheron__BaseUrl`        | No                    | Defaults to `https://api.arkheron.net/`                     |
+| `AllowedHosts`             | No                    | Defaults to `towerhub.io;healthcheck.railway.app;localhost`. Set it only to allow another host, such as a Railway-generated domain |
+| `Cache__Builds__Capacity`  | No                    | How many recently read builds the in-memory cache holds. Defaults to `20` |
+| `Cache__Guides__Capacity`  | No                    | How many recently read guides the cache holds. Defaults to `10` |
+| `Cache__News__Capacity`    | No                    | How many recently read news articles the cache holds. Defaults to `10` |
+| `Cache__Builds__LifetimeHours` | No                | How long a cached build lives, in hours. Defaults to `8` |
+| `Cache__Guides__LifetimeHours` | No                | How long a cached guide lives, in hours. Defaults to `8` |
+| `Cache__News__LifetimeHours`   | No                | How long a cached news article lives, in hours. Defaults to `24` |
 | `Steam__ApplicationKey`    | Railway               | Secret. A [Steam Web API key](https://steamcommunity.com/dev/apikey), used to read each user's Steam avatar when they sign in. Without one, sign-in still works, but users have no avatar. Locally, set it with `dotnet user-secrets`. |
 
 **Client variables:** Vite compiles any `VITE_*` variable into the JavaScript at build time, so anyone using the site can read it. Never put a secret in one. The client doesn't need any yet, because it calls the API at relative `/api` paths.
@@ -196,9 +203,9 @@ Then open http://localhost:8080.
    `RAILWAY_PRIVATE_DOMAIN` is the database's private-network address, so the connection never leaves Railway's internal network. Don't use `DATABASE_URL` here: Npgsql doesn't accept the `postgresql://` URL format.
 
 4. In the app service's **Settings**:
-   - **Healthcheck path:** `/api/health`
+   - **Config-as-code → Railway Config File:** `/railway.json`. It sets the healthcheck (`/api/health`), the restart policy, and watch paths so only changes to the client, server and `Dockerfile` rebuild the app.
    - **Wait for CI:** on, so a commit deploys only after the GitHub Actions checks pass.
-5. Under **Networking**, generate a domain using port `8080`.
+5. Under **Networking**, add the custom domain `towerhub.io` with port `8080`. The API only answers hosts listed in `AllowedHosts`, so the generated `*.up.railway.app` domain gets a 400 unless you add it to that variable.
 
 ### Railway migrations
 
@@ -213,9 +220,9 @@ Add one more service to the project for the migrations:
    FLYWAY_PASSWORD=${{Postgres.PGPASSWORD}}
    ```
 
-3. In **Settings → Deploy**, set the restart policy to **Never** (or On Failure), so it runs once and stays stopped. Give it no domain.
+3. In **Settings → Config-as-code → Railway Config File**, enter `/Database/railway.json` (the path doesn't follow the root directory). It sets the watch path to `/Database/**` and the restart policy to On Failure, so a successful run stays stopped and a failed one retries up to 5 times. Give the service no domain.
 
-It rebuilds when files under `Database/` change, runs `flyway migrate` and exits. A stopped service costs nothing. Railway doesn't order services, so the app can start before the migration finishes: write each migration to work with the previous version of the code too, and wait for it to finish before relying on new schema.
+It rebuilds when files under `Database/` change, runs `flyway migrate` and exits. A stopped service costs nothing. Check its deploy logs for `Successfully applied` after a deploy that adds a migration. Railway doesn't order services, so the app can start before the migration finishes: write each migration to work with the previous version of the code too, and wait for it to finish before relying on new schema.
 
 
 ## Continuous integration

@@ -16,6 +16,8 @@ export function CardResults({
   resetKey,
   getKey,
   getCard,
+  Card = ThumbnailCard,
+  mediaAspectRatio = '16 / 9',
 }) {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -34,7 +36,13 @@ export function CardResults({
   }
 
   return isLoading
-    ? <CardResultsSkeleton count={pageSize} label={loadingLabel} />
+    ? (
+        <CardResultsSkeleton
+          count={pageSize}
+          label={loadingLabel}
+          mediaAspectRatio={mediaAspectRatio}
+        />
+      )
     : results
       ? (
           <Box sx={styles.root}>
@@ -42,14 +50,17 @@ export function CardResults({
               {
                 results.slice(0, page * pageSize).map((result, index) => (
                   <Box component="li" key={getKey(result)} sx={styles.card(index % pageSize)}>
-                    <ThumbnailCard {...getCard(result)} isEager={index < eagerCount} />
+                    <Card {...getCard(result)} isEager={index < eagerCount} />
                   </Box>
                 ))
               }
               {
                 isLoadingMore && (
                   <Box component="li" role="progressbar" aria-label={loadingLabel} sx={styles.more}>
-                    <SkeletonCards count={Math.min(pageSize, pages.total - results.length)} />
+                    <SkeletonCards
+                      count={Math.min(pageSize, pages.total - results.length)}
+                      mediaAspectRatio={mediaAspectRatio}
+                    />
                   </Box>
                 )
               }
@@ -66,20 +77,20 @@ export function CardResults({
       : null;
 }
 
-function CardResultsSkeleton({ count, label }) {
+function CardResultsSkeleton({ count, label, mediaAspectRatio }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Box role="progressbar" aria-label={label} sx={styles.grid}>
-      <SkeletonCards count={count} />
+      <SkeletonCards count={count} mediaAspectRatio={mediaAspectRatio} />
     </Box>
   );
 }
 
-function SkeletonCards({ count }) {
+function SkeletonCards({ count, mediaAspectRatio }) {
   return Array.from({ length: count }, (_, index) => (
-    <CardSkeleton key={index} mediaAspectRatio="16 / 9" lines={3} />
+    <CardSkeleton key={index} mediaAspectRatio={mediaAspectRatio} lines={3} />
   ));
 }
 

@@ -216,12 +216,12 @@ public class ChangelogBuilderTests
 
     private static EternalSnapshot Ravah(Patch patch)
     {
-        return new EternalSnapshot(patch.Id, "Ravah", "Ranged damage increased by 20%", true);
+        return new EternalSnapshot(patch.Id, "Ravah", "Hunter's Mark", "Ranged damage increased by 20%", true);
     }
 
     private static ItemSnapshot Item(Patch patch, string name, bool isActive = true)
     {
-        return new ItemSnapshot(patch.Id, name, 1, isActive);
+        return new ItemSnapshot(patch.Id, name, null, null, 1, isActive);
     }
 
     private static AbilitySnapshot Ability(

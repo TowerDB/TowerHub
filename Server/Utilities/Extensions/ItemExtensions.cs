@@ -24,16 +24,20 @@ public static class ItemExtensions
         return ChangelogBuilder.Build(patches, [item.ToSubject(abilities)]);
     }
 
-    /// <summary>Projects each item into a snapshot of every one of its versions, for building its changelog.</summary>
+    /// <summary>Projects each item into a snapshot of every one of its versions, for its changelog and for builds.</summary>
     public static IQueryable<ItemHistory> SelectHistories(this IQueryable<Item> items)
     {
         return items.Select(item => new ItemHistory(
+            item.Id,
             item.Slug,
+            item.Slot,
             item.EternalId,
             item.Abilities.OrderBy(link => link.IsSecondary).Select(link => link.AbilityId).ToList(),
             item.Versions.Select(version => new ItemSnapshot(
                 version.PatchId,
                 version.Name,
+                version.Description,
+                version.Lore,
                 version.MaxStackCount,
                 version.IsActive)).ToList()));
     }

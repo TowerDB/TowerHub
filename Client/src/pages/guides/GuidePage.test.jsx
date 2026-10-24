@@ -12,6 +12,7 @@ const ravah101 = {
   id: 7,
   title: 'Ravah 101',
   summary: 'Getting started with Ravah.',
+  authorId: 7,
   author: 'Ravah',
   eternal: { slug: 'ravah', name: 'Ravah' },
   publishedAt: '2026-10-01T09:00:00Z',
@@ -102,6 +103,7 @@ describe('GuidePage', () => {
     expect(date.tagName).toBe('TIME');
     expect(date).toHaveAttribute('datetime', toIsoDate(ravah101.publishedAt));
     expect(screen.getByText(/4 min read/)).toHaveTextContent('Ravah - 4 min read');
+    expect(screen.getAllByRole('link', { name: 'Ravah' }).map((link) => link.getAttribute('href'))).toContain('/users/7');
     expect(screen.getByText('Getting started with Ravah.')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'Opening' })).toBeInTheDocument();
     expect(screen.getByText('The Parliament').tagName).toBe('STRONG');
@@ -110,7 +112,8 @@ describe('GuidePage', () => {
   it('links the guide\'s eternal to its page', async () => {
     renderPage();
 
-    expect(await screen.findByRole('link', { name: 'Ravah' })).toHaveAttribute('href', '/eternals/ravah');
+    const links = await screen.findAllByRole('link', { name: 'Ravah' });
+    expect(links.map((link) => link.getAttribute('href'))).toContain('/eternals/ravah');
   });
 
   it('labels a guide that isn\'t about one eternal General', async () => {

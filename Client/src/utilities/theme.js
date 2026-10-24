@@ -120,6 +120,7 @@ const baseTheme = createTheme({
     mode: 'dark',
     primary: { main: colors.teal, light: colors.tealLight, contrastText: colors.background },
     secondary: { main: colors.gold, contrastText: colors.background },
+    warning: { main: colors.ember, contrastText: colors.background },
     error: { main: colors.red },
     background: { default: colors.background, paper: colors.surface },
     text: {
@@ -207,6 +208,45 @@ const baseTheme = createTheme({
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
+    },
+    // variant="label" is a small, flat tag in gold, such as a build's tag.
+    MuiChip: {
+      variants: [
+        {
+          props: { variant: 'label' },
+          style: ({ theme }) => ({
+            ...theme.typography.overline,
+            height: 'auto',
+            paddingTop: theme.spacing(0.25),
+            paddingBottom: theme.spacing(0.25),
+            borderRadius: radius.sm,
+            backgroundColor: theme.palette.background.default,
+            border: `1px solid ${theme.palette.divider}`,
+            color: theme.palette.secondary.main,
+          }),
+        },
+      ],
+    },
+    // Tooltips are small panels like cards, never wider than the screen less its gutters.
+    MuiTooltip: {
+      styleOverrides: {
+        tooltip: ({ theme }) => ({
+          ...theme.typography.body2,
+          maxWidth: `min(${theme.spacing(45)}, calc(100vw - ${theme.spacing(4)}))`,
+          padding: theme.spacing(1.5),
+          backgroundColor: theme.palette.background.paper,
+          color: theme.palette.text.primary,
+          border: `1px solid ${theme.palette.divider}`,
+          borderRadius: theme.shape.borderRadius,
+          boxShadow: theme.tokens.shadows.panel,
+        }),
+        arrow: ({ theme }) => ({
+          'color': theme.palette.background.paper,
+          '&::before': {
+            border: `1px solid ${theme.palette.divider}`,
+          },
+        }),
+      },
     },
     MuiLink: {
       defaultProps: { underline: 'hover' },

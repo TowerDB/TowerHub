@@ -1,12 +1,14 @@
-import { Link, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router';
+import { Typography } from '@mui/material';
 import { getItemIcon } from '../../utilities/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { EternalLink } from '../EternalLink';
 import { ItemAbilities } from '../items/ItemAbilities';
+import { ItemLink } from '../ItemLink';
+import { ObsoleteChip } from '../ObsoleteChip';
 import { Card } from './Card';
 import { CardSection } from './CardSection';
 
-export function ItemCard({ item, eternalName }) {
+export function ItemCard({ item, eternalName, isRemoved = false }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const iconUrl = getItemIcon(item.slug);
@@ -16,17 +18,21 @@ export function ItemCard({ item, eternalName }) {
       id={`item-${item.slug}`}
       iconUrl={iconUrl}
       subtitle={item.slot}
-      accent={eternalName}
-      Title={(
-        <Link component={RouterLink} to={`/items/${item.slug}`} underline="hover">
-          {item.name}
-        </Link>
-      )}
+      accent={eternalName && item.eternalSlug && <EternalLink slug={item.eternalSlug} name={eternalName} color="inherit" />}
+      Tags={isRemoved && <ObsoleteChip Details="This item has been removed from the game." />}
+      Title={<ItemLink slug={item.slug} name={item.name} isRemoved={isRemoved} />}
     >
       {
         item.lore && (
           <CardSection>
             <Typography variant="body2" sx={styles.lore}>{item.lore}</Typography>
+          </CardSection>
+        )
+      }
+      {
+        item.abilities.length === 0 && item.description && (
+          <CardSection>
+            <Typography variant="body2" sx={styles.description}>{item.description}</Typography>
           </CardSection>
         )
       }
@@ -40,6 +46,9 @@ function getStyles(theme) {
     lore: {
       color: theme.palette.text.secondary,
       fontStyle: 'italic',
+    },
+    description: {
+      color: theme.palette.text.secondary,
     },
   };
 }

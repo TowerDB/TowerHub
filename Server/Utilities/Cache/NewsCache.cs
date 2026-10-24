@@ -5,66 +5,27 @@ namespace Tower.Server.Utilities.Cache;
 /// <summary>
 /// Keeps the news in step with Arkheron's announcements on Steam, without a background job. A request for the news checks
 /// Steam once 30 minutes have passed since the last check, and imports anything new before it reads. Requests that arrive
-/// during a check wait for it rather than start another. It also holds the 10 most recently read articles, least recently
-/// used out first, and each for 24 hours at most. An import that changes a cached article drops it.
+/// during a check wait for it rather than start another. It also holds the 10 most recently read articles, each for 24
+/// hours at most (see <see cref="LruCache{TKey, TValue}"/>, under <c>Cache:News</c>). An import that changes a cached
+/// article drops it.
 /// </summary>
-public class NewsCache(IServiceScopeFactory scopes, TimeProvider time, ILogger<NewsCache> logger)
+public class NewsCache(IServiceScopeFactory scopes, TimeProvider time, ILogger<NewsCache> logger, IConfiguration configuration)
 {
     private static readonly TimeSpan CheckAfter = TimeSpan.FromMinutes(30);
-    private static readonly TimeSpan ArticleLifetime = TimeSpan.FromHours(24);
-
-    private const int ArticleCapacity = 10;
 
     private readonly Lock _lock = new();
-    private readonly Lock _articlesLock = new();
-    private readonly Dictionary<string, LinkedListNode<CachedArticle>> _articles = new();
-    // Most recently used first.
-    private readonly LinkedList<CachedArticle> _recent = new();
+    private readonly LruCache<string, NewsArticleDetails> _articles = new(time, configuration, "News", 10, 24, StringComparer.OrdinalIgnoreCase);
     private Task? _check;
     private DateTimeOffset _checkedAt;
 
-    private record CachedArticle(string Key, NewsArticleDetails Article, DateTimeOffset CachedAt);
-
-    /// <summary>Returns a cached article and marks it the most recently used, or null when it isn't cached or was cached over 24 hours ago.</summary>
     public NewsArticleDetails? GetArticle(string slug)
     {
-        lock (_articlesLock)
-        {
-            if (!_articles.TryGetValue(slug.ToLowerInvariant(), out LinkedListNode<CachedArticle>? node))
-            {
-                return null;
-            }
-
-            _recent.Remove(node);
-            if (time.GetUtcNow() - node.Value.CachedAt >= ArticleLifetime)
-            {
-                _articles.Remove(node.Value.Key);
-                return null;
-            }
-
-            _recent.AddFirst(node);
-            return node.Value.Article;
-        }
+        return _articles.Get(slug);
     }
 
-    /// <summary>Caches an article as the most recently used, dropping the least recently used once 10 are held.</summary>
     public void SetArticle(NewsArticleDetails article)
     {
-        string key = article.Slug.ToLowerInvariant();
-        lock (_articlesLock)
-        {
-            if (_articles.Remove(key, out LinkedListNode<CachedArticle>? existing))
-            {
-                _recent.Remove(existing);
-            }
-
-            _articles[key] = _recent.AddFirst(new CachedArticle(key, article, time.GetUtcNow()));
-            if (_recent.Count > ArticleCapacity)
-            {
-                _articles.Remove(_recent.Last!.Value.Key);
-                _recent.RemoveLast();
-            }
-        }
+        _articles.Set(article.Slug, article);
     }
 
     /// <summary>Checks Steam if it's time, and waits for a check underway. When Steam can't be read, the news stays as it was until the next check.</summary>
@@ -94,27 +55,7 @@ public class NewsCache(IServiceScopeFactory scopes, TimeProvider time, ILogger<N
             _check = null;
         }
 
-        ClearArticles();
-    }
-
-    private void RemoveArticle(string slug)
-    {
-        lock (_articlesLock)
-        {
-            if (_articles.Remove(slug.ToLowerInvariant(), out LinkedListNode<CachedArticle>? node))
-            {
-                _recent.Remove(node);
-            }
-        }
-    }
-
-    private void ClearArticles()
-    {
-        lock (_articlesLock)
-        {
-            _articles.Clear();
-            _recent.Clear();
-        }
+        _articles.Clear();
     }
 
     // Every request waiting on it shares it, so no one request's cancellation stops it. It never throws, so a failed check
@@ -127,7 +68,7 @@ public class NewsCache(IServiceScopeFactory scopes, TimeProvider time, ILogger<N
             List<string> changed = await scope.ServiceProvider.GetRequiredService<SteamNewsImporter>().ImportAsync(CancellationToken.None);
             foreach (string slug in changed)
             {
-                RemoveArticle(slug);
+                _articles.Remove(slug);
             }
         }
         catch (HttpRequestException exception)

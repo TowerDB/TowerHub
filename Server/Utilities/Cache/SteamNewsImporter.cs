@@ -14,7 +14,7 @@ namespace Tower.Server.Utilities.Cache;
 /// </summary>
 public class SteamNewsImporter(TowerDbContext db, SteamNewsClient steam, ILogger<SteamNewsImporter> logger)
 {
-    /// <summary>The account V4__SteamNews.sql adds to publish Steam's announcements.</summary>
+    /// <summary>The account V1__Initial.sql adds to publish Steam's announcements.</summary>
     public const string Author = "Arkheron Official";
     public const int PageSize = 25;
     private const int SummaryLength = 300;

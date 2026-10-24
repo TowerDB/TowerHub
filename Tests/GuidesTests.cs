@@ -13,6 +13,7 @@ using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
+using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Tests;
 
@@ -54,6 +55,7 @@ public class GuidesTests
         await db.Guides.ExecuteDeleteAsync();
         // TowerHub's own accounts come from the migrations, so they stay.
         await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+        _factory.Services.GetRequiredService<GuideCache>().Invalidate();
     }
 
     [Test]

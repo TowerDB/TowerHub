@@ -33,7 +33,7 @@ public class SitemapTests
     }
 
     [Test]
-    public async Task Get_ListsThePublicPages_EveryEternal_EveryItemInTheGame_EveryGuide_AndEveryNewsArticle_OnTheSitesDomain()
+    public async Task Get_ListsThePublicPages_EveryEternal_EveryItemInTheGame_EveryGuide_EveryBuild_AndEveryNewsArticle_OnTheSitesDomain()
     {
         List<string> slugs;
         List<string> itemSlugs;
@@ -43,6 +43,13 @@ public class SitemapTests
             Title = "Ravah 101",
             Summary = "Getting started with Ravah.",
             Body = "Open with The Parliament.",
+            PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
+        };
+        // Its items and patch are filled in once the seed has loaded.
+        Build build = new Build
+        {
+            Name = "Shadow Hunter",
+            Summary = "Pick targets off from the smoke.",
             PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
         };
         NewsArticle article = new NewsArticle
@@ -62,6 +69,12 @@ public class SitemapTests
             slugs = await db.Eternals.Select(eternal => eternal.Slug).ToListAsync();
             itemSlugs = await db.LatestItemVersions.Where(latest => latest.Version.IsActive).Select(latest => latest.Item.Slug).ToListAsync();
             db.Guides.Add(guide);
+            List<int> itemIds = await db.Items.OrderBy(item => item.Id).Select(item => item.Id).Take(2).ToListAsync();
+            build.Author = guide.Author;
+            build.PatchId = await db.Patches.Select(patch => patch.Id).FirstAsync();
+            build.CrownId = build.AmuletId = build.FirstWeaponId = build.AnchorId = build.ConsumableId = itemIds[0];
+            build.SecondWeaponId = itemIds[1];
+            db.Builds.Add(build);
             article.AuthorId = await db.Users.Where(user => user.Username == "Arkheron Official").Select(user => user.Id).SingleAsync();
             db.NewsArticles.Add(article);
             await db.SaveChangesAsync();
@@ -83,6 +96,7 @@ public class SitemapTests
                     .Concat(slugs.Select(slug => $"https://towerhub.io/eternals/{slug}"))
                     .Concat(itemSlugs.Select(slug => $"https://towerhub.io/items/{slug}"))
                     .Append($"https://towerhub.io/guides/{guide.Id}")
+                    .Append($"https://towerhub.io/builds/{build.Id}")
                     .Append("https://towerhub.io/news/0-23-0-patch-notes")));
         }
     }

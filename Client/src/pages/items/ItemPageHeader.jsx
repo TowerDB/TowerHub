@@ -1,5 +1,5 @@
-import { Box, Link, Skeleton, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router';
+import { Box, Skeleton, Typography } from '@mui/material';
+import { EternalLink } from '../../components/EternalLink';
 import { getItemIcon } from '../../utilities/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
@@ -27,9 +27,7 @@ export function ItemPageHeader({ slug, item, eternal, isLoading }) {
                   eternal && (
                     <>
                       {' - '}
-                      <Link component={RouterLink} to={`/eternals/${eternal.slug}`} underline="hover">
-                        {eternal.name}
-                      </Link>
+                      <EternalLink slug={eternal.slug} name={eternal.name} />
                     </>
                   )
                 }

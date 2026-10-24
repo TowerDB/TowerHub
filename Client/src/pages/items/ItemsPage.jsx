@@ -43,14 +43,8 @@ export function ItemsPage() {
   const mechanicNames = [
     ...new Set(items?.flatMap(getMechanics).map((mechanic) => mechanic.name)),
   ].sort((first, second) => first.localeCompare(second));
-  const slotOptions = [
-    { value: '', label: 'All' },
-    ...itemSlots.map((slot) => ({ value: slot, label: slot })),
-  ];
-  const eternalOptions = [
-    { value: '', label: 'All' },
-    ...[...eternalNames].map(([value, label]) => ({ value, label })),
-  ];
+  const slotOptions = itemSlots.map((slot) => ({ value: slot, label: slot }));
+  const eternalOptions = [...eternalNames].map(([value, label]) => ({ value, label }));
 
   return (
     <Box component="section" aria-labelledby="items-heading">

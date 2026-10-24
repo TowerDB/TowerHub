@@ -20,9 +20,11 @@ builder.Services.AddDbContext<TowerDbContext>((services, options) => options.Use
     npgsql => npgsql.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)
         .MapEnum<Unit>("Unit", nameTranslator: keepNames)
         .MapEnum<Role>("Role", nameTranslator: keepNames)
-        .MapEnum<NewsCategory>("NewsCategory", nameTranslator: keepNames)));
+        .MapEnum<NewsCategory>("NewsCategory", nameTranslator: keepNames)
+        .MapEnum<Tag>("Tag", nameTranslator: keepNames)));
 
-builder.Services.AddScoped<ChangelogAccessor>();
+builder.Services.AddScoped<HistoryAccessor>();
+builder.Services.AddScoped<BuildAccessor>();
 builder.Services.AddScoped<EternalAccessor>();
 builder.Services.AddScoped<GuideAccessor>();
 builder.Services.AddScoped<ItemAccessor>();
@@ -33,6 +35,8 @@ builder.Services.AddScoped<ArkheronImporter>();
 builder.Services.AddScoped<SteamNewsImporter>();
 builder.Services.AddSingleton<GameDataCache>();
 builder.Services.AddSingleton<NewsCache>();
+builder.Services.AddSingleton<BuildCache>();
+builder.Services.AddSingleton<GuideCache>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<ArkheronClient>((services, client) =>
 {

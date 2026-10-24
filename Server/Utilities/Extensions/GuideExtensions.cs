@@ -32,6 +32,7 @@ public static class GuideExtensions
             guide.Id,
             guide.Title,
             guide.Summary,
+            guide.AuthorId,
             guide.Author.Username!,
             guide.Eternal == null ? null : new GuideEternal(guide.Eternal.Slug, guide.Eternal.Latest!.Version.Name),
             guide.PublishedAt,

@@ -1,28 +1,27 @@
 import AddIcon from '@mui/icons-material/Add';
 import { Box, Button, Tooltip } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
-import { useTheme } from '../../utilities/hooks/useTheme';
+import { useCurrentUser } from '../utilities/hooks/useCurrentUser';
+import { useTheme } from '../utilities/hooks/useTheme';
 
-// The username is the guide's byline, so a writer without one can't start a guide yet.
-export function NewGuideButton() {
+export function CreateButton({ to, label, usernameHint }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { user } = useCurrentUser();
   const canStart = Boolean(user?.username);
 
   return (
-    <Tooltip title={canStart ? '' : 'You must set a username before you can write a guide.'} placement="top" arrow>
+    <Tooltip title={canStart ? '' : `You must set a username before you can ${usernameHint}.`} placement="top" arrow>
       <Box component="span" tabIndex={canStart ? undefined : 0} sx={styles.root}>
         <Button
           component={RouterLink}
-          to="/guides/new"
+          to={to}
           variant="contained"
           startIcon={<AddIcon />}
           disabled={!canStart}
           sx={styles.button}
         >
-          New guide
+          {label}
         </Button>
       </Box>
     </Tooltip>

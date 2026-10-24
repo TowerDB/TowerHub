@@ -66,7 +66,7 @@ export const api = {
     get: (signal) => request('/api/system/gamedata', {
       signal,
     }),
-    // Eternals, items and guides whose name contains the text, a few of each.
+    // Eternals, items, guides, builds and news whose name contains the text, a few of each.
     search: (text, signal) => request(`/api/system/search?q=${encodeURIComponent(text)}`, {
       signal,
     }),
@@ -103,6 +103,39 @@ export const api = {
       body: guide,
     }),
     remove: (id) => request(`/api/guides/${id}`, {
+      method: 'DELETE',
+    }),
+  },
+
+  builds: {
+    // A page of builds, newest first, as { items, total }, where total counts every page. A build
+    // must have every tag chosen. Filters that aren't set are left out.
+    list: ({ search, tags = [], eternal, page, pageSize }, signal) => {
+      const query = new URLSearchParams(
+        Object.entries({ search: search?.trim(), eternal, page, pageSize })
+          .filter(([, value]) => value),
+      );
+      tags.forEach((tag) => query.append('tags', tag));
+      return request(`/api/builds?${query}`, {
+        signal,
+      });
+    },
+    // The build with its items as of its patch, what has changed since, and the items no longer
+    // in the game.
+    get: (id, signal) => request(`/api/builds/${id}`, {
+      signal,
+      expected: [404],
+    }),
+    // Each resolves to the saved build, locked to the current patch.
+    create: (build) => request('/api/builds', {
+      method: 'POST',
+      body: build,
+    }),
+    update: (id, build) => request(`/api/builds/${id}`, {
+      method: 'PUT',
+      body: build,
+    }),
+    remove: (id) => request(`/api/builds/${id}`, {
       method: 'DELETE',
     }),
   },

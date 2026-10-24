@@ -6,6 +6,7 @@ namespace Tower.Server.Utilities.Changelogs;
 public record EternalSnapshot(
     int PatchId,
     string Name,
+    string SetBonusName,
     string SetBonusDescription,
     bool IsActive) : IVersionSnapshot
 {

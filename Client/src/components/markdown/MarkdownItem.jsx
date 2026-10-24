@@ -77,6 +77,8 @@ function getStyles(theme) {
       maxWidth: 'calc(100vw - 32px)',
       p: 0,
       bgcolor: 'transparent',
+      border: 'none',
+      boxShadow: 'none',
       typography: 'body2',
     },
   };

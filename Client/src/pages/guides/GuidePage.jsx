@@ -1,5 +1,5 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { Box, Button, Divider, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Button, Divider, Link, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/PageMeta';
@@ -86,7 +86,7 @@ function GuideArticle({ guide }) {
         }
       </Typography>
       <Typography variant="overline" component="p" sx={styles.byline}>
-        {guide.author}
+        <Link component={RouterLink} to={`/users/${guide.authorId}`} color="inherit">{guide.author}</Link>
         <Box component="span" aria-hidden="true"> - </Box>
         {guide.readingMinutes} min read
       </Typography>

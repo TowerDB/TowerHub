@@ -1,7 +1,7 @@
-import { Box, Link, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router';
-import { ChangeLine } from './ChangeLine';
+import { Box, Typography } from '@mui/material';
+import { ChangeList } from './ChangeList';
 import { IconTile } from '../IconTile';
+import { ItemLink } from '../ItemLink';
 import { formatDay } from '../../utilities/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { getAbilityIcon, getEternalIcon, getItemIcon } from '../../utilities/gameArt';
@@ -65,66 +65,17 @@ function ChangelogSubject({ subject }) {
             }
           </Typography>
           <Typography variant="h6" component="h4">
-            {
-              subject.kind === 'Item'
-                ? (
-                    <Link component={RouterLink} to={`/items/${subject.slug}`} underline="hover">
-                      {subject.name}
-                    </Link>
-                  )
-                : subject.name
-            }
+            {subject.kind === 'Item' ? <ItemLink slug={subject.slug} name={subject.name} /> : subject.name}
           </Typography>
         </Box>
       </Box>
       {
         subject.changes.length > 0 && (
-          <Box component="ul" sx={styles.changes}>
-            {
-              groupByAbility(subject.changes).map((group, index) => (
-                group.ability
-                  ? (
-                      <Box component="li" key={index} sx={styles.group}>
-                        <Typography variant="caption" component="p" sx={styles.abilityName}>
-                          {group.ability}
-                        </Typography>
-                        <Box component="ul" sx={styles.changes}>
-                          {
-                            group.changes.map((change, changeIndex) => (
-                              <ChangeLine
-                                key={changeIndex}
-                                change={change}
-                                subjectKind={subject.kind}
-                              />
-                            ))
-                          }
-                        </Box>
-                      </Box>
-                    )
-                  : group.changes.map((change, changeIndex) => (
-                      <ChangeLine key={`${index}-${changeIndex}`} change={change} subjectKind={subject.kind} />
-                    ))
-              ))
-            }
-          </Box>
+          <ChangeList changes={subject.changes} subjectKind={subject.kind} />
         )
       }
     </Box>
   );
-}
-
-// This prevents duplicate ability names from rendering
-function groupByAbility(changes) {
-  return changes.reduce((groups, change) => {
-    const last = groups[groups.length - 1];
-    if (last && last.ability === change.ability) {
-      last.changes.push(change);
-    }
-    else {
-      groups.push({ ability: change.ability, changes: [change] });
-    }
-    return groups;
-  }, []);
 }
 
 function getIconUrl(subject) {
@@ -208,24 +159,6 @@ function getStyles(theme) {
     },
     new: {
       color: theme.palette.primary.main,
-    },
-    changes: {
-      ...list,
-      gap: 1.25,
-    },
-    // An ability's changes sit under its name, set in from a rule so they read as one group.
-    group: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 0.75,
-      pl: 1.5,
-      borderLeft: `2px solid ${theme.palette.divider}`,
-    },
-    abilityName: {
-      color: theme.palette.primary.main,
-      fontWeight: 600,
-      letterSpacing: theme.typography.overline.letterSpacing,
-      textTransform: 'uppercase',
     },
   };
 }

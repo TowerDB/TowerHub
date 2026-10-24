@@ -28,6 +28,7 @@ public static class EternalExtensions
             eternal.Versions.Select(version => new EternalSnapshot(
                 version.PatchId,
                 version.Name,
+                version.SetBonusName,
                 version.SetBonusDescription,
                 version.IsActive)).ToList()));
     }

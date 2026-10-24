@@ -19,7 +19,6 @@ const filterConfig = {
 };
 
 const categories = [
-  { value: '', label: 'All' },
   { value: 'Patch', label: 'Patch' },
   { value: 'Event', label: 'Event' },
 ];

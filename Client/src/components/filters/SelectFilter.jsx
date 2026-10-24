@@ -1,5 +1,6 @@
 import { MenuItem, TextField } from '@mui/material';
 
+// A select of the options, led by one for no filter at all.
 export function SelectFilter({ label, options, value, onChange }) {
   return (
     <TextField
@@ -7,11 +8,11 @@ export function SelectFilter({ label, options, value, onChange }) {
       label={label}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      // An empty value, such as one meaning "All", would otherwise show a blank field.
+      // The empty value of "All" would otherwise show a blank field.
       slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}
     >
       {
-        options.map((option) => (
+        [{ value: '', label: 'All' }, ...options].map((option) => (
           <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
         ))
       }

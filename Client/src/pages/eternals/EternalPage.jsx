@@ -1,19 +1,29 @@
 import { Box, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { Loadout } from './Loadout';
+import { EternalAbilityCard } from '../../components/cards/EternalAbilityCard';
 import { Changelog } from '../../components/changelog/Changelog';
+import { Loadout } from '../../components/loadout/Loadout';
 import { PageMeta } from '../../components/PageMeta';
+import { SetBonus } from '../../components/SetBonus';
 import { api } from '../../utilities/api';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
+import { getItemEntry } from '../../utilities/loadout';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
-import { getAura, getKeyart, getSetBonusIcon, getSmallKeyart } from '../../utilities/gameArt';
+import {
+  getAbilityIcon,
+  getAbilityVideo,
+  getAura,
+  getKeyart,
+  getSmallKeyart,
+} from '../../utilities/gameArt';
 
 // How wide the key art shows, so phones can take the 1200px file. 1150px is 85% of the widest
 // content area.
 const keyartSizes = '(min-width: 900px) min(85vw, 1150px), 94vw';
+const slotOrder = ['Crown', 'Amulet', 'Ability', 'Weapon'];
 
 export function EternalPage() {
   const theme = useTheme();
@@ -27,7 +37,6 @@ export function EternalPage() {
   const auraUrl = getAura(slug);
   const keyartUrl = getKeyart(slug);
   const smallKeyartUrl = getSmallKeyart(slug);
-  const setBonusIconUrl = getSetBonusIcon(slug);
   const isKeyartLoaded = loadedKeyartUrl === keyartUrl;
   // The lore makes each eternal's description unique, and the rest names what people search for.
   const description = eternal
@@ -61,29 +70,21 @@ export function EternalPage() {
                   <Typography variant="h1" id="eternal-name" sx={styles.name}>{eternal.name}</Typography>
                   <Typography variant="h4" component="p" sx={styles.title}>{eternal.title}</Typography>
                   <Typography sx={styles.description}>{eternal.description}</Typography>
-                  <Box sx={styles.setBonus}>
-                    <Typography variant="overline" component="h2">
-                      {
-                        setBonusIconUrl && (
-                          <Box component="img" src={setBonusIconUrl} alt="" sx={styles.setBonusIcon} />
-                        )
-                      }
-                      Set bonus <Box component="span" aria-hidden="true">-</Box>{' '}
-                      <Box component="span" sx={styles.setBonusName}>{eternal.setBonusName}</Box>
-                    </Typography>
-                    <Typography variant="body2">
-                      {eternal.setBonusDescription}
-                    </Typography>
-                  </Box>
+                  <SetBonus
+                    eternalSlug={slug}
+                    name={eternal.setBonusName}
+                    description={eternal.setBonusDescription}
+                    before={<>Set bonus <Box component="span" aria-hidden="true">-</Box>{' '}</>}
+                    headingComponent="h2"
+                    sx={styles.setBonus}
+                  />
                 </Box>
               )
             }
           </Box>
           <Loadout
             isLoading={isLoading}
-            ability={eternal?.ability}
-            items={eternalItems}
-            eternalSlug={slug}
+            groups={[{ entries: getLoadoutEntries(eternal?.ability, eternalItems, slug) }]}
           />
           {
             eternal && (
@@ -92,6 +93,26 @@ export function EternalPage() {
           }
         </Stack>
       );
+}
+
+// The eternal's items and core ability, in the order the game shows them.
+function getLoadoutEntries(ability, items, eternalSlug) {
+  const entries = (items ?? []).map((item) => ({ ...getItemEntry(item), slot: item.slot }));
+
+  if (ability) {
+    entries.push({
+      key: 'ability',
+      slot: 'Ability',
+      name: ability.name,
+      iconUrl: getAbilityIcon(eternalSlug),
+      videoUrl: getAbilityVideo(eternalSlug),
+      Card: <EternalAbilityCard ability={ability} eternalSlug={eternalSlug} />,
+    });
+  }
+
+  return entries.sort((first, second) => (
+    slotOrder.indexOf(first.slot) - slotOrder.indexOf(second.slot)
+  ));
 }
 
 // The height of the screen below the header and the page's top padding.
@@ -171,33 +192,14 @@ function getStyles(theme) {
       color: theme.palette.text.secondary,
       ...entrance(theme, 2),
     },
-    // The gold rule down its left side is its own element, so it can draw down once the text has
-    // started to rise.
+    // The gold rule draws down once the text has started to rise.
     setBonus: {
-      'position': 'relative',
       'mt': 1,
-      'pl': 1.5,
       ...entrance(theme, 3),
       '&::before': {
-        content: '""',
-        position: 'absolute',
-        top: 0,
-        bottom: 0,
-        left: 0,
-        width: '2px',
-        bgcolor: theme.palette.secondary.main,
         transformOrigin: 'top',
         animation: `${keyframes.draw} ${duration.enter}ms ${easing.enter} ${5 * stagger}ms both`,
       },
-    },
-    setBonusIcon: {
-      height: '1.25em',
-      width: 'auto',
-      mr: 0.75,
-      verticalAlign: 'text-bottom',
-    },
-    setBonusName: {
-      color: theme.palette.secondary.main,
     },
   };
 }

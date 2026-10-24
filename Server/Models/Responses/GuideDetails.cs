@@ -10,6 +10,7 @@ public record GuideDetails(
     int Id,
     string Title,
     string Summary,
+    int AuthorId,
     string Author,
     GuideEternal? Eternal,
     DateTimeOffset PublishedAt,

@@ -38,6 +38,10 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/builds/BuildsPage')).BuildsPage },
           },
           {
+            path: 'builds/new',
+            lazy: { Component: async () => (await import('./pages/builds/NewBuildPage')).NewBuildPage },
+          },
+          {
             path: 'builds/:id',
             lazy: { Component: async () => (await import('./pages/builds/BuildPage')).BuildPage },
           },

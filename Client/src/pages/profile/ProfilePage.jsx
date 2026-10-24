@@ -1,5 +1,5 @@
 import { Avatar, Box, Typography } from '@mui/material';
-import { NewGuideButton } from '../../components/guides/NewGuideButton';
+import { CreateButton } from '../../components/CreateButton';
 import { PageMeta } from '../../components/PageMeta';
 import { UsernameForm } from '../../components/profile/UsernameForm';
 import { canWriteGuides } from '../../utilities/guides';
@@ -35,7 +35,10 @@ export function ProfilePage() {
           </>
         )
       }
-      {canWriteGuides(user) && <NewGuideButton />}
+      <Box sx={styles.actions}>
+        {user && !user.isBanned && <CreateButton to="/builds/new" label="New build" usernameHint="publish a build" />}
+        {canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />}
+      </Box>
     </Box>
   );
 }
@@ -62,6 +65,11 @@ function getStyles(theme) {
     },
     username: {
       overflowWrap: 'anywhere',
+    },
+    actions: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 1.5,
     },
   };
 }
