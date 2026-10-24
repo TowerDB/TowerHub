@@ -17,7 +17,6 @@ const syntaxHelp = [
     '![Caption](https://example.com/shot.png)',
     'Image, from a web address or a path on this site, with its caption below',
   ],
-  ['@wrath-cleaver', 'An item, by its slug (the end of its address), with its card on hover'],
 ];
 
 // A cheat sheet for the editor's body field: a collapsible accordion on a phone, always open beside
