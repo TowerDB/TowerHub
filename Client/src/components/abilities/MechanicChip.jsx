@@ -1,13 +1,17 @@
-import { Box, Chip, Tooltip } from '@mui/material';
+import { useRef, useState } from 'react';
+import { Box, Chip, ClickAwayListener, Tooltip } from '@mui/material';
 import { toNumeral } from '../../utilities/abilityLevels';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // A mechanic's name, with its glossary definition in a tooltip that opens on hover, focus or tap.
+// A tap keeps it open until the next tap elsewhere, instead of MUI's touch timeout.
 // One unlocked past level 1 is marked with that level.
 export function MechanicChip({ mechanic }) {
   const theme = useTheme();
   const styles = getStyles(theme, mechanic.unlockedAtLevel);
   const isUnlockedLater = mechanic.unlockedAtLevel > 1;
+  const [isOpen, setIsOpen] = useState(false);
+  const isTouch = useRef(false);
 
   const label = (
     <>
@@ -22,10 +26,38 @@ export function MechanicChip({ mechanic }) {
     </>
   );
 
+  function handlePointerDown(event) {
+    isTouch.current = event.pointerType === 'touch';
+  }
+
+  function handleClick() {
+    if (isTouch.current) {
+      setIsOpen(true);
+    }
+  }
+
   return (
-    <Tooltip title={mechanic.definition} describeChild arrow enterTouchDelay={0}>
-      <Chip component="li" label={label} size="small" tabIndex={0} sx={styles.root} />
-    </Tooltip>
+    <ClickAwayListener onClickAway={() => setIsOpen(false)}>
+      <Tooltip
+        title={mechanic.definition}
+        describeChild
+        arrow
+        open={isOpen}
+        onOpen={() => setIsOpen(true)}
+        onClose={() => setIsOpen(false)}
+        disableTouchListener
+      >
+        <Chip
+          component="li"
+          label={label}
+          size="small"
+          tabIndex={0}
+          sx={styles.root}
+          onPointerDown={handlePointerDown}
+          onClick={handleClick}
+        />
+      </Tooltip>
+    </ClickAwayListener>
   );
 }
 
