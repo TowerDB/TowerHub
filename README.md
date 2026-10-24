@@ -203,7 +203,8 @@ Then open http://localhost:8080.
    `RAILWAY_PRIVATE_DOMAIN` is the database's private-network address, so the connection never leaves Railway's internal network. Don't use `DATABASE_URL` here: Npgsql doesn't accept the `postgresql://` URL format.
 
 4. In the app service's **Settings**:
-   - **Config-as-code → Railway Config File:** `/railway.json`. It sets the healthcheck (`/api/health`), the restart policy, and watch paths so only changes to the client, server and `Dockerfile` rebuild the app.
+   - **Healthcheck path:** `/api/health` (under Deploy).
+   - **Watch Paths** (under Build): `/Client/**`, `/Server/**`, `/Dockerfile` and `/global.json`, so a migration-only commit doesn't rebuild the app.
    - **Wait for CI:** on, so a commit deploys only after the GitHub Actions checks pass.
 5. Under **Networking**, add the custom domain `towerhub.io` with port `8080`. The API only answers hosts listed in `AllowedHosts`, so the generated `*.up.railway.app` domain gets a 400 unless you add it to that variable.
 
@@ -220,7 +221,7 @@ Add one more service to the project for the migrations:
    FLYWAY_PASSWORD=${{Postgres.PGPASSWORD}}
    ```
 
-3. In **Settings → Config-as-code → Railway Config File**, enter `/Database/railway.json` (the path doesn't follow the root directory). It sets the watch path to `/Database/**` and the restart policy to On Failure, so a successful run stays stopped and a failed one retries up to 5 times. Give the service no domain.
+3. In **Settings**, set **Watch Paths** to `/Database/**` and the restart policy to **On Failure** with 5 retries, so a successful run stays stopped and a failed one retries. Give it no domain and no healthcheck.
 
 It rebuilds when files under `Database/` change, runs `flyway migrate` and exits. A stopped service costs nothing. Check its deploy logs for `Successfully applied` after a deploy that adds a migration. Railway doesn't order services, so the app can start before the migration finishes: write each migration to work with the previous version of the code too, and wait for it to finish before relying on new schema.
 
