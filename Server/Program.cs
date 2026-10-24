@@ -51,13 +51,7 @@ builder.Services.AddHttpClient<SteamNewsClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
-builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>(
-    customTestQuery: async (db, cancellationToken) =>
-    {
-        // The default check swallows the connection error. A query lets it reach the log.
-        await db.Database.ExecuteSqlRawAsync("select 1", cancellationToken);
-        return true;
-    });
+builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>();
 
 builder.Services.AddTowerAuthentication(builder.Configuration);
 
