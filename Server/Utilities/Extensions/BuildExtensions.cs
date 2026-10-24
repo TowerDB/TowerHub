@@ -74,6 +74,7 @@ public static class BuildExtensions
             timeline.SetBonusesAsOf(itemIds, build.PatchId),
             timeline.ChangesSince(itemIds, build.PatchId),
             itemIds.Where(itemId => !timeline.IsInGame(itemId)).Select(timeline.NameOf).ToList(),
+            itemIds.Where(itemId => timeline.IsInGame(itemId) && !timeline.IsEternalInRotation(itemId)).Select(timeline.NameOf).ToList(),
             canEdit);
     }
 }

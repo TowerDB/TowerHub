@@ -8,7 +8,7 @@ namespace Tower.Server.Controllers;
 [Route("api/[controller]")]
 public class SystemController(SystemAccessor system, GuideAccessor guides, BuildAccessor builds, NewsAccessor news) : ControllerBase
 {
-    private const int MinQueryLength = 2;
+    private const int MinQueryLength = 3;
     private const int SearchTakePerKind = 10;
 
     [HttpGet("gamedata")]
@@ -17,7 +17,7 @@ public class SystemController(SystemAccessor system, GuideAccessor guides, Build
         return await system.GetGameDataAsync(cancellationToken);
     }
 
-    /// <summary>Eternals, items, guides, builds and news matching q by name. Fewer than 2 characters matches nothing.</summary>
+    /// <summary>Eternals, items, guides, builds and news matching q by name. Fewer than 3 characters matches nothing.</summary>
     [HttpGet("search")]
     public async Task<List<SearchResult>> SearchAsync(string? q, CancellationToken cancellationToken)
     {

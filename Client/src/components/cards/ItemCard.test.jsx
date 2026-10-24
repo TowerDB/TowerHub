@@ -110,7 +110,7 @@ describe('ItemCard', () => {
     expect(within(card).getAllByRole('heading', { level: 4 }).map((heading) => heading.textContent))
       .toEqual(['Cleave', 'Savage Leap', 'Upgrades']);
     const mechanics = within(card).getByRole('list', { name: 'Mechanics' });
-    expect(within(mechanics).getAllByRole('listitem').map((chip) => chip.textContent))
+    expect(within(mechanics).getAllByRole('button').map((chip) => chip.textContent))
       .toEqual(['Crushing', 'Stun']);
     expect(within(card).getByText('Jump and crush on landing.')).toBeInTheDocument();
 

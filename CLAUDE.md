@@ -2,15 +2,15 @@
 
 ## Project
 
-Tower is the Arkheron database and community hub. It's a monorepo with three parts:
+Tower is the Arkheron database and community hub (https://towerhub.io). It's a monorepo:
 
 - **Client/**: React 19 + Vite + MUI 9 + React Router 8. JavaScript only, never TypeScript.
 - **Server/**: ASP.NET Core Web API on .NET 10 with controllers and EF Core (Npgsql).
-- **Database/**: Versioned SQL migrations that define the schema and load the seed, applied by Flyway. Postgres 18.
+- **Database/**: Versioned SQL migrations (schema and seed) applied by Flyway. Postgres 18.
 
 The prototype at https://bogrodnik.github.io/Tower/ is a **visual reference only**, for colors, layout and feel. Don't copy its code or structure, and don't build its features unless asked.
 
-Current state: the header, a footer linking to the database, content and about pages, blank placeholder pages for the home page and every other route (news articles, profile, users and draft), a news page (searchable and filterable by category, loaded a page at a time from `GET /api/news`) fed by an automatic import of Arkheron's Steam announcements, a blank privacy policy page, a not-found page, an eternals page, an items catalog (searchable, filterable by slot, eternal and mechanics) and a page for each item (icon, slot, name and lore, its abilities, then a changelog from `GET /api/items/{slug}/changelog`), a spotlight page for each eternal (key art with its name, title, lore and set bonus, then a loadout of item and ability icons, where the chosen one shows its card beside its demonstration video or a placeholder, then a changelog of what each patch changed about the eternal, its ability and its items), `GET /api/health`, `GET /api/system/gamedata` (the eternals and the items in the game as of the latest patch, each item naming its eternal) and `GET /api/eternals/{slug}/changelog`, Steam sign-in (`/api/auth/steam/login`, `POST /api/auth/logout`, `GET /api/users/me`, `PUT /api/users/me/username`, a `Users` table, an account menu in the header and a dialog that makes a new user choose a username), guides (a `/guides` list, a page for each guide with its Markdown body, and an editor where creators write a guide at `/guides/new` (linked from the guides page and the profile) and edit or delete one in place on its own page (`?edit` opens the editor), backed by `/api/guides` and a `Guides` table), builds (a `/builds` list, searchable and filterable by tag and eternal and loaded a page at a time from `GET /api/builds`, each card showing its six items, tags and Outdated and Obsolete chips, a page for each build with its name, author, tags, a share button, Outdated and Obsolete chips whose tooltips say what has changed since its patch and which items have left the game, a loadout of gear and consumables shown as they were in its patch, and a plain-text summary, plus an editor where any user with a username publishes a build at `/builds/new` (linked from the profile) and edits or deletes one in place (`?edit`), backed by `/api/builds` and the `Builds` and `BuildTags` tables), `/robots.txt` and a `/sitemap.xml` built from the game data, the guides and the builds, the core data model (eternals, items and abilities, versioned by patch) with a seed migration for the initial data, an in-memory cache of the game data, and an automatic import of each new build from the Arkheron API.
+Features: eternals, items, news (imported from Steam), guides (Markdown), builds, Steam sign-in, a sitemap, and game data versioned by patch and imported from the Arkheron API. Read the code for details.
 
 ## Commands
 
@@ -29,56 +29,40 @@ npm run lint && npm test && npm run build
 dotnet format Tower.slnx --verify-no-changes && dotnet build Tower.slnx --warnaserror && dotnet test Tower.slnx
 ```
 
-Don't verify changes by hand. That means no screenshots, no starting the app or dev servers, and no calling endpoints to check them. The user does that verification.
+Don't verify changes by hand: no screenshots, no starting the app or dev servers, no calling endpoints. The user does that.
 
 ## Coding standards
 
-These apply everywhere. ESLint enforces the JavaScript formatting rules.
-
-- Keep comments short. Only explain what the code can't say itself, such as a reason, a constraint or a gotcha. Never restate what the code does.
-- Always use braces for `if`, `else`, `for` and `while`, even around one statement, and never put the body on the same line as the condition. This applies to C# too.
-- Folder names are camelCase in `Client/` (`components/skeletons`, `utilities/hooks`) and PascalCase everywhere else (`Server/Utilities/Cache`, `Database/Migrations`, `Tests/Fixtures`). Game art folders are the exception: they're named by slug.
-- In C#, every method has a block body with braces. Never use an expression-bodied method (`=>`). Lambdas are fine.
-- In C#, never use `var`, anywhere, including `Tests/`, `foreach` loops, `using` declarations and lambdas. Write the type out (`List<EternalVersion> versions = ...`). Target-typed `new()` is fine. `.editorconfig` makes `dotnet format` flag `var` in `Server/`.
-- In C#, a method never returns a tuple. Declare a record for the result instead.
-- In C#, a type declares its fields, properties, nested records and nested classes first, then its constructors and methods.
-- In JavaScript, end every statement with a semicolon.
-- In JavaScript, put `else` and `else if` on a new line after the closing brace, never `} else {`:
-
-```js
-if (isLoading) {
-  return null;
-}
-else if (error) {
-  return <ErrorMessage />;
-}
-else {
-  return <Items />;
-}
-```
+- Keep comments short. Only explain a reason, constraint or gotcha, never what the code does.
+- Always use braces for `if`, `else`, `for` and `while`, even around one statement, with the body on its own line. This applies to C# too.
+- Folders are camelCase in `Client/` (`components/skeletons`) and PascalCase elsewhere (`Server/Utilities/Cache`). Game art folders are named by slug.
+- JavaScript: end every statement with a semicolon, and put `else` / `else if` on a new line after the closing brace (`}` newline `else {`).
+- C#:
+  - Every method has a block body. No expression-bodied methods (lambdas are fine).
+  - Never use `var`, anywhere (including `Tests/`, `foreach`, `using`, lambdas). Target-typed `new()` is fine.
+  - A method never returns a tuple; declare a record.
+  - A type declares fields, properties and nested types first, then constructors and methods.
 
 ## Client
 
-- A prop that holds a component or JSX element is PascalCase (`Icon={StarIcon}`, `component={RouterLink}` is MUI's and exempt).
-- Use function components, one component per file. The exceptions are a skeleton, which can be a local component in the module it stands in for, and a part only that component uses (`CardHeader` in `Card.jsx`). Component files are PascalCase (`Header.jsx`); hooks and helpers are camelCase (`useTheme.js`), with hooks in `utilities/hooks/`.
-- Use named exports (`export function Header`, imported as `import { Header } from './Header'`). Use a default export only where something requires one, such as a config file (`vite.config.js`).
-- `components/` holds reusable UI, and `components/skeletons/` holds reusable skeletons for things like cards and lists (`CardSkeleton`). `pages/` holds route components named `XxxPage.jsx`, registered in `routes.js` as children of the `Layout` route. Each loads through the route's `lazy`, so every page is its own chunk; don't use `React.lazy` or a `Suspense` boundary for pages. `utilities/` holds hooks and helpers. `assets/` holds files imported from code. Game art has a folder per eternal or item, named by its slug (`assets/eternals/ravah/keyart.webp`, `assets/items/wrath-cleaver/icon.webp`), and components look it up by slug with `import.meta.glob`.
-- A component has a single `return`. To choose what it renders, chain ternaries inside it (`isLoading ? <Skeleton /> : items ? <Items /> : null`) rather than returning early or using `if`/`else`.
-- Show loading with skeletons (MUI `Skeleton`) shaped like the content they stand in for, not spinners. Give the skeleton's container `role="progressbar"` and an `aria-label` such as "Loading eternals".
-- Report errors with toasts, not inline `Alert`s. Call `showToast(message, severity)` from `useToast`. A failed `api` request already shows its own toast, so never toast it again. All toasts go through `ToastProvider`, which shows them in the bottom right; don't render a `Snackbar` anywhere else.
+- Function components, one per file, with named exports (default only where required, e.g. `vite.config.js`). Exceptions: a skeleton can be local to the module it stands in for, and a part only one component uses can share its file. Component files are PascalCase; hooks and helpers are camelCase, hooks in `utilities/hooks/`.
+- A prop holding a component or JSX element is PascalCase (`Icon={StarIcon}`).
+- Layout: `components/` (reusable UI, `components/skeletons/`), `pages/` (`XxxPage.jsx`, registered in `routes.js` under `Layout`, loaded through the route's `lazy`; no `React.lazy` or `Suspense` for pages), `utilities/`, `assets/`. Game art lives in `assets/eternals/{slug}/` and `assets/items/{slug}/`, looked up by slug with `import.meta.glob`.
+- A component has a single `return`. Choose what to render with chained ternaries, not early returns or `if`/`else`.
+- Loading: MUI `Skeleton` shaped like the content, never spinners. The container gets `role="progressbar"` and an `aria-label` ("Loading eternals").
+- Errors: toasts via `showToast(message, severity)` from `useToast`, never inline `Alert`s or a `Snackbar` outside `ToastProvider`. A failed `api` request already toasts, so don't toast it again.
 - Import routing from `react-router`, not `react-router-dom`.
-- Style components with the style-object pattern below. Don't use CSS files, the `style` prop or styled-components. MUI 9 removed system props, so `<Box p={2}>` no longer works.
-- Call the API with relative `/api/...` URLs. Every request goes through `api` in `utilities/api.js`, grouped by resource (`api.guides.create`). Read with `useApi(load, key)` from `utilities/hooks/useApi`, such as `useApi((signal) => api.eternals.get(slug, signal), slug)`. It loads again when `key` changes and returns `{ data, error, isLoading, setData }`. Call writes from an event handler. When a request fails, `api` shows the API's reason in a toast through `ToastProvider` and then throws it as the error's message, with the response's `status` on the error. A status the caller handles itself, such as the 404 for a missing guide, goes in that request's `expected` list and shows no toast. Catch a failed write only to reset state, such as `isSaving`.
-- A list filtered in memory passes `FilterGrid` its `items` and the filters from `useFilters(config)`, and each filter has a `match`. A list the server filters and pages, such as the news, passes `useFilters(config, { pageSize, load })` instead, where `load(query, signal)` resolves to `{ items, total }`. `FilterGrid` then shows the pages it loads: the card variant's Load more adds the next page, and the list variant's page controls swap pages.
-- Render Markdown that users write, such as a guide's body, with `MarkdownBody` from `components/markdown/`. It never builds an HTML string, so HTML in the Markdown shows as text: never add `rehype-raw`. Every link and image passes through `resolveLink`. An image loads from a path on this site or any web address, with `referrerPolicy="no-referrer"`, and anything else shows its caption. `MarkdownReference`, the editor's cheat sheet, lists what `MarkdownBody` renders, so a change to one needs the same change to the other.
-- Every page renders `<PageMeta>` with its `title` and `description`, which React puts in the document head. A page with a fixed address, such as `/items`, is listed in `SitemapController`. A page whose addresses come from data, such as `/items/{slug}`, passes `noIndex` until it's designed. Then drop `noIndex` and add the query that lists its paths to `SitemapController`. Private pages, such as `/profile`, always pass `noIndex` and stay out of the sitemap.
-- `public/robots.txt` is a static file. It must never disallow `/api`, because crawlers fetch from it to render pages. It disallows the profile pages, `/profile` and `/users/`, which also always pass `noIndex`.
-- Read the signed-in user with `useCurrentUser`. It reads from `CurrentUserProvider`, which wraps the app, loads `/api/users/me` once and treats a 401 as signed out rather than an error. `user.username` is null until the user chooses one in `UsernameForm` on the profile page. The form's username pattern must match `SetUsernameRequest.Pattern` on the server. Sign-in is a plain link to `/api/auth/steam/login?returnUrl=...`, never a fetch, because the browser has to go to Steam.
-- Tests use Vitest + Testing Library, in `*.test.jsx` files next to the code. Query by role or text. Import `describe`/`it`/`expect` from `vitest`, because globals are off.
+- API: relative `/api/...` URLs, always through `api` in `utilities/api.js`, grouped by resource (`api.guides.create`). Read with `useApi(load, key)` (returns `{ data, error, isLoading, setData }`); call writes from event handlers. A failed request throws an error with the API's reason as `message` and the response `status`. A status the caller handles itself (e.g. a 404) goes in that request's `expected` list and shows no toast. Catch a failed write only to reset state.
+- Filtered lists: for in-memory filtering pass `FilterGrid` its `items` and `useFilters(config)`, each filter with a `match`. For server-filtered, paged lists use `useFilters(config, { pageSize, load })`, where `load(query, signal)` resolves to `{ items, total }`.
+- Markdown written by users renders with `MarkdownBody` (`components/markdown/`). Never add `rehype-raw`; every link and image goes through `resolveLink`. `MarkdownReference` (the editor's cheat sheet) must list what `MarkdownBody` renders, so change both together.
+- Every page renders `<PageMeta>` with `title` and `description`. A fixed-address page is listed in `SitemapController`. A data-driven page (`/items/{slug}`) passes `noIndex` until designed, then drops it and adds its path query to `SitemapController`. Private pages (`/profile`) always pass `noIndex` and stay out of the sitemap.
+- `public/robots.txt` is static. It must never disallow `/api`; it disallows `/profile` and `/users/`.
+- The signed-in user comes from `useCurrentUser` (`CurrentUserProvider` loads `/api/users/me` once; a 401 means signed out). `user.username` is null until chosen in `UsernameForm`, whose pattern must match `SetUsernameRequest.Pattern`. Sign-in is a plain link to `/api/auth/steam/login?returnUrl=...`, never a fetch.
+- Tests: Vitest + Testing Library in `*.test.jsx` next to the code. Query by role or text. Import `describe`/`it`/`expect` from `vitest` (globals are off).
 
-### Component styling
+### Styling
 
-Keep JSX markup free of style values. Each component builds its styles from the theme in a `getStyles(theme)` function below the component, with one key per element or section (`root`, `header`, `card`), and applies them with `sx`:
+Keep JSX free of style values. Each component builds styles from the theme in a `getStyles(theme)` function below it, one key per element, applied with `sx`:
 
 ```jsx
 export function ItemCard({ item }) {
@@ -94,104 +78,78 @@ export function ItemCard({ item }) {
 
 function getStyles(theme) {
   return {
-    root: {
-      p: 2,
-      bgcolor: theme.palette.background.paper,
-      border: `1px solid ${theme.palette.divider}`,
-    },
-    title: {
-      color: theme.palette.primary.main,
-    },
+    root: { p: 2, bgcolor: theme.palette.background.paper },
+    title: { color: theme.palette.primary.main },
   };
 }
 ```
 
-- Apply style objects with `sx`, not `style`. Only `sx` supports responsive breakpoint values, hover and other states, and theme spacing units.
-- Props that choose a variant or behavior (`variant`, `component`, `position`, `underline`) stay in the markup. Anything that's CSS goes in the style object.
-
-### Theme: `src/utilities/theme.js`
-
-Dark mode only. **Never hardcode colors, fonts, px spacing, radii or shadows in a component.**
-
-- Take colors from `theme.palette`: `primary.main`, `secondary.main`, `warning.main`, `error.main`, `text.primary`, `text.secondary`, `text.muted`, `background.default`, `background.paper` and `divider`.
-- Spacing is in MUI units, where 1 = 8px, so `p: 2` is 16px. `borderRadius: 1` is 6px; use `tokens.radius.sm` or `.lg` for 3px or 10px.
-- For typography, use the `variant` prop: `h1`–`h6` are Rajdhani, `body1`/`body2`/`caption` are Inter, and `brand` is the TOWER wordmark.
-- `theme.tokens` holds values MUI has no slot for: `layout` (maxWidth, gutter, pageY, sectionGap, headerHeight), `shadows` (glows), `gradients`, `radius`, `motion` (easings, durations, stagger and keyframes), and the raw `colors` and `fonts`.
-- Animate with the keyframes in `tokens.motion`, applied through `animation` in a style object. For something arriving, spread `entrance(theme, order)` from `utilities/motion.js`; `order` staggers siblings. The keyframes move with `translate` and `scale`, not `transform`, so they don't fight an element's own transform. Reduced motion is handled once in the theme's `CssBaseline`, so components don't check `prefers-reduced-motion`.
-- Read the theme with `useTheme` from `src/utilities/hooks/useTheme`. ESLint blocks MUI's own `useTheme`.
-- A new design value goes into `theme.js` first. A style that repeats across the app belongs in a `components` override in the theme, not copied between style objects.
-- `<Container>` already applies the 1400px max width and the side gutters. `Layout` wraps every page in one, so pages must not add their own horizontal padding.
-- `text.muted` has a 4.4:1 contrast ratio, just under WCAG AA for small text. Use it only for de-emphasized text. Anything users need to read gets `text.secondary` or brighter.
+- No CSS files, `style` prop, styled-components or MUI system props (`<Box p={2}>` no longer works). Props that choose a variant or behavior (`variant`, `component`, `position`) stay in the markup; anything that's CSS goes in the style object.
+- Dark mode only, theme in `src/utilities/theme.js`. **Never hardcode colors, fonts, px spacing, radii or shadows.** A new design value goes into `theme.js` first, and a style repeated across the app becomes a `components` override there.
+- Colors: `theme.palette` (`primary.main`, `secondary.main`, `warning.main`, `error.main`, `text.primary|secondary|muted`, `background.default|paper`, `divider`). `text.muted` is just under WCAG AA, so use it only for de-emphasized text.
+- Spacing is in MUI units (1 = 8px). `borderRadius: 1` is 6px; `tokens.radius.sm|lg` give 3px or 10px.
+- Typography: the `variant` prop. `h1`–`h6` are Rajdhani, `body1`/`body2`/`caption` are Inter, `brand` is the TOWER wordmark.
+- `theme.tokens` holds `layout`, `shadows`, `gradients`, `radius`, `motion`, `colors` and `fonts`.
+- Animate with `tokens.motion` keyframes through `animation`; for arrivals spread `entrance(theme, order)` from `utilities/motion.js`. Keyframes use `translate`/`scale`, not `transform`. Reduced motion is handled in the theme, so don't check it.
+- Use `useTheme` from `src/utilities/hooks/useTheme` (ESLint blocks MUI's).
+- `Layout` wraps pages in a `<Container>` that sets the max width and gutters, so pages add no horizontal padding.
 
 ### Mobile first
 
-- Build for a 375px phone first. Base styles are the phone layout; add wider layouts with responsive values in style objects, such as `flexDirection: { xs: 'column', md: 'row' }` or `[theme.breakpoints.up('md')]: { ... }`. Avoid `breakpoints.down`.
-- Use MUI's default breakpoints only: sm 600, md 900, lg 1200, xl 1536.
-- Make touch targets at least 44×44px. Nothing may depend on hover alone.
-- Nothing may scroll horizontally at 320px. Wide content such as tables scrolls inside its own container.
-- Use `dvh`, not `vh`, for full-height layouts.
-- Prefer responsive style values over `useMediaQuery`. Use JS breakpoint checks only for behavior CSS can't express.
-- `viewport-fit=cover` is on, so anything pinned to a screen edge must pad with `env(safe-area-inset-*)`.
+- Base styles are the 375px phone layout; widen with responsive values (`flexDirection: { xs: 'column', md: 'row' }`) or `theme.breakpoints.up`. Avoid `breakpoints.down` and `useMediaQuery`.
+- Default MUI breakpoints only (sm 600, md 900, lg 1200, xl 1536).
+- Touch targets at least 44×44px, nothing hover-only, nothing scrolling horizontally at 320px (wide content scrolls in its own container).
+- Use `dvh`, not `vh`. `viewport-fit=cover` is on, so edge-pinned elements pad with `env(safe-area-inset-*)`.
 
 ## Server
 
 - Namespaces follow the folder path (`Server/Utilities/Cache` → `Tower.Server.Utilities.Cache`).
-- Requests flow controller → accessor → `TowerDbContext`. Controllers only deal with HTTP: routing, validation and status codes. They never use the DbContext directly. Accessors own the queries and are registered in `Program.cs` with `AddScoped`.
-- Accessors project straight into response models with `Select` rather than loading entities with `Include` and mapping them afterwards. A projection used in more than one query is a static `Expression<Func<...>>` in `Utilities/Expressions.cs`. A whole query projection can be an `IQueryable` extension in `Utilities/Extensions/`, such as `EternalExtensions.SelectDetails`. Extensions never take the DbContext; they reach related rows through navigations, such as `Item.Latest` and `Ability.Latest`.
-- Controllers use `[ApiController]` and `[Route("api/[controller]")]`, and every route lives under `/api`. The one exception is `SitemapController`, which serves `/sitemap.xml` at the root because crawlers look for it there.
-- `Models/Entities/` holds entity classes that map 1:1 to tables and views (`Tower.Server.Models.Entities`), `Models/Responses/` the response models, and `Models/Arkheron/` the Arkheron API's payloads. Never return entities from a controller; map them to response models first.
-- News is imported the same way, with no background job. `NewsAccessor` waits on `NewsCache`, which checks Steam's news API once 30 minutes have passed since its last check. `SteamNewsImporter` reads back from the newest announcement until it reaches one it already has, converts each one's BBCode to Markdown with `SteamMarkupExtensions`, and saves it as an article by Arkheron Official, with the cover art from Steam's events page when it has one. News articles have a page at `/news/{slug}` and are in the sitemap.
-- Controllers read game data from `GameDataCache`, which holds all of it in memory. There's no background job: the cache goes cold 4 hours after it last checked api.arkheron.net, and the next request checks `items/index.json` again, with concurrent requests waiting on the same check. When its `version` isn't a patch yet, `ArkheronImporter` imports the build and the data is reloaded. Otherwise only the time of the check changes. Edits made straight to the database only show after a restart.
-- Sign-in is Steam OpenID plus an auth cookie, `towerhub.auth`. `SteamSignIn` saves the user through `UserAccessor`, then leaves only the user's `Id` in the cookie, as `ClaimTypes.NameIdentifier`. Read a user's role and ban from `Users` on each request, never from claims, so changes apply at once. The keys that encrypt the cookie live only in the container, so each deploy or restart signs everyone out. When a request still comes back 401, `api` tells `CurrentUserProvider`, which shows the user signed out.
-- TowerHub Official and Arkheron Official are TowerHub's own accounts, which publish news. `V1__Initial.sql` adds them with the made-up Steam IDs 1 and 2, which no real account has, so no one can sign in to them. Tests that delete users keep them (`user.SteamId > 2`).
-- A new user has no username (`Users.Username` is null) until they choose one, and `UserAccessor.SetUsernameAsync` sets it only while it's still null, so it never changes. Usernames are 3 to 20 ASCII letters, numbers, underscores or hyphens, unique regardless of case. Names in `UserAccessor.ReservedUsernames` (admin, towerhub, steam and the like, ignoring case, `_` and `-`) count as taken. Anything that shows or publishes under a user's name must refuse a user with no username yet.
-- Creators and admins write guides. An author edits and deletes their own, and an admin anyone's (`CurrentUser.CanWrite` and `CanEdit`). A banned user can't write, and a user with no username can't publish. `GuidesController` reads all of this from the database on every request, so a new role or a ban applies at once.
-- Any user with a username publishes builds, and an author edits and deletes their own, and an admin anyone's (`CurrentUser.CanPublishBuilds` and `CanEditBuild`). A banned user can't do any of these. Every save locks the build to the current patch. `BuildsController` checks that each item is in its slot and in the game, meaning its own latest version is active: an eternal leaving rotation doesn't take its items out, and doesn't make a build outdated or obsolete.
-- `GameDataCache` loads every version once, through `HistoryAccessor`, and builds both the changelogs and a `GameTimeline` from it. `GameTimeline` reads an item as of any patch and diffs it straight against its latest version, which is how a build gets its locked-in items and what has changed since.
-- Changelogs are derived from the versions, never stored. Each version becomes an `IVersionSnapshot` that breaks it into `Fact`s, `FactDiff` compares each version's facts with the one before, and `ChangelogBuilder` groups the changes by patch. To give something else a changelog, write a snapshot for it. A snapshot leaves out what players don't see, such as `IconPath`, so a version that changed only that adds no entry. The first patch on record is where history starts, so nothing in it counts as new.
-- Enums live in `Enums/` (`Tower.Server.Enums`), not `Models/`.
-- JSON writes enums by name (`"Weapon"`), not as numbers, through the `JsonStringEnumConverter` in `Program.cs`.
-- Use async throughout and pass `CancellationToken`. Use `AsNoTracking()` for read-only queries.
-- The connection string is `ConnectionStrings:Tower`. Only the local Docker credentials belong in `appsettings.Development.json`.
-- Tests use NUnit in `Tests/`. `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema by running the migrations in version order, leaving out the seed. `TowerApiFactory` runs the API in memory against it, with `FakeArkheron` in place of the live API (offline unless a test turns it on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`), `FakeSteam` in place of Steam's news API (offline unless a test turns it on; online it serves the announcements a test gives it) and a `TestClock` tests can move. Tests that commit call `ResetAsync` to empty the tables, except for TowerHub's own accounts, and the caches.
+- Flow is controller → accessor → `TowerDbContext`. Controllers handle only HTTP (routing, validation, status codes) and never touch the DbContext. Accessors own the queries and are registered with `AddScoped` in `Program.cs`.
+- Accessors project into response models with `Select`, not `Include` plus mapping. A projection used more than once is a static `Expression<Func<...>>` in `Utilities/Expressions.cs`, or an `IQueryable` extension in `Utilities/Extensions/` (e.g. `EternalExtensions.SelectDetails`). Extensions never take the DbContext; they use navigations like `Item.Latest`.
+- Controllers use `[ApiController]` and `[Route("api/[controller]")]`; every route is under `/api` except `SitemapController` (`/sitemap.xml`).
+- `Models/Entities/` maps 1:1 to tables and views, `Models/Responses/` holds response models, `Models/Arkheron/` the Arkheron API payloads. Never return entities. Enums live in `Enums/`.
+- JSON writes enums by name via `JsonStringEnumConverter` in `Program.cs`.
+- Async throughout with `CancellationToken`; `AsNoTracking()` for read-only queries.
+- Connection string is `ConnectionStrings:Tower`; only local Docker credentials go in `appsettings.Development.json`.
+- **Game data cache:** controllers read from `GameDataCache`, which holds everything in memory. No background job: it goes cold 4 hours after its last check of api.arkheron.net, the next request rechecks `items/index.json` (concurrent requests share one check), and if `version` isn't a patch yet `ArkheronImporter` imports it and the data reloads. Direct database edits only show after a restart.
+- **News:** no background job. `NewsAccessor` waits on `NewsCache`, which checks Steam once 30 minutes have passed. `SteamNewsImporter` reads back from the newest announcement until it hits one it has, converts BBCode to Markdown (`SteamMarkupExtensions`), and saves it as an article by Arkheron Official.
+- **Sign-in:** Steam OpenID plus the `towerhub.auth` cookie. `SteamSignIn` saves the user via `UserAccessor` and leaves only the `Id` in the cookie (`ClaimTypes.NameIdentifier`). Read role and ban from `Users` on each request, never from claims. Encryption keys live only in the container, so each deploy signs everyone out (by design; never persist them). A 401 makes `api` tell `CurrentUserProvider`, which shows the user signed out.
+- **Official accounts:** TowerHub Official and Arkheron Official are added by `V1__Initial.sql` with made-up Steam IDs 1 and 2, so no one can sign in to them. Tests that delete users keep them (`user.SteamId > 2`).
+- **Usernames:** null until chosen. `UserAccessor.SetUsernameAsync` sets it only while null, so it never changes. 3–20 ASCII letters, numbers, underscores or hyphens, unique case-insensitively. `UserAccessor.ReservedUsernames` (ignoring case, `_` and `-`) count as taken. Anything shown or published under a user's name must refuse a user with no username.
+- **Guides:** creators and admins write them; an author edits and deletes their own, an admin anyone's (`CurrentUser.CanWrite`, `CanEdit`). Banned users can't write; users with no username can't publish. `GuidesController` reads this from the database every request.
+- **Builds:** any user with a username publishes; an author edits and deletes their own, an admin anyone's (`CurrentUser.CanPublishBuilds`, `CanEditBuild`). Banned users can't. Every save locks the build to the current patch. `BuildsController` checks each item is in its slot and in the game (its own latest version is active). An eternal leaving rotation doesn't remove its items or make a build outdated or obsolete.
+- **History:** `GameDataCache` loads every version once through `HistoryAccessor` and builds the changelogs and a `GameTimeline`. `GameTimeline` reads an item as of any patch and diffs it against its latest, which is how a build gets its locked-in items and what changed since.
+- **Changelogs** are derived, never stored. Each version becomes an `IVersionSnapshot` of `Fact`s, `FactDiff` compares consecutive versions, and `ChangelogBuilder` groups by patch. To give something a changelog, write a snapshot. Snapshots omit what players don't see (e.g. `IconPath`), and the first patch on record counts as nothing new.
+- **Tests** use NUnit in `Tests/`. `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema from the migrations, leaving out the seed. `TowerApiFactory` runs the API in memory with `FakeArkheron` (offline unless turned on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`), `FakeSteam` (offline unless turned on) and a movable `TestClock`. Tests that commit call `ResetAsync`, which empties the tables except TowerHub's own accounts, and the caches.
 
 ## Database
 
-- The SQL in `Database/Migrations/` owns the schema. EF Core only maps onto it. Never use `dotnet ef migrations`, `EnsureCreated` or `Migrate`.
-- Migrations are Flyway files (`V3__AddNewsSlug.sql`, the next after the seed), applied in version order. Flyway runs each one a database hasn't had yet in its own transaction and records it in `flyway_schema_history`. The API never migrates. Locally, `docker compose up -d` runs Flyway; on Railway, a separate service built from `Database/Dockerfile` runs it on each deploy. Don't hand-roll a runner.
-- A migration that has shipped is never edited: to change the schema, add the next numbered file with the `ALTER`, and update the entity class and `DbSet`. Write each so the previous version of the code still works with it, because that version serves until the deploy finishes. Don't run migrations against a real database yourself.
-- `V1__Initial.sql` is the whole schema, plus TowerHub's own accounts. A view is changed with `create or replace view` in a new migration. Views read only tables, never other views, and each one gets a read-only entity in `Server/Models/Entities` mapped with `ToView`.
-- `V2__Seed.sql` loads the initial game data (patch 0.23.0, the Arkheron API build it came from) as a single DO block. It also has the history of each eternal and item back to 0.16.0, worked back from the patch notes at arkheron.com/en_US/news, so each one's latest version is still the 0.23.0 build. Tests leave it out and load it with `TestDatabase.SeedAsync`, so a schema change must keep it working.
-- **Names are PascalCase with no underscores:** plural tables (`Items`), columns (`GameIdentifier`), singular enum types (`ItemSlot`), enum values (`'Consumable'`), and the names of constraints and indexes you declare (`"AbilityVersionsAbilityIdPatchIdKey"`, `"ItemsEternalIdIndex"`). Postgres's generated names for primary keys, foreign keys and single-column `unique` are fine.
-- Postgres folds unquoted names to lowercase, so always double-quote them, in scripts and in any raw SQL: `select "Name" from "Items"`. EF Core's default names match, so no naming convention is configured.
-- Default primary key: `"Id" integer generated always as identity primary key`. The dataset is small, so use `integer` for keys, not `bigint`. `Eternals` is the exception: its `Id` is the game's E number (E04 → 4), set explicitly. Use `timestamptz` for timestamps.
-- Keep tables normalized:
-  - No either/or nullable foreign keys. When a row can belong to different kinds of owner, the owners point at it instead (`Eternals.AbilityId`, `ItemAbilities`).
-  - Prefer a column that only some rows use over a separate subtype table, such as `ItemVersions.MaxStackCount`, which only matters for consumables.
-  - Optional numbers that vary by ability level (cooldown, ammo, reload time) are `AbilityStats` rows with a `Unit`, not nullable columns.
-  - Don't store what can be derived.
-- A Postgres enum needs three things: `CREATE TYPE` in `Enums/`, a C# enum in `Server/Enums` whose member names match its values exactly, and a registration in `Program.cs`: `.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)`. Without the null name translator, Npgsql would expect snake_case values.
-- A value added with `ALTER TYPE ... ADD VALUE` can't be used in the transaction that adds it.
-- Game data is versioned by patch. Each entity has a stable identity table (`Eternals`, `Items`, `Abilities`) and a `...Versions` table. A version row is written only for a patch that changed something, and the state as of a patch is each entity's latest version released on or before it. An `AbilityVersions` row is a full snapshot: its levels, stats and mechanics hang off it. Correct data-entry mistakes in place; only real game changes get a new version.
-- Each new Arkheron build becomes a patch named after its version. The importer writes a version only for what changed and carries over what the API doesn't have: `DamageText`, `UpgradeEffect`, an eternal's `Title` and `Description`, and `IsActive`. It never changes glossary definitions, and new eternals and items start out of the game. Its mapping (mechanic names, stats from `cooldownSeconds`, `ammo` and the rest) must reproduce `V2__Seed.sql`; `Import_WritesNoVersions_WhenTheBuildChangedNothing` fails if it doesn't, and `Import_LosesNothing_WhenTheBuildChangesEverything` checks nothing curated is lost.
-- A build locks in the game as of its `PatchId`, the patch current when it was last saved, and every save moves it to the current patch. Read its items, their abilities and their eternals' set bonuses as of that patch, never the latest. Comparing them with their latest versions shows what has changed since. A build has no history of its own.
-- The "latest version" rule lives in the `Latest...Versions` views (`LatestItemVersions`), which point each entity at its current version. Query through them rather than ordering versions in C#.
+- The SQL in `Database/Migrations/` owns the schema; EF Core only maps onto it. Never use `dotnet ef migrations`, `EnsureCreated` or `Migrate`, and don't hand-roll a runner. Flyway applies each new file in its own transaction (locally via `docker compose up -d`, on Railway via a separate service built from `Database/Dockerfile`). The API never migrates. Don't run migrations against a real database.
+- Files are `V3__AddNewsSlug.sql` and so on, in version order. A shipped migration is never edited: add the next file with the `ALTER`, and update the entity and `DbSet`. Write each so the previous code still works with it, since that code serves until the deploy finishes.
+- `V1__Initial.sql` is the whole schema plus TowerHub's own accounts. Change a view with `create or replace view` in a new migration. Views read only tables, never other views, and each gets a read-only entity mapped with `ToView`.
+- `V2__Seed.sql` loads patch 0.23.0 as one DO block, plus each eternal's and item's history back to 0.16.0 from the patch notes at arkheron.com/en_US/news. Tests load it with `TestDatabase.SeedAsync`, so schema changes must keep it working.
+- **Naming:** PascalCase with no underscores for plural tables (`Items`), columns, singular enum types (`ItemSlot`), enum values, and declared constraints and indexes (`"ItemsEternalIdIndex"`). Postgres's generated names for primary keys, foreign keys and single-column `unique` are fine. Always double-quote names, in scripts and raw SQL; no naming convention is configured because EF's defaults match.
+- **Keys:** `"Id" integer generated always as identity primary key` (`integer`, not `bigint`). `Eternals.Id` is the game's E number (E04 → 4), set explicitly. Timestamps are `timestamptz`.
+- **Normalization:** no either/or nullable foreign keys (owners point at the shared row, e.g. `Eternals.AbilityId`, `ItemAbilities`). Prefer a column only some rows use over a subtype table (`ItemVersions.MaxStackCount`). Optional numbers varying by ability level are `AbilityStats` rows with a `Unit`, not nullable columns. Don't store what can be derived.
+- **Enums** need `CREATE TYPE` in `Enums/`, a C# enum in `Server/Enums` with member names matching the values exactly, and `.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)` in `Program.cs` (without the null translator Npgsql expects snake_case). A value from `ALTER TYPE ... ADD VALUE` can't be used in the same transaction.
+- **Versioning:** each entity has an identity table (`Eternals`, `Items`, `Abilities`) and a `...Versions` table. A version row is written only for a patch that changed something; the state as of a patch is each entity's latest version on or before it. An `AbilityVersions` row is a full snapshot (levels, stats and mechanics hang off it). Fix data-entry mistakes in place; only real game changes get a new version. The "latest version" rule lives in the `Latest...Versions` views, so query through them rather than ordering in C#.
+- **Importer:** each new Arkheron build becomes a patch named after its version, with a version written only for what changed. It carries over what the API lacks (`DamageText`, `UpgradeEffect`, an eternal's `Title` and `Description`, `IsActive`), never changes glossary definitions, and starts new eternals and items out of the game. Its mapping must reproduce `V2__Seed.sql`; `Import_WritesNoVersions_WhenTheBuildChangedNothing` and `Import_LosesNothing_WhenTheBuildChangesEverything` guard this.
+- **Builds** lock in the game as of their `PatchId` (the current patch at last save). Read their items, abilities and set bonuses as of that patch, never the latest; comparing with the latest shows what changed since. A build has no history of its own.
 
 ## Privacy policy
 
-The privacy policy page (`Client/src/pages/privacy/PrivacyPolicyPage.jsx`) is blank on purpose, and the owner will write it later. Don't check features against it, don't bring it up, and don't add policy updates to plans.
+`Client/src/pages/privacy/PrivacyPolicyPage.jsx` is blank on purpose; the owner will write it. Don't check features against it, bring it up, or add policy updates to plans.
 
-## Configuration and deployment
+## Deployment
 
-- The site lives at https://towerhub.io. `Client/public/robots.txt`, `PageMeta` and `SitemapController` each write the domain out, so a domain change means updating all three.
-- The app ships as one container (`Dockerfile`). The API serves the built client from `wwwroot` and returns `index.html` for any route that isn't an API route or a file, so client routes work on refresh. Unknown `/api` routes return 404.
-- Railway ends HTTPS at its proxy, so the app takes the scheme and host from `X-Forwarded-Proto` and `X-Forwarded-Host`, trusting any sender because only that proxy can reach it. Steam's return address and the cookie's `Secure` flag depend on it.
-- Postgres runs as its own Railway service with no public access, reached only over the private network. It is never part of the app image. Schema changes are migrations, applied by the separate Flyway service. Railway doesn't order services, so a migration may finish after the new code starts. Railway settings (healthcheck, watch paths, restart policy) are set in the dashboard, not in a `railway.json`, because Railway deprecated config as code.
-- If Server gains a reference to a new project, add that project's `.csproj` to the restore step in the `Dockerfile`. The migrations don't go in the app image: `Database/Dockerfile` builds the Flyway image for the migrate service.
-- Configuration comes from appsettings plus environment variables (`Section__Key`). There's no `.env` file. A new setting gets a key in `appsettings.json` (empty if it's a secret), `dotnet user-secrets` for local secrets, and a Railway variable for production. Document it in the README's Configuration table.
-- Never commit secrets, and never put them in the `Dockerfile` or in `VITE_*` variables. Vite compiles those into the public JavaScript.
+- One container (`Dockerfile`): the API serves the built client from `wwwroot` and returns `index.html` for any non-API, non-file route. Unknown `/api` routes return 404. If Server references a new project, add its `.csproj` to the Dockerfile's restore step.
+- `Client/public/robots.txt`, `PageMeta` and `SitemapController` each write the domain out, so a domain change updates all three.
+- Railway ends HTTPS at its proxy, so the app trusts `X-Forwarded-Proto` and `X-Forwarded-Host` (only that proxy can reach it). Steam's return address and the cookie's `Secure` flag depend on it.
+- Postgres is its own private Railway service, never in the app image. Railway doesn't order services, so a migration may finish after the new code starts. Railway settings are set in the dashboard, not a `railway.json`.
+- Config comes from appsettings plus environment variables (`Section__Key`); there's no `.env`. A new setting gets a key in `appsettings.json` (empty if secret), `dotnet user-secrets` locally, a Railway variable in production, and a row in the README's Configuration table.
+- Never commit secrets or put them in the `Dockerfile` or `VITE_*` variables (Vite compiles those into public JavaScript).
 
 ## Git and CI
 
-- The default branch is `main`. `.github/workflows/ci.yml` runs on pushes to `main` and on every pull request.
-- npm and NuGet packages are pinned through `package-lock.json` and exact `Version` attributes. When adding packages, prefer releases that are at least two weeks old.
+- Default branch is `main`. `.github/workflows/ci.yml` runs on pushes to `main` and every pull request.
+- Packages are pinned via `package-lock.json` and exact NuGet `Version` attributes. Prefer releases at least two weeks old.

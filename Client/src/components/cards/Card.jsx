@@ -18,7 +18,7 @@ export function Card({ id, iconUrl, Title, subtitle, accent, Tags, children }) {
             Title={Title}
             subtitle={subtitle}
             accent={accent}
-            Tags={Tags}
+            endAdornment={Tags}
           />
         )
       }
@@ -29,14 +29,14 @@ export function Card({ id, iconUrl, Title, subtitle, accent, Tags, children }) {
 
 // An icon beside a small subtitle line and the title. The accent, if any, follows the subtitle in
 // the theme's accent color. The Tags, if any, such as chips, sits at the far end.
-function CardHeader({ id, iconUrl, Title, subtitle, accent, Tags }) {
+function CardHeader({ id, iconUrl, Title, subtitle, accent, endAdornment }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Box sx={styles.header}>
       <IconTile src={iconUrl} aspectRatio="1" />
-      {Tags && <Box sx={styles.tags}>{Tags}</Box>}
+      {endAdornment && <Box sx={styles.tags}>{endAdornment}</Box>}
       <Box sx={styles.headerText}>
         <Typography variant="overline" component="p">
           {subtitle}

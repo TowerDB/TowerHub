@@ -18,13 +18,14 @@ public class GameDataCache(IServiceScopeFactory scopes, TimeProvider time, ILogg
     private Task<GameData>? _data;
     private DateTimeOffset? _checkedAt;
 
-    public async Task<GameData> GetAsync(CancellationToken cancellationToken)
+    /// <summary>With bypassCheck, a cold cache isn't rechecked against the Arkheron API, so navbar search never waits on it.</summary>
+    public async Task<GameData> GetAsync(CancellationToken cancellationToken, bool bypassCheck = false)
     {
         Task<GameData> data;
         lock (_lock)
         {
             DateTimeOffset now = time.GetUtcNow();
-            if (_checkedAt is not DateTimeOffset checkedAt || now - checkedAt >= CheckAfter)
+            if (!bypassCheck && (_checkedAt is not DateTimeOffset checkedAt || now - checkedAt >= CheckAfter))
             {
                 // Marked as checked now, so requests that arrive during the check wait for it rather than start another.
                 _checkedAt = now;

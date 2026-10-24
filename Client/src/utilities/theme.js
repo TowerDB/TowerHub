@@ -15,6 +15,7 @@ const colors = {
   tealGlow: 'rgba(46, 201, 192, 0.35)',
   gold: '#d4af5a',
   goldMuted: 'rgba(212, 175, 90, 0.55)',
+  silver: '#c0c7d4',
   ember: '#ec8a3f',
   red: '#e6425a',
   textPrimary: '#eef2fb',
@@ -122,6 +123,7 @@ const baseTheme = createTheme({
     secondary: { main: colors.gold, contrastText: colors.background },
     warning: { main: colors.ember, contrastText: colors.background },
     error: { main: colors.red },
+    info: { main: colors.silver, contrastText: colors.background },
     background: { default: colors.background, paper: colors.surface },
     text: {
       primary: colors.textPrimary,

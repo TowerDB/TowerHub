@@ -8,6 +8,7 @@ import { api } from '../../utilities/api';
 import { formatDate, toIsoDate } from '../../utilities/date';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { entrance } from '../../utilities/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
 
 export function NewsArticlePage() {
@@ -53,7 +54,9 @@ function Article({ article }) {
       <Typography variant="overline" component="p" sx={styles.meta}>{article.author}</Typography>
       <Typography variant="h1" id="news-title" sx={styles.title}>{article.title}</Typography>
       <Divider component="div" sx={styles.divider} />
-      <MarkdownBody markdown={article.body} />
+      <Box sx={styles.body}>
+        <MarkdownBody markdown={article.body} />
+      </Box>
     </Box>
   );
 }
@@ -87,11 +90,13 @@ function getStyles(theme) {
       alignItems: 'center',
       // Lines the back arrow up with the text below, past the button's own padding.
       ml: -1,
+      ...entrance(theme, 0),
     },
     button: {
       minHeight: theme.spacing(5.5),
     },
     cover: {
+      ...entrance(theme, 1),
       display: 'block',
       width: '100%',
       aspectRatio: '16 / 9',
@@ -102,15 +107,19 @@ function getStyles(theme) {
     },
     meta: {
       color: theme.palette.text.secondary,
+      ...entrance(theme, 2),
     },
     title: {
       mt: 1.5,
       overflowWrap: 'anywhere',
+      ...entrance(theme, 3),
     },
     divider: {
       mt: 2,
       mb: 3,
+      ...entrance(theme, 3),
     },
+    body: entrance(theme, 4),
     skeleton: {
       gap: 2,
     },

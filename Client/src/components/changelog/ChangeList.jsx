@@ -63,7 +63,7 @@ function getStyles(theme) {
       gap: 0.5,
     },
     abilityName: {
-      color: theme.palette.primary.main,
+      color: theme.palette.secondary.main,
       fontWeight: 600,
       letterSpacing: theme.typography.overline.letterSpacing,
       textTransform: 'uppercase',

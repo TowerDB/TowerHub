@@ -57,6 +57,12 @@ public class GameTimeline
         return Latest(_items[itemId].Versions)!.IsActive;
     }
 
+    /// <summary>Whether the item has no eternal, or its eternal is in rotation as of the latest patch.</summary>
+    public bool IsEternalInRotation(int itemId)
+    {
+        return _items[itemId].EternalId is not int eternalId || Latest(_eternals[eternalId].Versions)!.IsActive;
+    }
+
     public string VersionOf(int patchId)
     {
         return _patches[patchId].Version;

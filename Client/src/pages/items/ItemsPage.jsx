@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material';
-import { MechanicChip } from '../../components/abilities/MechanicChip';
+import { MechanicChip } from '../../components/chips/MechanicChip';
 import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';

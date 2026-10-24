@@ -42,10 +42,9 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache)
         return new PagedResults<NewsArticleSummary>(items, total);
     }
 
-    /// <summary>Articles whose title contains the text, ignoring case, newest first, after checking Steam when it's time.</summary>
+    /// <summary>Articles whose title contains the text, ignoring case, newest first. Navbar search never waits on a cold cache, so it skips the Steam check; the news pages do it.</summary>
     public async Task<List<SearchResult>> SearchAsync(string text, int take, CancellationToken cancellationToken)
     {
-        await newsCache.WaitForCheckAsync(cancellationToken);
         string pattern = text.ToLikePattern();
 
         return await db.NewsArticles.AsNoTracking()

@@ -9,7 +9,7 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { api } from '../../utilities/api';
 import { IconTile } from '../IconTile';
 
-const debounceMilliseconds = 300;
+const debounceMilliseconds = 250;
 const minLength = 3;
 const visibleRows = 5;
 // In theme spacing units.

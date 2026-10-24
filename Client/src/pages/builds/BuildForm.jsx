@@ -1,7 +1,7 @@
 import PublishIcon from '@mui/icons-material/Publish';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
-import { BuildWarnings } from '../../components/builds/BuildStatus';
+import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { api } from '../../utilities/api';
 import { consumableSlots, gearSlots, maxNameLength, maxSummaryLength } from '../../utilities/builds';
@@ -25,7 +25,11 @@ export function BuildForm({ build, onSaved, onCancel }) {
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
   const isOutOfDate = Boolean(build)
-    && (build.changes.length > 0 || build.unavailableItems.length > 0);
+    && (
+      build.changes.length > 0
+      || build.unavailableItems.length > 0
+      || build.outOfRotationItems.length > 0
+    );
   const isChanged = name !== initial.name
     || summary !== initial.summary
     || tags.join() !== initial.tags.join()
