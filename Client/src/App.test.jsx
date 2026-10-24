@@ -33,11 +33,11 @@ describe('App', () => {
     expect(within(nav).getByRole('link', { name: 'Eternals' })).toHaveAttribute('href', '/eternals');
   });
 
-  it('has a page at /privacy, which is blank until the policy is written', async () => {
+  it('has a privacy policy page at /privacy', async () => {
     renderApp('/privacy');
 
     await waitFor(() => expect(document.title).toBe('Privacy Policy — TowerHub'));
-    expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
   });
 
   it('shows a not found page that search engines won\'t index for an address no route matches', async () => {

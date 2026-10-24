@@ -138,7 +138,7 @@ function getStyles(theme) {
 
 ## Privacy policy
 
-`Client/src/pages/privacy/PrivacyPolicyPage.jsx` is blank on purpose; the owner will write it. Don't check features against it, bring it up, or add policy updates to plans.
+`Client/src/pages/privacy/PrivacyPolicyPage.jsx` holds the policy as a `sections` array. The owner maintains the wording; don't check features against it, bring it up, or add policy updates to plans unless asked.
 
 ## Deployment
 
