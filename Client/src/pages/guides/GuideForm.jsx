@@ -1,7 +1,8 @@
 import PublishIcon from '@mui/icons-material/Publish';
 import { Box, Button, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ItemLinkCard } from '../../components/markdown/ItemLinkCard';
 import { MarkdownPreview } from '../../components/markdown/MarkdownPreview';
 import { MarkdownReference } from '../../components/markdown/MarkdownReference';
 import { api } from '../../utilities/api';
@@ -21,6 +22,7 @@ export function GuideForm({ guide, onSaved, onCancel }) {
   const [eternalSlug, setEternalSlug] = useState(guide?.eternal?.slug ?? general);
   const [summary, setSummary] = useState(guide?.summary ?? '');
   const [body, setBody] = useState(guide?.body ?? '');
+  const bodyRef = useRef(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
@@ -30,6 +32,17 @@ export function GuideForm({ guide, onSaved, onCancel }) {
     || summary !== (guide?.summary ?? '')
     || body !== (guide?.body ?? '');
   const canSave = title.trim() && summary.trim() && body.trim() && !isSaving;
+
+  // Goes at the cursor, or the end while previewing, set off from the text around it.
+  function insertItem(slug) {
+    const start = bodyRef.current?.selectionStart ?? body.length;
+    const end = bodyRef.current?.selectionEnd ?? body.length;
+    const before = body.slice(0, start);
+    const after = body.slice(end);
+    const lead = before && !/\s$/.test(before) ? ' ' : '';
+    const trail = after && !/^\s/.test(after) ? ' ' : '';
+    setBody(`${before}${lead}@${slug}${trail}${after}`);
+  }
 
   async function save() {
     setIsSaving(true);
@@ -108,6 +121,7 @@ export function GuideForm({ guide, onSaved, onCancel }) {
                       label="Body"
                       value={body}
                       onChange={(event) => setBody(event.target.value)}
+                      inputRef={bodyRef}
                       required
                       fullWidth
                       multiline
@@ -125,9 +139,10 @@ export function GuideForm({ guide, onSaved, onCancel }) {
             )
           }
         </Stack>
-        <Box sx={styles.reference}>
+        <Stack sx={styles.reference}>
           <MarkdownReference />
-        </Box>
+          <ItemLinkCard onChange={insertItem} />
+        </Stack>
         <Box sx={styles.actions}>
           <Button
             onClick={save}
@@ -175,6 +190,7 @@ function getStyles(theme) {
       gridTemplateRows: { md: 'auto 1fr' },
     },
     reference: {
+      gap: 2,
       [theme.breakpoints.up('md')]: {
         gridColumn: 2,
         gridRow: '1 / span 2',

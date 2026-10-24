@@ -64,7 +64,7 @@ export function SearchBox() {
         <TextField
           {...params}
           size="small"
-          placeholder="Search"
+          placeholder="Search..."
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Search' },

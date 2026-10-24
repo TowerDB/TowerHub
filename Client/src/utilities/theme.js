@@ -13,8 +13,8 @@ const colors = {
   teal: '#2ec9c0',
   tealLight: '#7de0d8',
   tealGlow: 'rgba(46, 201, 192, 0.35)',
-  gold: '#d4af5a',
-  goldMuted: 'rgba(212, 175, 90, 0.55)',
+  gold: '#eac63b',
+  goldMuted: 'rgba(234, 198, 59, 0.55)',
   silver: '#c0c7d4',
   ember: '#ec8a3f',
   red: '#e6425a',
@@ -189,6 +189,11 @@ const baseTheme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        // Reserves the scrollbar's width even on short pages, so navigating doesn't shift the
+        // layout.
+        'html': {
+          scrollbarGutter: 'stable',
+        },
         'body': {
           backgroundImage: gradients.page,
           backgroundAttachment: 'fixed',
@@ -240,6 +245,50 @@ const baseTheme = createTheme({
     },
     MuiAppBar: {
       defaultProps: { elevation: 0, color: 'transparent' },
+    },
+    // Fields are 4px less tall top and bottom than MUI's default. Small ones (the search box)
+    // keep their own sizing.
+    MuiOutlinedInput: {
+      styleOverrides: {
+        root: ({ ownerState, theme }) => (
+          ownerState.multiline && ownerState.size !== 'small'
+            ? {
+                paddingTop: `calc(16.5px - ${theme.spacing(0.5)})`,
+                paddingBottom: `calc(16.5px - ${theme.spacing(0.5)})`,
+              }
+            : {}
+        ),
+        input: ({ ownerState, theme }) => (
+          ownerState.multiline || ownerState.size === 'small'
+            ? {}
+            : {
+                paddingTop: `calc(16.5px - ${theme.spacing(0.5)})`,
+                paddingBottom: `calc(16.5px - ${theme.spacing(0.5)})`,
+              }
+        ),
+      },
+    },
+    // Follows the shorter field: a label resting inside it moves up the same 4px.
+    MuiInputLabel: {
+      styleOverrides: {
+        root: ({ ownerState, theme }) => (
+          ownerState.variant === 'outlined' && !ownerState.shrink && ownerState.size !== 'small'
+            ? { transform: `translate(14px, calc(16px - ${theme.spacing(0.5)})) scale(1)` }
+            : {}
+        ),
+      },
+    },
+    MuiAutocomplete: {
+      styleOverrides: {
+        inputRoot: ({ ownerState, theme }) => (
+          ownerState.size === 'small'
+            ? {}
+            : {
+                paddingTop: `calc(9px - ${theme.spacing(0.5)})`,
+                paddingBottom: `calc(9px - ${theme.spacing(0.5)})`,
+              }
+        ),
+      },
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
