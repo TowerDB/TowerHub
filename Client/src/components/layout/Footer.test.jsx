@@ -28,11 +28,11 @@ describe('Footer', () => {
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
   });
 
-  it('opens Arkheron Official in a new tab', () => {
+  it('links Contact to the support email in the same tab', () => {
     renderFooter();
 
-    const link = screen.getByRole('link', { name: 'Arkheron Official' });
-    expect(link).toHaveAttribute('href', 'https://www.arkheron.com/');
-    expect(link).toHaveAttribute('target', '_blank');
+    const link = screen.getByRole('link', { name: 'Contact' });
+    expect(link).toHaveAttribute('href', 'mailto:support@towerhub.io');
+    expect(link).not.toHaveAttribute('target');
   });
 });
