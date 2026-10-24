@@ -1,0 +1,56 @@
+// Not after a word character, so an email address or a path isn't an embed.
+const embedPattern = /(?<![\w@/.-])@([a-z0-9]+(?:-[a-z0-9]+)*)/g;
+
+// Skipped so an @ in code or a link's text stays as typed.
+const literalTypes = new Set(['code', 'inlineCode', 'link', 'linkReference', 'definition']);
+
+// Turns @item-slug in running text into an `item-embed` element, which MarkdownBody renders as
+// an ItemEmbed. Whether the slug is a real item is decided at render time, when the game data is
+// at hand.
+export function remarkItemEmbeds() {
+  return (tree) => {
+    embed(tree);
+  };
+}
+
+function embed(parent) {
+  if (!parent.children) {
+    return;
+  }
+
+  const children = [];
+  for (const child of parent.children) {
+    if (child.type === 'text') {
+      children.push(...split(child.value));
+    }
+    else {
+      if (!literalTypes.has(child.type)) {
+        embed(child);
+      }
+      children.push(child);
+    }
+  }
+  parent.children = children;
+}
+
+function split(text) {
+  const nodes = [];
+  let last = 0;
+  for (const match of text.matchAll(embedPattern)) {
+    if (match.index > last) {
+      nodes.push({ type: 'text', value: text.slice(last, match.index) });
+    }
+    nodes.push({
+      type: 'itemEmbed',
+      data: { hName: 'item-embed', hProperties: { slug: match[1] } },
+      children: [{ type: 'text', value: match[0] }],
+    });
+    last = match.index + match[0].length;
+  }
+
+  if (last < text.length) {
+    nodes.push({ type: 'text', value: text.slice(last) });
+  }
+
+  return nodes;
+}

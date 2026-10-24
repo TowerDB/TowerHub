@@ -2,28 +2,41 @@ import { Box, Typography } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../IconTile';
 
-// A card laid out like the game's tooltips: a header, then CardSections as children.
-export function Card({ id, iconUrl, title, subtitle, accent, children }) {
+// A card laid out like the game's tooltips: a header, then CardSections as children. Without a
+// title there's no header.
+export function Card({ id, iconUrl, Title, subtitle, accent, Tags, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
-    <Box component="article" aria-labelledby={id} sx={styles.root}>
-      <CardHeader id={id} iconUrl={iconUrl} title={title} subtitle={subtitle} accent={accent} />
+    <Box component="article" aria-labelledby={Title ? id : undefined} sx={styles.root}>
+      {
+        Title && (
+          <CardHeader
+            id={id}
+            iconUrl={iconUrl}
+            Title={Title}
+            subtitle={subtitle}
+            accent={accent}
+            Tags={Tags}
+          />
+        )
+      }
       {children}
     </Box>
   );
 }
 
 // An icon beside a small subtitle line and the title. The accent, if any, follows the subtitle in
-// the theme's accent color.
-function CardHeader({ id, iconUrl, title, subtitle, accent }) {
+// the theme's accent color. The Tags, if any, such as chips, sits at the far end.
+function CardHeader({ id, iconUrl, Title, subtitle, accent, Tags }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Box sx={styles.header}>
       <IconTile src={iconUrl} aspectRatio="1" />
+      {Tags && <Box sx={styles.tags}>{Tags}</Box>}
       <Box sx={styles.headerText}>
         <Typography variant="overline" component="p">
           {subtitle}
@@ -36,7 +49,7 @@ function CardHeader({ id, iconUrl, title, subtitle, accent }) {
             )
           }
         </Typography>
-        <Typography variant="h5" component="h3" id={id}>{title}</Typography>
+        <Typography variant="h5" component="h3" id={id}>{Title}</Typography>
       </Box>
     </Box>
   );
@@ -63,6 +76,12 @@ function getStyles(theme) {
       flexDirection: 'column',
       gap: 0.25,
       minWidth: 0,
+    },
+    // Last in the row, though first in the markup, so it's read before the title it follows.
+    tags: {
+      order: 1,
+      flexShrink: 0,
+      ml: 'auto',
     },
     accent: {
       color: theme.palette.primary.main,

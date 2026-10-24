@@ -8,6 +8,15 @@ namespace Tower.Server.Utilities;
 public static class Expressions
 {
     // An expression rather than a method, so EF Core can translate it into each query that uses it.
+    public static readonly Expression<Func<AbilityLevel, AbilityLevelDetails>> ToAbilityLevelDetails = level => new AbilityLevelDetails(
+        level.Level,
+        level.DamageText,
+        level.UpgradeEffect,
+        level.Stats.OrderBy(stat => stat.Stat.Name)
+            .Select(stat => new AbilityStatValue(stat.Stat.Name, stat.Stat.Unit, stat.Value))
+            .ToList());
+
+    // Declared after ToAbilityLevelDetails, as static fields initialize in order.
     public static readonly Expression<Func<AbilityVersion, AbilityDetails>> ToAbilityDetails = ability => new AbilityDetails(
         ability.Name,
         ability.Description,
@@ -16,12 +25,7 @@ public static class Expressions
             .Select(mechanic => new AbilityMechanicSummary(mechanic.Mechanic.Name, mechanic.Mechanic.Definition, mechanic.UnlockedAtLevel))
             .ToList(),
         ability.Levels.OrderBy(level => level.Level)
-            .Select(level => new AbilityLevelDetails(
-                level.Level,
-                level.DamageText,
-                level.UpgradeEffect,
-                level.Stats.OrderBy(stat => stat.Stat.Name)
-                    .Select(stat => new AbilityStatValue(stat.Stat.Name, stat.Stat.Unit, stat.Value))
-                    .ToList()))
+            .AsQueryable()
+            .Select(ToAbilityLevelDetails)
             .ToList());
 }

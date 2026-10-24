@@ -19,7 +19,7 @@ describe('PageMeta', () => {
   it('titles and describes the page in the document head', () => {
     renderMeta('/eternals', { title: 'Eternals', description: 'Every eternal.' });
 
-    expect(document.title).toBe('Eternals — Tower');
+    expect(document.title).toBe('Eternals — TowerHub');
     expect(head('meta[name="description"]')).toHaveAttribute('content', 'Every eternal.');
     expect(head('meta[name="robots"]')).toBeNull();
   });
@@ -27,20 +27,20 @@ describe('PageMeta', () => {
   it('falls back to the site\'s title and description', () => {
     renderMeta('/', {});
 
-    expect(document.title).toBe('Tower — The Arkheron Database');
-    expect(head('meta[name="description"]').getAttribute('content')).toMatch(/^Tower is the Arkheron database/);
+    expect(document.title).toBe('TowerHub — The Arkheron Database');
+    expect(head('meta[name="description"]').getAttribute('content')).toMatch(/^TowerHub is the Arkheron database/);
   });
 
-  it('gives the page one canonical URL on towerdb.gg, without a trailing slash or query string', () => {
+  it('gives the page one canonical URL on towerhub.io, without a trailing slash or query string', () => {
     renderMeta('/eternals/ravah/?ref=discord', {});
 
-    expect(head('link[rel="canonical"]')).toHaveAttribute('href', 'https://towerdb.gg/eternals/ravah');
+    expect(head('link[rel="canonical"]')).toHaveAttribute('href', 'https://towerhub.io/eternals/ravah');
   });
 
   it('keeps the home page\'s canonical URL at the root', () => {
     renderMeta('/', {});
 
-    expect(head('link[rel="canonical"]')).toHaveAttribute('href', 'https://towerdb.gg/');
+    expect(head('link[rel="canonical"]')).toHaveAttribute('href', 'https://towerhub.io/');
   });
 
   it('asks search engines not to index the page when told to', () => {

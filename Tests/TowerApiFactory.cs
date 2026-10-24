@@ -1,3 +1,4 @@
+using AspNet.Security.OpenId.Steam;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -8,11 +9,15 @@ using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Tests;
 
-/// <summary>Runs the API in memory, pointed at the test database, with a fake Arkheron API and a clock tests can move.</summary>
+/// <summary>Runs the API in memory, pointed at the test database, with fake Arkheron and Steam news APIs and a clock tests can move.</summary>
 public class TowerApiFactory : WebApplicationFactory<Program>
 {
+    public const string SteamLoginEndpoint = "https://steamcommunity.com/openid/login";
+
     /// <summary>Offline unless a test turns it on, so a cold game data cache never imports a build by surprise.</summary>
     public FakeArkheron Arkheron { get; } = new();
+    /// <summary>Offline unless a test turns it on, so a request for the news never imports announcements by surprise.</summary>
+    public FakeSteam Steam { get; } = new();
     public TestClock Clock { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -21,15 +26,27 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         builder.ConfigureTestServices(services =>
         {
             services.AddHttpClient<ArkheronClient>().ConfigurePrimaryHttpMessageHandler(Arkheron.CreateHandler);
+            services.AddHttpClient<SteamNewsClient>().ConfigurePrimaryHttpMessageHandler(Steam.CreateHandler);
             services.AddSingleton<TimeProvider>(Clock);
+            // Steam's login endpoint never changes, so naming it spares sign-in tests a trip to Steam to discover it.
+            services.Configure<SteamAuthenticationOptions>(
+                SteamAuthenticationDefaults.AuthenticationScheme,
+                options => options.Configuration = new() { AuthenticationEndpoint = SteamLoginEndpoint });
         });
     }
 
-    /// <summary>Deletes every row, takes the Arkheron API offline and empties the cache, for tests that commit. Every other test rolls back.</summary>
+    /// <summary>
+    /// Deletes every row but TowerHub's own accounts, which the migrations add, takes the fake APIs offline and empties the
+    /// cache, for tests that commit. Every other test rolls back.
+    /// </summary>
     public async Task ResetAsync()
     {
-        using var scope = Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        using IServiceScope scope = Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        await db.Guides.ExecuteDeleteAsync();
+        await db.Builds.ExecuteDeleteAsync();
+        await db.NewsArticles.ExecuteDeleteAsync();
+        await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
         await db.AbilityStats.ExecuteDeleteAsync();
         await db.AbilityLevels.ExecuteDeleteAsync();
         await db.AbilityMechanics.ExecuteDeleteAsync();
@@ -44,6 +61,13 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         await db.Abilities.ExecuteDeleteAsync();
         await db.Patches.ExecuteDeleteAsync();
         Arkheron.IsOnline = false;
+        Steam.IsOnline = false;
+        Steam.Announcements.Clear();
+        Steam.Covers.Clear();
+        Steam.EventsAreDown = false;
         Services.GetRequiredService<GameDataCache>().Invalidate();
+        Services.GetRequiredService<NewsCache>().Invalidate();
+        Services.GetRequiredService<BuildCache>().Invalidate();
+        Services.GetRequiredService<GuideCache>().Invalidate();
     }
 }

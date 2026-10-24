@@ -1,5 +1,6 @@
 # /api stays open, because crawlers fetch a page's data from it to render the page.
 User-agent: *
 Disallow: /profile
+Disallow: /users/
 
-Sitemap: https://towerdb.gg/sitemap.xml
+Sitemap: https://towerhub.io/sitemap.xml

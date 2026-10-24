@@ -2,7 +2,6 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFilters } from '../../utilities/hooks/useFilters';
-import { SearchFilter } from '../filters/SearchFilter';
 import { SelectFilter } from '../filters/SelectFilter';
 import { ThemeProvider } from '../ThemeProvider';
 import { FilterGrid } from './FilterGrid';
@@ -20,19 +19,19 @@ const filterConfig = {
 };
 
 const categories = [
-  { value: '', label: 'All' },
   { value: 'Patch', label: 'Patch' },
   { value: 'Event', label: 'Event' },
 ];
 
-function Posts({ variant, items = posts, isLoading = false, titleLabel, columns }) {
-  const filters = useFilters(filterConfig);
+function Posts({ variant, items = posts, source, isLoading = false, titleLabel, columns }) {
+  const filters = useFilters(filterConfig, source);
 
   return (
     <FilterGrid
       variant={variant}
       items={items}
       filters={filters}
+      search={{ label: 'Search', ...filters.bind('search') }}
       isLoading={isLoading}
       loadingLabel="Loading posts"
       getKey={(post) => post.slug}
@@ -50,7 +49,6 @@ function Posts({ variant, items = posts, isLoading = false, titleLabel, columns 
       titleLabel={titleLabel}
       columns={columns}
     >
-      <SearchFilter label="Search" {...filters.bind('search')} />
       <SelectFilter label="Category" options={categories} {...filters.bind('category')} />
     </FilterGrid>
   );
@@ -81,9 +79,26 @@ function search(text) {
 }
 
 function chooseCategory(label) {
+  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.mouseDown(screen.getByRole('combobox', { name: /Category/ }));
   fireEvent.click(screen.getByRole('option', { name: label }));
   settle();
+}
+
+// A source whose loads wait for the test to answer them, in the order they were asked for.
+function createSource(pageSize) {
+  const requests = [];
+  const load = vi.fn((query) => new Promise((resolve) => requests.push({ query, resolve })));
+  return { source: { pageSize, load }, requests };
+}
+
+// Answers a request with the page of posts it asked for.
+async function answer(request) {
+  const { page, pageSize } = request.query;
+  await act(async () => request.resolve({
+    items: posts.slice((page - 1) * pageSize, page * pageSize),
+    total: posts.length,
+  }));
 }
 
 describe('FilterGrid', () => {
@@ -204,6 +219,68 @@ describe('FilterGrid', () => {
     });
   });
 
+  describe('with pages from a server', () => {
+    it('shows each card page as it comes, with placeholders for the next while it loads', async () => {
+      const { source, requests } = createSource(9);
+      renderPosts({ variant: 'card', source });
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
+      expect(requests[0].query).toEqual({ search: '', category: '', page: 1, pageSize: 9 });
+
+      await answer(requests[0]);
+      expect(shownTitles()).toHaveLength(9);
+      expect(screen.getByText('30 results')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      expect(requests[1].query).toMatchObject({ page: 2 });
+      expect(shownTitles()).toHaveLength(9);
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+
+      await answer(requests[1]);
+      expect(shownTitles()).toHaveLength(18);
+      expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    it('stops offering Load more once the server has sent every card', async () => {
+      const { source, requests } = createSource(20);
+      renderPosts({ variant: 'card', source });
+      await answer(requests[0]);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      await answer(requests[1]);
+
+      expect(shownTitles()).toHaveLength(30);
+      expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    });
+
+    it('asks the server for the page of rows chosen', async () => {
+      const { source, requests } = createSource(20);
+      renderPosts({ variant: 'list', source });
+      await answer(requests[0]);
+      expect(shownTitles()).toHaveLength(20);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Go to page 2' }));
+      expect(requests[1].query).toMatchObject({ page: 2 });
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
+
+      await answer(requests[1]);
+      expect(shownTitles()).toEqual(posts.slice(20).map((post) => post.title));
+    });
+
+    it('sends the server the filters, starting again from the first page', async () => {
+      const { source, requests } = createSource(9);
+      renderPosts({ variant: 'card', source });
+      await answer(requests[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+      await answer(requests[1]);
+
+      chooseCategory('Event');
+
+      expect(requests[2].query).toEqual({ search: '', category: 'Event', page: 1, pageSize: 9 });
+      expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
+    });
+  });
+
   it('counts the results the filters leave, and clears them back to every result', () => {
     renderPosts({ variant: 'card' });
     expect(screen.getByText('30 results')).toBeInTheDocument();
@@ -217,6 +294,27 @@ describe('FilterGrid', () => {
     settle();
     expect(screen.getByText('30 results')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('folds the other filters behind a Filters button, keeping the search in view', () => {
+    renderPosts({ variant: 'card' });
+    const toggle = screen.getByRole('button', { name: 'Filters' });
+
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toBeVisible();
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('combobox', { name: /Category/ })).not.toBeInTheDocument();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('combobox', { name: /Category/ })).toBeInTheDocument();
+  });
+
+  it('keeps a filter that narrows the results in view while the others are folded', () => {
+    renderPosts({ variant: 'card' });
+    chooseCategory('Event');
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+
+    expect(screen.getByRole('combobox', { name: /Category/ })).toBeVisible();
   });
 
   it('says when nothing matches the filters', () => {

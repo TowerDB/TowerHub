@@ -1,39 +1,42 @@
-import { useEffect, useState } from 'react';
-import { useToast } from './useToast';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 
-// Basic fetch handler
-export function useApi(path, { errorMessage = 'Something went wrong. Try again later.' } = {}) {
-  const showToast = useToast();
-  const [result, setResult] = useState({ path: null, data: null, error: null });
+// Marks the result before any request has settled, so the first load counts as loading.
+const unloaded = Symbol('unloaded');
+
+// Reads with load(signal), and reads again whenever key changes. Until the request for the current
+// key settles, data is null and isLoading is true. A failure has already shown its toast, so error
+// is only for telling failures apart, such as a 404. setData replaces what was loaded, such as with
+// what a save returned.
+export function useApi(load, key) {
+  const [result, setResult] = useState({ key: unloaded, data: null, error: null });
+  const onLoad = useEffectEvent(load);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function load() {
+    async function run() {
       try {
-        const response = await fetch(path, { signal: controller.signal });
-        if (!response.ok) {
-          throw new Error(`GET ${path} returned ${response.status}`);
-        }
-        setResult({ path, data: await response.json(), error: null });
+        setResult({ key, data: await onLoad(controller.signal), error: null });
       }
       catch (error) {
         if (!controller.signal.aborted) {
-          setResult({ path, data: null, error });
-          showToast(errorMessage);
+          setResult({ key, data: null, error });
         }
       }
     }
 
-    load();
+    run();
     return () => controller.abort();
-  }, [path, errorMessage, showToast]);
+  }, [key]);
 
-  // Until the current path's request settles, any result is from an earlier path.
-  if (result.path !== path) {
-    return { data: null, error: null, isLoading: true };
-  }
-  else {
-    return { data: result.data, error: result.error, isLoading: false };
-  }
+  const setData = useCallback((data) => setResult({ key, data, error: null }), [key]);
+  // Any result for another key is from an earlier request.
+  const isLoading = result.key !== key;
+
+  return {
+    data: isLoading ? null : result.data,
+    error: isLoading ? null : result.error,
+    isLoading,
+    setData,
+  };
 }

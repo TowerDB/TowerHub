@@ -1,0 +1,64 @@
+import DeleteIcon from '@mui/icons-material/Delete';
+import EditIcon from '@mui/icons-material/Edit';
+import { Box, Button } from '@mui/material';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
+import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { api } from '../../utilities/api';
+import { useTheme } from '../../utilities/hooks/useTheme';
+
+export function BuildControls({ id, name, onEdit }) {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+  const navigate = useNavigate();
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function confirmDelete() {
+    setIsDeleting(true);
+    try {
+      await api.builds.remove(id);
+      navigate('/builds');
+    }
+    catch {
+      setIsDeleting(false);
+      setIsConfirmingDelete(false);
+    }
+  }
+
+  return (
+    <Box sx={styles.root}>
+      <Button onClick={onEdit} startIcon={<EditIcon />} sx={styles.button}>
+        Edit
+      </Button>
+      <Button
+        color="error"
+        startIcon={<DeleteIcon />}
+        onClick={() => setIsConfirmingDelete(true)}
+        sx={styles.button}
+      >
+        Delete
+      </Button>
+      <ConfirmDialog
+        open={isConfirmingDelete}
+        title="Delete build"
+        message={`Delete "${name}"? This can't be undone.`}
+        isLoading={isDeleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setIsConfirmingDelete(false)}
+      />
+    </Box>
+  );
+}
+
+function getStyles(theme) {
+  return {
+    root: {
+      display: 'flex',
+      gap: 1,
+    },
+    button: {
+      minHeight: theme.spacing(5.5),
+    },
+  };
+}

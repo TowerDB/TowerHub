@@ -42,21 +42,21 @@ public class EternalsTests
     }
 
     [Test]
-    public async Task GetAll_KeepsServingTheCachedEternals_UntilTheCacheIsCleared()
+    public async Task GetGameData_KeepsServingTheCachedEternals_UntilTheCacheIsCleared()
     {
         await AddVatonAndTsuboAsync();
-        using var client = _factory.CreateClient();
-        await client.GetAsync("/api/eternals");
+        using HttpClient client = _factory.CreateClient();
+        await GetEternalAsync(client, "vaton");
 
-        using (var scope = _factory.Services.CreateScope())
+        using (IServiceScope scope = _factory.Services.CreateScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
             await db.EternalVersions.Where(version => version.Name == "Vaton").ExecuteUpdateAsync(set => set.SetProperty(version => version.Title, "The Changed"));
         }
 
-        var cached = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/vaton", Json);
+        EternalDetails? cached = await GetEternalAsync(client, "vaton");
         _factory.Services.GetRequiredService<GameDataCache>().Invalidate();
-        var reloaded = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/vaton", Json);
+        EternalDetails? reloaded = await GetEternalAsync(client, "vaton");
 
         using (Assert.EnterMultipleScope())
         {
@@ -66,27 +66,27 @@ public class EternalsTests
     }
 
     [Test]
-    public async Task GetAll_ReturnsEachEternalsLatestVersion_OrderedByName()
+    public async Task GetGameData_ReturnsEachEternalsLatestVersion_OrderedByName()
     {
         await AddVatonAndTsuboAsync();
 
-        using var client = _factory.CreateClient();
-        var eternals = await client.GetFromJsonAsync<List<EternalSummary>>("/api/eternals", Json);
+        using HttpClient client = _factory.CreateClient();
+        GameDataResponse? game = await client.GetFromJsonAsync<GameDataResponse>("/api/system/gamedata", Json);
 
-        Assert.That(eternals, Is.EqualTo(new[]
+        Assert.That(game!.Eternals.Select(eternal => (eternal.Slug, eternal.Name, eternal.Title, eternal.IsActive)), Is.EqualTo(new[]
         {
-            new EternalSummary("tsubo", "Tsu'bo", "The Last Stray", IsActive: false),
-            new EternalSummary("vaton", "Vaton", "The Charlatan", IsActive: true),
+            ("tsubo", "Tsu'bo", "The Last Stray", false),
+            ("vaton", "Vaton", "The Charlatan", true),
         }));
     }
 
     [Test]
-    public async Task Get_ReturnsTheEternalsLatestVersion()
+    public async Task GetGameData_ReturnsTheEternalsLatestVersion()
     {
         await AddVatonAndTsuboAsync();
 
-        using var client = _factory.CreateClient();
-        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+        using HttpClient client = _factory.CreateClient();
+        EternalDetails? eternal = await GetEternalAsync(client, "tsubo");
 
         using (Assert.EnterMultipleScope())
         {
@@ -100,21 +100,21 @@ public class EternalsTests
     }
 
     [Test]
-    public async Task Get_ReturnsTheEternalsItemsInTheGame_OrderedBySlotThenName()
+    public async Task GetGameData_ReturnsTheEternalsItemsInTheGame_OrderedBySlotThenName()
     {
         await AddVatonAndTsuboAsync();
 
-        using var client = _factory.CreateClient();
-        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+        using HttpClient client = _factory.CreateClient();
+        List<ItemDetails> items = await GetItemsAsync(client, "tsubo");
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(eternal!.Items.Select(item => (item.Slug, item.Name, item.Slot, item.Lore)), Is.EqualTo(new[]
+            Assert.That(items.Select(item => (item.Slug, item.Name, item.Slot, item.Lore)), Is.EqualTo(new[]
             {
                 ("ripper-blades", "Ripper Blades", ItemSlot.Weapon, (string?)"Newer lore."),
                 ("forefather-crown", "Forefather Crown", ItemSlot.Crown, null),
             }));
-            Assert.That(eternal.Items[0].Abilities.Select(ability => (ability.Name, ability.Description)), Is.EqualTo(new[]
+            Assert.That(items[0].Abilities.Select(ability => (ability.Name, ability.Description)), Is.EqualTo(new[]
             {
                 ("Rip", "Slash."),
                 ("Tear", "A Piercing lunge."),
@@ -123,14 +123,14 @@ public class EternalsTests
     }
 
     [Test]
-    public async Task Get_ReturnsEachAbilitysMechanicsAndLevels_InOrder()
+    public async Task GetGameData_ReturnsEachAbilitysMechanicsAndLevels_InOrder()
     {
         await AddVatonAndTsuboAsync();
 
-        using var client = _factory.CreateClient();
-        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+        using HttpClient client = _factory.CreateClient();
+        List<ItemDetails> items = await GetItemsAsync(client, "tsubo");
 
-        Assert.That(eternal!.Items[0].Abilities[0], Is.EqualTo(new AbilityDetails(
+        Assert.That(items[0].Abilities[0], Is.EqualTo(new AbilityDetails(
             "Rip",
             "Slash.",
             [
@@ -145,12 +145,12 @@ public class EternalsTests
     }
 
     [Test]
-    public async Task Get_ReturnsTheLatestVersionOfTheEternalsCoreAbility()
+    public async Task GetGameData_ReturnsTheLatestVersionOfTheEternalsCoreAbility()
     {
         await AddVatonAndTsuboAsync();
 
-        using var client = _factory.CreateClient();
-        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/tsubo", Json);
+        using HttpClient client = _factory.CreateClient();
+        EternalDetails? eternal = await GetEternalAsync(client, "tsubo");
 
         Assert.That(eternal!.Ability, Is.EqualTo(new AbilityDetails(
             "Pack Hunt",
@@ -160,42 +160,135 @@ public class EternalsTests
     }
 
     [Test]
-    public async Task Get_ReturnsNoAbility_WhenTheCoreAbilityHasNoVersion()
+    public async Task GetGameData_ReturnsNoAbility_WhenTheCoreAbilityHasNoVersion()
     {
         await AddVatonAndTsuboAsync();
 
-        using var client = _factory.CreateClient();
-        var eternal = await client.GetFromJsonAsync<EternalDetails>("/api/eternals/vaton", Json);
+        using HttpClient client = _factory.CreateClient();
+        EternalDetails? eternal = await GetEternalAsync(client, "vaton");
 
         Assert.That(eternal!.Ability, Is.Null);
     }
 
     [Test]
-    public async Task Get_ReturnsNotFound_ForAnUnknownSlug()
+    public async Task GetChangelog_ListsWhatEachPatchChangedAboutTheEternal_ItsAbility_AndItsItems()
     {
         await AddVatonAndTsuboAsync();
 
-        using var client = _factory.CreateClient();
-        var response = await client.GetAsync("/api/eternals/nobody");
+        using HttpClient client = _factory.CreateClient();
+        List<ChangelogPatch>? changelog = await client.GetFromJsonAsync<List<ChangelogPatch>>("/api/eternals/tsubo/changelog", Json);
+
+        // The earlier patch is the first on record, so it's where the history starts, not a change.
+        ChangelogPatch patch = changelog!.Single();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(patch.Version, Is.EqualTo("1.1.0"));
+            Assert.That(patch.Subjects.Select(subject => (subject.Kind, subject.Slug, subject.Name)), Is.EqualTo(new[]
+            {
+                (ChangelogSubjectKind.Eternal, "tsubo", "Tsu'bo"),
+                (ChangelogSubjectKind.Ability, "tsubo", "Pack Hunt"),
+                (ChangelogSubjectKind.Item, "boom-chakas", "Boom Chakas"),
+                (ChangelogSubjectKind.Item, "ripper-blades", "Ripper Blades"),
+            }));
+            Assert.That(patch.Subjects[2].Changes, Is.EqualTo(new[]
+            {
+                new Change(ChangeProperty.IsActive, ChangeKind.Changed, null, null, null, [new ChangeValue(null, "true", "false", null)]),
+            }).UsingPropertiesComparer());
+            Assert.That(patch.Subjects[3].Changes, Is.EqualTo(new[]
+            {
+                new Change(ChangeProperty.Damage, ChangeKind.Changed, "Tear", null, null, [new ChangeValue(null, "15", "18", null)]),
+            }).UsingPropertiesComparer());
+        }
+    }
+
+    [Test]
+    public async Task GetChangelog_DerivesRavahsHistoryFromTheSeed()
+    {
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            await db.Database.OpenConnectionAsync();
+            await TestDatabase.SeedAsync(db);
+        }
+
+        using HttpClient client = _factory.CreateClient();
+        List<ChangelogPatch> changelog = (await client.GetFromJsonAsync<List<ChangelogPatch>>("/api/eternals/ravah/changelog", Json))!;
+        Dictionary<string, ChangelogPatch> byVersion = changelog.ToDictionary(patch => patch.Version);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(changelog.Select(patch => patch.Version), Is.EqualTo(new[]
+            {
+                "0.22.0", "0.21.0f", "0.21.0", "0.20.0", "0.20c", "0.19h", "0.19.0.2", "0.18.0.1", "0.16c",
+            }));
+            Assert.That(byVersion["0.20.0"].Subjects.Single().Changes.Single(), Is.EqualTo(new Change(
+                ChangeProperty.SetBonusDescription,
+                ChangeKind.Changed,
+                null,
+                null,
+                null,
+                [
+                    new ChangeValue(null, null, null,
+                    [
+                        new TextRun("Ranged damage increased by ", null),
+                        new TextRun("20%", ChangeKind.Removed),
+                        new TextRun(" ", null),
+                        new TextRun("25%", ChangeKind.Added),
+                    ]),
+                ])).UsingPropertiesComparer());
+            Assert.That(byVersion["0.21.0"].Subjects.Single(), Is.EqualTo(new ChangelogSubject(
+                ChangelogSubjectKind.Item,
+                "ringblade",
+                "Ringblade",
+                false,
+                [new Change(ChangeProperty.Damage, ChangeKind.Changed, "Take Flight", null, null, [new ChangeValue(null, "24", "26", null)])])).UsingPropertiesComparer());
+            Assert.That(byVersion["0.19h"].Subjects.Single(), Is.EqualTo(new ChangelogSubject(
+                ChangelogSubjectKind.Ability,
+                "ravah",
+                "The Parliament",
+                false,
+                [new Change(ChangeProperty.Stat, ChangeKind.Changed, null, "Cooldown", Unit.Seconds, [new ChangeValue(null, "20", "22", null)])])).UsingPropertiesComparer());
+        }
+    }
+
+    [Test]
+    public async Task GetChangelog_ReturnsNotFound_ForAnUnknownSlug()
+    {
+        await AddVatonAndTsuboAsync();
+
+        using HttpClient client = _factory.CreateClient();
+        HttpResponseMessage response = await client.GetAsync("/api/eternals/nobody/changelog");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    private static async Task<List<ItemDetails>> GetItemsAsync(HttpClient client, string eternalSlug)
+    {
+        GameDataResponse? game = await client.GetFromJsonAsync<GameDataResponse>("/api/system/gamedata", Json);
+        return game!.Items.Where(item => item.EternalSlug == eternalSlug).ToList();
+    }
+
+    private static async Task<EternalDetails> GetEternalAsync(HttpClient client, string slug)
+    {
+        GameDataResponse? game = await client.GetFromJsonAsync<GameDataResponse>("/api/system/gamedata", Json);
+        return game!.Eternals.Single(eternal => eternal.Slug == slug);
     }
 
     // Tsu'bo, his weapon's lore and one of its abilities change in a second patch, which is saved first so its Id is lower,
     // though it's released later. That patch also takes another of his weapons out of the game.
     private async Task AddVatonAndTsuboAsync()
     {
-        using var scope = _factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
 
-        var later = new Patch { Version = "1.1.0", ReleasedOn = new DateOnly(2026, 11, 1) };
+        Patch later = new Patch { Version = "1.1.0", ReleasedOn = new DateOnly(2026, 11, 1) };
         db.Patches.Add(later);
         await db.SaveChangesAsync();
-        var earlier = new Patch { Version = "1.0.0", ReleasedOn = new DateOnly(2026, 10, 1) };
+        Patch earlier = new Patch { Version = "1.0.0", ReleasedOn = new DateOnly(2026, 10, 1) };
 
         // Saved out of order, so the test also checks the API's ordering.
-        var cooldown = new Stat { Name = "Cooldown", Unit = Unit.Seconds };
-        var rip = NewAbilityVersion(earlier, "Rip", "Slash.");
+        Stat cooldown = new Stat { Name = "Cooldown", Unit = Unit.Seconds };
+        AbilityVersion rip = NewAbilityVersion(earlier, "Rip", "Slash.");
         rip.Mechanics =
         [
             new AbilityMechanic { Mechanic = new Mechanic { Name = "Stun", Definition = "Can't act." } },
@@ -214,9 +307,14 @@ public class EternalsTests
         ];
 
         // Tsu'bo's core ability is reworked in the later patch.
-        var packHunt = NewAbilityVersion(later, "Pack Hunt", "Hunt with the pack.");
+        AbilityVersion packHunt = NewAbilityVersion(later, "Pack Hunt", "Hunt with the pack.");
         packHunt.Mechanics = [new AbilityMechanic { Mechanic = new Mechanic { Name = "Bleed", Definition = "Loses health over time." } }];
         packHunt.Levels = [new AbilityLevel { Level = 1, DamageText = "35", Stats = [new AbilityStat { Stat = cooldown, Value = 25m }] }];
+
+        AbilityVersion lunge = NewAbilityVersion(earlier, "Tear", "A lunge.");
+        lunge.Levels = [new AbilityLevel { Level = 1, DamageText = "15" }];
+        AbilityVersion piercingLunge = NewAbilityVersion(later, "Tear", "A Piercing lunge.");
+        piercingLunge.Levels = [new AbilityLevel { Level = 1, DamageText = "18" }];
 
         db.Eternals.AddRange(
             new Eternal
@@ -247,14 +345,7 @@ public class EternalsTests
                         new ItemAbility
                         {
                             IsSecondary = true,
-                            Ability = new Ability
-                            {
-                                Versions =
-                                [
-                                    NewAbilityVersion(earlier, "Tear", "A lunge."),
-                                    NewAbilityVersion(later, "Tear", "A Piercing lunge."),
-                                ],
-                            },
+                            Ability = new Ability { Versions = [lunge, piercingLunge] },
                         },
                         new ItemAbility { Ability = new Ability { Versions = [rip] } }),
                     NewItem(

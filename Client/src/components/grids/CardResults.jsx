@@ -5,22 +5,44 @@ import { entrance } from '../../utilities/motion';
 import { ThumbnailCard } from '../cards/ThumbnailCard';
 import { CardSkeleton } from '../skeletons/CardSkeleton';
 
-// FilterGrid's card variant
+// FilterGrid's card variant. Given pages from the server, it shows every result they hold, and Load
+// more asks for the next page.
 export function CardResults({
   results,
+  pages,
   isLoading,
   loadingLabel,
   pageSize = 9,
   resetKey,
   getKey,
   getCard,
+  Card = ThumbnailCard,
+  mediaAspectRatio = '16 / 9',
 }) {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const { page, pageCount, setPage } = usePagination(results?.length ?? 0, pageSize, resetKey);
+  const local = usePagination(results?.length ?? 0, pageSize, resetKey);
+  const { page, pageCount } = pages ?? local;
+  const eagerCount = 9;
+  const isLoadingMore = Boolean(pages?.isLoading && results);
+
+  function handleLoadMore() {
+    if (pages) {
+      pages.loadMore();
+    }
+    else {
+      local.setPage(page + 1);
+    }
+  }
 
   return isLoading
-    ? <CardResultsSkeleton count={pageSize} label={loadingLabel} />
+    ? (
+        <CardResultsSkeleton
+          count={pageSize}
+          label={loadingLabel}
+          mediaAspectRatio={mediaAspectRatio}
+        />
+      )
     : results
       ? (
           <Box sx={styles.root}>
@@ -28,14 +50,24 @@ export function CardResults({
               {
                 results.slice(0, page * pageSize).map((result, index) => (
                   <Box component="li" key={getKey(result)} sx={styles.card(index % pageSize)}>
-                    <ThumbnailCard {...getCard(result)} />
+                    <Card {...getCard(result)} isEager={index < eagerCount} />
                   </Box>
                 ))
               }
+              {
+                isLoadingMore && (
+                  <Box component="li" role="progressbar" aria-label={loadingLabel} sx={styles.more}>
+                    <SkeletonCards
+                      count={Math.min(pageSize, pages.total - results.length)}
+                      mediaAspectRatio={mediaAspectRatio}
+                    />
+                  </Box>
+                )
+              }
             </Box>
             {
-              page < pageCount && (
-                <Button variant="outlined" onClick={() => setPage(page + 1)} sx={styles.loadMore}>
+              page < pageCount && !isLoadingMore && (
+                <Button variant="outlined" onClick={handleLoadMore} sx={styles.loadMore}>
                   Load more
                 </Button>
               )
@@ -45,19 +77,21 @@ export function CardResults({
       : null;
 }
 
-function CardResultsSkeleton({ count, label }) {
+function CardResultsSkeleton({ count, label, mediaAspectRatio }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Box role="progressbar" aria-label={label} sx={styles.grid}>
-      {
-        Array.from({ length: count }, (_, index) => (
-          <CardSkeleton key={index} mediaAspectRatio="16 / 9" lines={3} />
-        ))
-      }
+      <SkeletonCards count={count} mediaAspectRatio={mediaAspectRatio} />
     </Box>
   );
+}
+
+function SkeletonCards({ count, mediaAspectRatio }) {
+  return Array.from({ length: count }, (_, index) => (
+    <CardSkeleton key={index} mediaAspectRatio={mediaAspectRatio} lines={3} />
+  ));
 }
 
 function getStyles(theme) {
@@ -84,6 +118,10 @@ function getStyles(theme) {
     },
     // Each set rises in a card at a time, counting from its own first card.
     card: (order) => entrance(theme, order),
+    // The next page's placeholders take the grid's next cells, as the cards they stand in for will.
+    more: {
+      display: 'contents',
+    },
     // Full width on phones, where it's the next thing a thumb reaches for.
     loadMore: {
       width: { xs: '100%', sm: 'auto' },

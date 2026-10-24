@@ -1,5 +1,6 @@
 import { Box, Container, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
+import logo from '../../assets/logo.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 const sections = [
@@ -21,7 +22,7 @@ const sections = [
   {
     heading: 'About',
     links: [
-      { label: 'Official Arkheron', href: 'https://www.arkheron.com/' },
+      { label: 'Arkheron Official', href: 'https://www.arkheron.com/' },
       { label: 'Privacy Policy', to: '/privacy' },
     ],
   },
@@ -36,12 +37,16 @@ export function Footer() {
       <Container sx={styles.content}>
         <Box sx={styles.top}>
           <Stack sx={styles.intro}>
-            <Typography variant="brand" sx={styles.brand}>TOWER</Typography>
+            <Box sx={styles.brandRow}>
+              <Box component="img" src={logo} alt="" width={78} height={120} sx={styles.logo} />
+              <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
+            </Box>
             <Typography variant="body2" sx={styles.tagline}>
               The Arkheron database and community hub.
             </Typography>
             <Typography variant="caption" sx={styles.copyright}>
-              © {new Date().getFullYear()} Tower. Not affiliated with Bonfire Studios or Arkheron.
+              © {new Date().getFullYear()} TowerHub. Not affiliated with Bonfire Studios or
+              Arkheron.
             </Typography>
           </Stack>
           <Box component="nav" sx={styles.sections}>
@@ -97,6 +102,15 @@ function getStyles(theme) {
     },
     intro: {
       gap: 1,
+    },
+    brandRow: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: 1,
+    },
+    logo: {
+      height: theme.spacing(4),
+      width: 'auto',
     },
     brand: {
       fontSize: '1rem',

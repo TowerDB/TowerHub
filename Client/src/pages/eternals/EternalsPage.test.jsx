@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppProvider } from '../../components/AppProvider';
 import { ThemeProvider } from '../../components/ThemeProvider';
 import { ToastProvider } from '../../components/ToastProvider';
 import { EternalsPage } from './EternalsPage';
@@ -14,9 +15,11 @@ function renderPage(response) {
   render(
     <ThemeProvider>
       <ToastProvider>
-        <MemoryRouter>
-          <EternalsPage />
-        </MemoryRouter>
+        <AppProvider>
+          <MemoryRouter>
+            <EternalsPage />
+          </MemoryRouter>
+        </AppProvider>
       </ToastProvider>
     </ThemeProvider>,
   );
@@ -35,16 +38,19 @@ describe('EternalsPage', () => {
   });
 
   it('lists every eternal in one grid, with those out of rotation last, keeping the API\'s order', async () => {
-    renderPage(Promise.resolve(Response.json([
-      eternal('leodin', 'Leodin', false),
-      eternal('ravah', 'Ravah', true),
-      eternal('tsubo', 'Tsu\'bo', false),
-      eternal('vaton', 'Vaton', true),
-    ])));
+    renderPage(Promise.resolve(Response.json({
+      eternals: [
+        eternal('leodin', 'Leodin', false),
+        eternal('ravah', 'Ravah', true),
+        eternal('tsubo', 'Tsu\'bo', false),
+        eternal('vaton', 'Vaton', true),
+      ],
+      items: [],
+    })));
 
     const grid = await screen.findByRole('list');
 
-    expect(fetch).toHaveBeenCalledWith('/api/eternals', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/system/gamedata', expect.anything());
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(within(grid).getAllByRole('link').map((link) => link.getAttribute('href')))
       .toEqual(['/eternals/ravah', '/eternals/vaton', '/eternals/leodin', '/eternals/tsubo']);
@@ -53,7 +59,7 @@ describe('EternalsPage', () => {
   it('shows a toast when the eternals can\'t be loaded', async () => {
     renderPage(Promise.resolve(new Response(null, { status: 500 })));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The eternals couldn\'t be loaded');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });

@@ -1,5 +1,6 @@
 import { Alert, Snackbar } from '@mui/material';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { setErrorHandler } from '../utilities/api';
 import { ToastContext } from '../utilities/toastContext';
 import { useTheme } from '../utilities/hooks/useTheme';
 
@@ -17,6 +18,11 @@ export function ToastProvider({ children }) {
     const key = lastKey.current;
     setToasts((current) => [...current, { key, message, severity }]);
   }, []);
+
+  useEffect(() => {
+    setErrorHandler(showToast);
+    return () => setErrorHandler(null);
+  }, [showToast]);
 
   function handleClose(event, reason) {
     // A click elsewhere on the page shouldn't dismiss it unread.

@@ -1,0 +1,131 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Tower.Server.Accessors;
+using Tower.Server.Models.Requests;
+using Tower.Server.Models.Responses;
+
+namespace Tower.Server.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class GuidesController(GuideAccessor guides, EternalAccessor eternals, UserAccessor userAccessor) : TowerController(userAccessor)
+{
+    private const int DefaultTake = 10;
+    private const int MaxTake = 50;
+    private const string CannotWrite = "Only creators can write guides.";
+    private const string CannotEdit = "Only the guide's author or an admin can do this.";
+    private const string UnknownEternal = "That eternal doesn't exist.";
+
+    /// <summary>The newest guides, without their bodies. take defaults to 10 and is capped at 50.</summary>
+    [HttpGet]
+    public async Task<List<GuideSummary>> GetLatestAsync(int? take, CancellationToken cancellationToken)
+    {
+        int count = take > 0 ? Math.Min(take.Value, MaxTake) : DefaultTake;
+        return await guides.GetLatestAsync(count, cancellationToken);
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<GuideDetails>> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        GuideDetails? guide = await guides.GetAsync(id, user, cancellationToken);
+        if (guide is null)
+        {
+            return NotFound();
+        }
+
+        return guide;
+    }
+
+    /// <summary>Publishes a guide under the signed-in user's username.</summary>
+    [Authorize]
+    [HttpPost]
+    public async Task<ActionResult<GuideDetails>> CreateAsync(GuideRequest request, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+        else if (!user.CanWrite())
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotWrite);
+        }
+        // The username is the guide's byline.
+        else if (user.Username is null)
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "Choose a username before you publish a guide.");
+        }
+
+        int? eternalId = request.EternalSlug is null ? null : await eternals.FindIdAsync(request.EternalSlug, cancellationToken);
+        if (request.EternalSlug is not null && eternalId is null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: UnknownEternal);
+        }
+
+        int id = await guides.CreateAsync(request, eternalId, user.Id, cancellationToken);
+        GuideDetails? guide = await guides.GetAsync(id, user, cancellationToken);
+        return Created($"/api/guides/{id}", guide);
+    }
+
+    /// <summary>Replaces the guide's contents. Its author and publish date stay the same.</summary>
+    [Authorize]
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<GuideDetails>> UpdateAsync(int id, GuideRequest request, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        int? authorId = await guides.GetAuthorIdAsync(id, cancellationToken);
+        if (authorId is null)
+        {
+            return NotFound();
+        }
+        else if (!user.CanEdit(authorId.Value))
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
+        }
+
+        int? eternalId = request.EternalSlug is null ? null : await eternals.FindIdAsync(request.EternalSlug, cancellationToken);
+        if (request.EternalSlug is not null && eternalId is null)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: UnknownEternal);
+        }
+
+        await guides.UpdateAsync(id, request, eternalId, cancellationToken);
+        GuideDetails? guide = await guides.GetAsync(id, user, cancellationToken);
+        if (guide is null)
+        {
+            return NotFound();
+        }
+
+        return guide;
+    }
+
+    [Authorize]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        int? authorId = await guides.GetAuthorIdAsync(id, cancellationToken);
+        if (authorId is null)
+        {
+            return NotFound();
+        }
+        else if (!user.CanEdit(authorId.Value))
+        {
+            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
+        }
+
+        await guides.DeleteAsync(id, cancellationToken);
+        return NoContent();
+    }
+}

@@ -18,5 +18,20 @@ services:
       timeout: 5s
       retries: 10
 
+  # Applies Database/Migrations, then exits. Rerun it with `docker compose run --rm migrate`.
+  migrate:
+    image: flyway/flyway:13.9.0-alpine
+    command: migrate
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/tower
+      FLYWAY_USER: tower
+      FLYWAY_PASSWORD: tower_dev
+      FLYWAY_LOCATIONS: filesystem:/migrations
+    volumes:
+      - ./Database/Migrations:/migrations:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   tower-db:

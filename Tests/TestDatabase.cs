@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -6,10 +5,13 @@ using Tower.Server.Utilities;
 
 namespace Tower.Server.Tests;
 
-/// <summary>One throwaway Postgres container per test run, with the schema built from the scripts in Database/.</summary>
+/// <summary>One throwaway Postgres container per test run, with the schema built by the migrations in Database/Migrations.</summary>
 [SetUpFixture]
-public partial class TestDatabase
+public class TestDatabase
 {
+    /// <summary>Left out of the schema, because tests start empty and load it themselves with <see cref="SeedAsync"/>.</summary>
+    private const string SeedMigration = "V2__Seed";
+
     private static PostgreSqlContainer? _container;
 
     public static string ConnectionString =>
@@ -22,34 +24,28 @@ public partial class TestDatabase
         _container = new PostgreSqlBuilder("postgres:18-alpine").Build();
         await _container.StartAsync();
 
-        await using var connection = new NpgsqlConnection(ConnectionString);
+        await using NpgsqlConnection connection = new(ConnectionString);
         await connection.OpenAsync();
 
-        var database = Path.Combine(AppContext.BaseDirectory, "Database");
-        foreach (var script in Directory.GetFiles(Path.Combine(database, "Enums"), "*.sql").Order())
+        // Flyway applies these in production; here they run in version order, without the seed.
+        string folder = Path.Combine(AppContext.BaseDirectory, "Database", "Migrations");
+        foreach (string script in Directory.GetFiles(folder, "V*.sql").OrderBy(VersionOf))
         {
-            await RunAsync(connection, script);
-        }
+            if (Path.GetFileNameWithoutExtension(script) == SeedMigration)
+            {
+                continue;
+            }
 
-        var tables = Directory.GetFiles(Path.Combine(database, "Tables"), "*.sql")
-            .ToDictionary(script => Path.GetFileNameWithoutExtension(script), StringComparer.Ordinal);
-        foreach (var table in InReferenceOrder(tables))
-        {
-            await RunAsync(connection, tables[table]);
-        }
-
-        // Views read only tables, never each other, so any order works.
-        foreach (var script in Directory.GetFiles(Path.Combine(database, "Views"), "*.sql").Order())
-        {
-            await RunAsync(connection, script);
+            await using NpgsqlCommand command = new(await File.ReadAllTextAsync(script), connection);
+            await command.ExecuteNonQueryAsync();
         }
     }
 
-    /// <summary>Loads Database/Seed.sql through the context's connection, inside its transaction if it has one.</summary>
+    /// <summary>Loads Database/Migrations/V2__Seed.sql through the context's connection, inside its transaction if it has one.</summary>
     public static async Task SeedAsync(TowerDbContext db)
     {
-        var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", "Seed.sql"));
-        await using var seed = new NpgsqlCommand(script, (NpgsqlConnection)db.Database.GetDbConnection());
+        string script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", "Migrations", $"{SeedMigration}.sql"));
+        await using NpgsqlCommand seed = new NpgsqlCommand(script, (NpgsqlConnection)db.Database.GetDbConnection());
         await seed.ExecuteNonQueryAsync();
     }
 
@@ -62,64 +58,9 @@ public partial class TestDatabase
         }
     }
 
-    private static async Task RunAsync(NpgsqlConnection connection, string script)
+    private static int VersionOf(string script)
     {
-        await using var command = new NpgsqlCommand(await File.ReadAllTextAsync(script), connection);
-        try
-        {
-            await command.ExecuteNonQueryAsync();
-        }
-        catch (PostgresException exception)
-        {
-            throw new InvalidOperationException($"{Path.GetFileName(script)} failed: {exception.MessageText}", exception);
-        }
+        string name = Path.GetFileName(script);
+        return int.Parse(name[1..name.IndexOf("__", StringComparison.Ordinal)]);
     }
-
-    /// <summary>Orders tables so each one comes after the tables it references. Relies on each script being named after its table.</summary>
-    private static List<string> InReferenceOrder(Dictionary<string, string> scripts)
-    {
-        var ordered = new List<string>();
-        var visiting = new HashSet<string>();
-
-        void Visit(string table)
-        {
-            if (ordered.Contains(table))
-            {
-                return;
-            }
-
-            if (!visiting.Add(table))
-            {
-                throw new InvalidOperationException($"Tables reference each other in a cycle through {table}.");
-            }
-
-            foreach (Match match in References().Matches(File.ReadAllText(scripts[table])))
-            {
-                var referenced = match.Groups[1].Value;
-                if (referenced == table)
-                {
-                    continue;
-                }
-
-                if (!scripts.ContainsKey(referenced))
-                {
-                    throw new InvalidOperationException($"{table}.sql references \"{referenced}\", which has no script in Database/Tables.");
-                }
-
-                Visit(referenced);
-            }
-
-            ordered.Add(table);
-        }
-
-        foreach (var table in scripts.Keys.Order())
-        {
-            Visit(table);
-        }
-
-        return ordered;
-    }
-
-    [GeneratedRegex("references \"(\\w+)\"", RegexOptions.IgnoreCase)]
-    private static partial Regex References();
 }

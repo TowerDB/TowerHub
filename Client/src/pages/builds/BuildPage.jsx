@@ -1,11 +1,179 @@
-import { Box } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import { PageMeta } from '../../components/PageMeta';
+import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
+import { api } from '../../utilities/api';
+import { describeBuild } from '../../utilities/builds';
+import { useApi } from '../../utilities/hooks/useApi';
+import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { NotFoundPage } from '../errors/NotFoundPage';
+import { BuildControls } from './BuildControls';
+import { BuildForm } from './BuildForm';
+import { BuildHeader } from './BuildHeader';
+import { BuildLoadout } from './BuildLoadout';
+import { BuildSetBonuses } from './BuildSetBonuses';
 
-// Blank, and kept out of search results, until the build page is designed.
+const skeletonIconCount = 6;
+
 export function BuildPage() {
-  return (
-    <Box component="section">
-      <PageMeta noIndex />
-    </Box>
+  const theme = useTheme();
+  const styles = getStyles(theme);
+  const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { data: build, error, isLoading, setData: setBuild } = useApi(
+    (signal) => api.builds.get(id, signal),
+    id,
   );
+  const isMissing = error?.status === 404;
+  const { user } = useCurrentUser();
+  const canEdit = Boolean(build?.canEdit && user);
+  const isEditing = canEdit && searchParams.has('edit');
+
+  function startEditing() {
+    setSearchParams({ edit: 'true' });
+  }
+
+  function stopEditing() {
+    setSearchParams({}, { replace: true });
+  }
+
+  function saved(savedBuild) {
+    setBuild(savedBuild);
+    stopEditing();
+  }
+
+  return isMissing
+    ? <NotFoundPage />
+    : (
+        <Stack sx={styles.root}>
+          <PageMeta title={build?.name} description={build ? describeBuild(build) : undefined} />
+          <Box sx={styles.toolbar}>
+            <Button component={RouterLink} to="/builds" startIcon={<ArrowBackIcon />} sx={styles.button}>
+              All builds
+            </Button>
+            {
+              canEdit && !isEditing && (
+                <BuildControls id={id} name={build.name} onEdit={startEditing} />
+              )
+            }
+          </Box>
+          {
+            isLoading
+              ? <BuildSkeleton />
+              : build
+                ? isEditing
+                  ? <BuildForm build={build} onSaved={saved} onCancel={stopEditing} />
+                  : <BuildArticle build={build} />
+                : null
+          }
+        </Stack>
+      );
+}
+
+function BuildArticle({ build }) {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <Stack component="article" aria-labelledby="build-name" sx={styles.article}>
+      <BuildHeader build={build} />
+      <BuildLoadout loadout={build.loadout} />
+      <BuildSetBonuses setBonuses={build.setBonuses} />
+      <Box component="section" aria-labelledby="summary-heading">
+        <Typography variant="h2" id="summary-heading" sx={styles.heading}>Summary</Typography>
+        <Typography sx={styles.summary}>{build.summary}</Typography>
+      </Box>
+    </Stack>
+  );
+}
+
+function BuildSkeleton() {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <Stack role="progressbar" aria-label="Loading build" sx={styles.article}>
+      <Box>
+        <Skeleton variant="text" sx={styles.skeletonMeta} />
+        <Skeleton variant="text" sx={styles.skeletonMeta} />
+        <Skeleton variant="text" sx={styles.skeletonTitle} />
+        <Skeleton variant="rounded" sx={styles.skeletonChips} />
+      </Box>
+      <Box>
+        <Skeleton variant="text" sx={styles.skeletonHeading} />
+        <Box sx={styles.skeletonIcons}>
+          {
+            Array.from({ length: skeletonIconCount }, (_, index) => (
+              <Skeleton key={index} variant="rectangular" sx={styles.skeletonIcon} />
+            ))
+          }
+        </Box>
+        <CardSkeleton lines={6} />
+      </Box>
+    </Stack>
+  );
+}
+
+function getStyles(theme) {
+  return {
+    root: {
+      gap: 1,
+    },
+    toolbar: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      // Lines the back arrow up with the text below, past the button's own padding.
+      ml: -1,
+    },
+    button: {
+      minHeight: theme.spacing(5.5),
+    },
+    article: {
+      gap: theme.tokens.layout.sectionGap,
+    },
+    heading: {
+      mb: { xs: 2, md: 3 },
+    },
+    // Plain text, so the author's line breaks are the only formatting it has.
+    summary: {
+      maxWidth: theme.tokens.layout.readingWidth,
+      color: theme.palette.text.secondary,
+      lineHeight: 1.65,
+      whiteSpace: 'pre-line',
+      overflowWrap: 'anywhere',
+    },
+    skeletonMeta: {
+      typography: 'overline',
+      width: theme.spacing(30),
+      maxWidth: '100%',
+    },
+    skeletonTitle: {
+      typography: 'h1',
+      width: '60%',
+    },
+    skeletonChips: {
+      width: theme.spacing(24),
+      height: theme.spacing(3),
+      mt: 1,
+    },
+    skeletonHeading: {
+      typography: 'h2',
+      width: theme.spacing(20),
+      mb: { xs: 2, md: 3 },
+    },
+    skeletonIcons: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      gap: 1.5,
+      mb: 1.5,
+    },
+    skeletonIcon: {
+      width: theme.spacing(8),
+      height: theme.spacing(8),
+      borderRadius: theme.tokens.radius.sm,
+    },
+  };
 }

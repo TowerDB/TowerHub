@@ -1,0 +1,45 @@
+import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
+import { useTheme } from '../utilities/hooks/useTheme';
+
+// Asks before something that can't be undone. While isLoading, both buttons are disabled.
+export function ConfirmDialog({
+  open,
+  title,
+  message,
+  confirmLabel = 'Delete',
+  isLoading = false,
+  onConfirm,
+  onCancel,
+}) {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <Dialog open={open} onClose={isLoading ? undefined : onCancel}>
+      <DialogTitle>{title}</DialogTitle>
+      <DialogContent>
+        <DialogContentText>{message}</DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onCancel} disabled={isLoading} sx={styles.button}>Cancel</Button>
+        <Button
+          onClick={onConfirm}
+          variant="contained"
+          color="error"
+          loading={isLoading}
+          sx={styles.button}
+        >
+          {confirmLabel}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
+function getStyles(theme) {
+  return {
+    button: {
+      minHeight: theme.spacing(5.5),
+    },
+  };
+}

@@ -1,11 +1,197 @@
-import { Box } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { Box, Button, Divider, Link, Skeleton, Stack, Typography } from '@mui/material';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
+import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/PageMeta';
+import { formatDate, toIsoDate } from '../../utilities/date';
+import { api } from '../../utilities/api';
+import { useApi } from '../../utilities/hooks/useApi';
+import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { NotFoundPage } from '../errors/NotFoundPage';
+import { GuideControls } from './GuideControls';
+import { GuideForm } from './GuideForm';
 
-// Blank, and kept out of search results, until the guide page is designed.
 export function GuidePage() {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+  const { id } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { data: guide, error, isLoading, setData: setGuide } = useApi(
+    (signal) => api.guides.get(id, signal),
+    id,
+  );
+  const isMissing = error?.status === 404;
+  const { user } = useCurrentUser();
+  const canEdit = Boolean(guide?.canEdit && user);
+  const isEditing = canEdit && searchParams.has('edit');
+
+  function startEditing() {
+    setSearchParams({ edit: 'true' });
+  }
+
+  function stopEditing() {
+    setSearchParams({}, { replace: true });
+  }
+
+  function saved(savedGuide) {
+    setGuide(savedGuide);
+    stopEditing();
+  }
+
+  return isMissing
+    ? <NotFoundPage />
+    : (
+        <Stack sx={styles.root}>
+          <PageMeta title={guide?.title} description={guide?.summary} />
+          <Box sx={styles.toolbar}>
+            <Button component={RouterLink} to="/guides" startIcon={<ArrowBackIcon />} sx={styles.button}>
+              All guides
+            </Button>
+            {
+              canEdit && !isEditing && (
+                <GuideControls id={id} title={guide.title} onEdit={startEditing} />
+              )
+            }
+          </Box>
+          {
+            isLoading
+              ? <GuideSkeleton />
+              : guide
+                ? isEditing
+                  ? <GuideForm guide={guide} onSaved={saved} onCancel={stopEditing} />
+                  : <GuideArticle guide={guide} />
+                : null
+          }
+        </Stack>
+      );
+}
+
+function GuideArticle({ guide }) {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
   return (
-    <Box component="section">
-      <PageMeta noIndex />
+    <Box component="article" aria-labelledby="guide-title">
+      <Typography variant="overline" component="p" sx={styles.meta}>
+        <time dateTime={toIsoDate(guide.publishedAt)}>{formatDate(guide.publishedAt)}</time>
+        {
+          guide.updatedAt && (
+            <>
+              <Box component="span" aria-hidden="true"> - </Box>
+              Updated{' '}
+              <time dateTime={toIsoDate(guide.updatedAt)}>{formatDate(guide.updatedAt)}</time>
+            </>
+          )
+        }
+      </Typography>
+      <Typography variant="overline" component="p" sx={styles.byline}>
+        <Link component={RouterLink} to={`/users/${guide.authorId}`} color="inherit">{guide.author}</Link>
+        <Box component="span" aria-hidden="true"> - </Box>
+        {guide.readingMinutes} min read
+      </Typography>
+      <Typography variant="h1" id="guide-title" sx={styles.title}>{guide.title}</Typography>
+      <Typography sx={styles.summary}>{guide.summary}</Typography>
+      {
+        guide.eternal
+          ? (
+              <Box component={RouterLink} to={`/eternals/${guide.eternal.slug}`} sx={[styles.category, styles.categoryLink]}>
+                {guide.eternal.name}
+              </Box>
+            )
+          : <Box sx={styles.category}>General</Box>
+      }
+      <Divider component="div" sx={styles.divider} />
+      <MarkdownBody markdown={guide.body} />
     </Box>
   );
+}
+
+function GuideSkeleton() {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <Stack role="progressbar" aria-label="Loading guide" sx={styles.skeleton}>
+      <Skeleton variant="text" sx={styles.skeletonMeta} />
+      <Skeleton variant="text" sx={styles.skeletonTitle} />
+      <Skeleton variant="text" sx={styles.skeletonSummary} />
+      <Skeleton variant="rounded" sx={styles.skeletonBody} />
+    </Stack>
+  );
+}
+
+function getStyles(theme) {
+  return {
+    root: {
+      gap: 3,
+    },
+    toolbar: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      // Lines the back arrow up with the text below, past the button's own padding.
+      ml: -1,
+    },
+    button: {
+      minHeight: theme.spacing(5.5),
+    },
+    meta: {
+      mt: -1,
+      color: theme.palette.text.secondary,
+    },
+    byline: {
+      mt: 1,
+      color: theme.palette.text.secondary,
+    },
+    title: {
+      mt: 1.5,
+      overflowWrap: 'anywhere',
+    },
+    summary: {
+      mt: 1.5,
+      color: theme.palette.text.secondary,
+      lineHeight: 1.65,
+    },
+    category: {
+      ...theme.typography.overline,
+      display: 'inline-flex',
+      alignItems: 'center',
+      mt: 1,
+      px: 1,
+      py: 0.25,
+      borderRadius: theme.tokens.radius.sm,
+      bgcolor: theme.palette.background.default,
+      border: `1px solid ${theme.palette.divider}`,
+      color: theme.palette.secondary.main,
+    },
+    categoryLink: {
+      'textDecoration': 'none',
+      '&:hover': {
+        borderColor: theme.palette.secondary.main,
+      },
+    },
+    divider: {
+      mt: 1.5,
+      mb: 3,
+    },
+    skeleton: {
+      gap: 2,
+    },
+    skeletonMeta: {
+      typography: 'overline',
+      width: '40%',
+    },
+    skeletonTitle: {
+      typography: 'h1',
+    },
+    skeletonSummary: {
+      typography: 'body1',
+      width: '80%',
+    },
+    skeletonBody: {
+      height: theme.spacing(40),
+      mt: 3,
+    },
+  };
 }

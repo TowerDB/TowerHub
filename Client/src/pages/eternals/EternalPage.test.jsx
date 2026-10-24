@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppProvider } from '../../components/AppProvider';
 import { ThemeProvider } from '../../components/ThemeProvider';
 import { ToastProvider } from '../../components/ToastProvider';
 import { EternalPage } from './EternalPage';
@@ -38,22 +39,41 @@ function item(slug, name, slot) {
   };
 }
 
-// Videos download as they would from the server, and every other request gets the API response.
-function renderPage(slug, response) {
+// Videos download as they would from the server, the changelog request gets the changelog, and
+// the game data request gets the response, which holds the eternals.
+function renderPage(slug, response, changelog = []) {
   vi.stubGlobal('fetch', vi.fn((url) => (
-    url.includes('.mp4') ? Promise.resolve(new Response('video')) : response
+    url.includes('.mp4')
+      ? Promise.resolve(new Response('video'))
+      : url.endsWith('/changelog')
+        ? Promise.resolve(Response.json(changelog))
+        : response
   )));
   render(
     <ThemeProvider>
       <ToastProvider>
-        <MemoryRouter initialEntries={[`/eternals/${slug}`]}>
-          <Routes>
-            <Route path="eternals/:slug" element={<EternalPage />} />
-          </Routes>
-        </MemoryRouter>
+        <AppProvider>
+          <MemoryRouter initialEntries={[`/eternals/${slug}`]}>
+            <Routes>
+              <Route path="eternals/:slug" element={<EternalPage />} />
+            </Routes>
+          </MemoryRouter>
+        </AppProvider>
       </ToastProvider>
     </ThemeProvider>,
   );
+}
+
+// Fixtures keep an eternal's items beside it; the API lists them separately, each with its eternal.
+function game(...eternals) {
+  return Promise.resolve(Response.json({
+    eternals: eternals.map((eternal) => Object.fromEntries(
+      Object.entries(eternal).filter(([key]) => key !== 'items'),
+    )),
+    items: eternals.flatMap((eternal) => (
+      (eternal.items ?? []).map((entry) => ({ ...entry, eternalSlug: eternal.slug }))
+    )),
+  }));
 }
 
 describe('EternalPage', () => {
@@ -63,16 +83,16 @@ describe('EternalPage', () => {
   });
 
   it('shows the eternal\'s name, title and lore', async () => {
-    renderPage('ravah', Promise.resolve(Response.json(ravah)));
+    renderPage('ravah', game(ravah));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Ravah' })).toBeInTheDocument();
     expect(screen.getByText('The Fading Huntress')).toBeInTheDocument();
     expect(screen.getByText(ravah.description)).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith('/api/eternals/ravah', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/system/gamedata', expect.anything());
   });
 
   it('shows the eternal\'s set bonus under its lore', async () => {
-    renderPage('ravah', Promise.resolve(Response.json(ravah)));
+    renderPage('ravah', game(ravah));
 
     const heading = await screen.findByRole('heading', { level: 2, name: 'Set bonus Distant' });
     const lore = screen.getByText(ravah.description);
@@ -81,10 +101,10 @@ describe('EternalPage', () => {
   });
 
   it('titles the page after the eternal, and describes it with their title and lore', async () => {
-    renderPage('ravah', Promise.resolve(Response.json(ravah)));
+    renderPage('ravah', game(ravah));
 
     await screen.findByRole('heading', { level: 1, name: 'Ravah' });
-    expect(document.title).toBe('Ravah — Tower');
+    expect(document.title).toBe('Ravah — TowerHub');
     expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
       `Ravah, The Fading Huntress: set bonus, items and abilities. ${ravah.description}`,
@@ -103,7 +123,7 @@ describe('EternalPage', () => {
   });
 
   it('lists the crown, amulet, core ability, then weapons, with the crown chosen first', async () => {
-    renderPage('ravah', Promise.resolve(Response.json(ravah)));
+    renderPage('ravah', game(ravah));
 
     const loadout = await screen.findByRole('region', { name: 'Loadout' });
     expect(within(loadout).getAllByRole('button').map((button) => button.getAttribute('aria-label')))
@@ -116,7 +136,7 @@ describe('EternalPage', () => {
   });
 
   it('shows the card for whichever icon is clicked', async () => {
-    renderPage('ravah', Promise.resolve(Response.json(ravah)));
+    renderPage('ravah', game(ravah));
 
     const loadout = await screen.findByRole('region', { name: 'Loadout' });
     fireEvent.click(within(loadout).getByRole('button', { name: 'Shadow Stalk' }));
@@ -128,12 +148,12 @@ describe('EternalPage', () => {
 
   it('plays an item\'s video from its downloaded copy', async () => {
     vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:dancing-blade');
-    renderPage('dahla', Promise.resolve(Response.json({
+    renderPage('dahla', game({
       ...ravah,
       slug: 'dahla',
       items: [item('dancing-blade', 'Dancing Blade', 'Weapon')],
       ability: null,
-    })));
+    }));
 
     const loadout = await screen.findByRole('region', { name: 'Loadout' });
     await waitFor(() => expect(loadout.querySelector('video')).toHaveAttribute('src', 'blob:dancing-blade'));
@@ -143,11 +163,42 @@ describe('EternalPage', () => {
   });
 
   it('leaves the core ability out of the loadout for an eternal without one', async () => {
-    renderPage('ravah', Promise.resolve(Response.json({ ...ravah, ability: null })));
+    renderPage('ravah', game({ ...ravah, ability: null }));
 
     const loadout = await screen.findByRole('region', { name: 'Loadout' });
     expect(within(loadout).getAllByRole('button')).toHaveLength(4);
     expect(within(loadout).queryByRole('button', { name: 'Shadow Stalk' })).not.toBeInTheDocument();
+  });
+
+  it('shows the changelog below the loadout once the eternal has loaded', async () => {
+    renderPage('ravah', game(ravah), [
+      {
+        version: '0.22.0',
+        releasedOn: '2026-08-25',
+        subjects: [{
+          kind: 'Eternal',
+          slug: 'ravah',
+          name: 'Ravah',
+          isNew: false,
+          changes: [{
+            property: 'IsActive',
+            kind: 'Changed',
+            ability: null,
+            name: null,
+            unit: null,
+            values: [{ level: null, before: 'false', after: 'true', runs: null }],
+          }],
+        }],
+      },
+    ]);
+
+    const changelog = await screen.findByRole('region', { name: 'Changelog' });
+    const loadout = screen.getByRole('region', { name: 'Loadout' });
+    const position = loadout.compareDocumentPosition(changelog);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(changelog).getByRole('heading', { level: 3, name: '0.22.0' })).toBeInTheDocument();
+    expect(within(changelog).getByText('Entered rotation')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/eternals/ravah/changelog', expect.anything());
   });
 
   it('shows a placeholder loadout while it loads', () => {
@@ -157,7 +208,7 @@ describe('EternalPage', () => {
   });
 
   it('leaves out the loadout for an eternal with no items or ability in the game', async () => {
-    renderPage('ravah', Promise.resolve(Response.json({ ...ravah, ability: null, items: [] })));
+    renderPage('ravah', game({ ...ravah, ability: null, items: [] }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Ravah' })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Loadout' })).not.toBeInTheDocument();
@@ -169,10 +220,18 @@ describe('EternalPage', () => {
     expect(screen.queryAllByRole('presentation')).toHaveLength(0);
   });
 
-  it('shows a toast when the eternal can\'t be loaded', async () => {
-    renderPage('ravah', Promise.resolve(new Response(null, { status: 404 })));
+  it('shows the not found page for an eternal the game doesn\'t have', async () => {
+    renderPage('nobody', game(ravah));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('This eternal couldn\'t be loaded');
+    expect(await screen.findByRole('heading', { name: 'Lost in the tower' })).toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith('/api/eternals/nobody/changelog', expect.anything());
+  });
+
+  it('shows a toast when the game data can\'t be loaded', async () => {
+    renderPage('ravah', Promise.resolve(new Response(null, { status: 500 })));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalledWith('/api/eternals/ravah/changelog', expect.anything());
   });
 });

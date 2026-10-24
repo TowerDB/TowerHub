@@ -1,5 +1,8 @@
 using Tower.Server.Accessors;
+using Tower.Server.Models.Histories;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Changelogs;
+using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Utilities.Cache;
 
@@ -107,9 +110,9 @@ public class GameDataCache(IServiceScopeFactory scopes, TimeProvider time, ILogg
         IServiceProvider services = scope.ServiceProvider;
 
         List<EternalDetails> eternals = await services.GetRequiredService<EternalAccessor>().GetAllAsync(CancellationToken.None);
-        List<ItemDetails> items = await services.GetRequiredService<ItemAccessor>().GetAllAsync(CancellationToken.None);
-        List<MechanicDetails> mechanics = await services.GetRequiredService<MechanicAccessor>().GetAllAsync(CancellationToken.None);
+        List<ItemDetails> items = await services.GetRequiredService<ItemAccessor>().GetAllActiveAsync(CancellationToken.None);
+        GameHistory history = await services.GetRequiredService<HistoryAccessor>().GetHistoryAsync(CancellationToken.None);
 
-        return new GameData(eternals, items, mechanics);
+        return new GameData(eternals, history.ToEternalChangelogs(), items, history.ToItemChangelogs(), new GameTimeline(history));
     }
 }

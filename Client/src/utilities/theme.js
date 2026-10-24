@@ -27,6 +27,8 @@ const colors = {
 const fonts = {
   heading: '"Rajdhani", "Segoe UI", system-ui, sans-serif',
   body: '"Inter Variable", "Segoe UI", system-ui, -apple-system, sans-serif',
+  // The system's own, so code in guides loads no font from anywhere.
+  mono: 'ui-monospace, "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace',
 };
 
 // MUI spacing units (1 = 8px). Responsive objects can be passed straight to sx.
@@ -36,8 +38,8 @@ const layout = {
   gutter: { xs: 2, sm: 3 },
   pageY: { xs: 5, md: 8 },
   sectionGap: { xs: 4, md: 6 },
-  // Keeps lines of running text, such as the privacy policy, short enough to read comfortably.
-  readingWidth: '70ch',
+  // Keeps lines of running text, such as a news article, short enough to read comfortably.
+  readingWidth: '85ch',
 };
 
 // Strings, because sx multiplies a numeric borderRadius by shape.borderRadius.
@@ -118,6 +120,7 @@ const baseTheme = createTheme({
     mode: 'dark',
     primary: { main: colors.teal, light: colors.tealLight, contrastText: colors.background },
     secondary: { main: colors.gold, contrastText: colors.background },
+    warning: { main: colors.ember, contrastText: colors.background },
     error: { main: colors.red },
     background: { default: colors.background, paper: colors.surface },
     text: {
@@ -137,7 +140,7 @@ const baseTheme = createTheme({
     h6: { ...heading, fontSize: '1rem' },
     overline: { fontWeight: 600, letterSpacing: '0.15em', lineHeight: 1.5 },
     button: { fontWeight: 600, textTransform: 'none' },
-    // The TOWER wordmark in the header and footer.
+    // The wordmark in the header and footer.
     brand: {
       fontFamily: fonts.heading,
       fontSize: '1.375rem',
@@ -205,6 +208,45 @@ const baseTheme = createTheme({
     },
     MuiButton: {
       defaultProps: { disableElevation: true },
+    },
+    // variant="label" is a small, flat tag in gold, such as a build's tag.
+    MuiChip: {
+      variants: [
+        {
+          props: { variant: 'label' },
+          style: ({ theme }) => ({
+            ...theme.typography.overline,
+            height: 'auto',
+            paddingTop: theme.spacing(0.25),
+            paddingBottom: theme.spacing(0.25),
+            borderRadius: radius.sm,
+            backgroundColor: theme.palette.background.default,
+            border: `1px solid ${theme.palette.divider}`,
+            color: theme.palette.secondary.main,
+          }),
+        },
+      ],
+    },
+    // Tooltips are small panels like cards, never wider than the screen less its gutters.
+    MuiTooltip: {
+      styleOverrides: {
+        tooltip: ({ theme }) => ({
+          ...theme.typography.body2,
+          maxWidth: `min(${theme.spacing(45)}, calc(100vw - ${theme.spacing(4)}))`,
+          padding: theme.spacing(1.5),
+          backgroundColor: theme.palette.background.paper,
+          color: theme.palette.text.primary,
+          border: `1px solid ${theme.palette.divider}`,
+          borderRadius: theme.shape.borderRadius,
+          boxShadow: theme.tokens.shadows.panel,
+        }),
+        arrow: ({ theme }) => ({
+          'color': theme.palette.background.paper,
+          '&::before': {
+            border: `1px solid ${theme.palette.divider}`,
+          },
+        }),
+      },
     },
     MuiLink: {
       defaultProps: { underline: 'hover' },
