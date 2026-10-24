@@ -94,6 +94,18 @@ public class GuidesTests
     }
 
     [Test]
+    public async Task Search_DoesNotMatchAGuide_ByTheMiddleOfItsEternalsName()
+    {
+        User author = await AddUserAsync("Vaton");
+        await AddGuideAsync(author, "Opening moves", Morning, eternalSlug: "ravah");
+        using HttpClient client = CreateClient();
+
+        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=avah", Json);
+
+        Assert.That(results!.Where(result => result.Kind == SearchResultKind.Guide), Is.Empty);
+    }
+
+    [Test]
     public async Task Search_TreatsLikesWildcardsAsText()
     {
         User author = await AddUserAsync("Vaton");
@@ -101,7 +113,7 @@ public class GuidesTests
         await AddGuideAsync(author, "1000 ways to win", Morning);
         using HttpClient client = CreateClient();
 
-        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=0%25", Json);
+        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=00%25", Json);
 
         Assert.That(results!.Select(result => result.Name), Is.EqualTo(new[] { "100% Ravah" }));
     }

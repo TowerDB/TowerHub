@@ -1,186 +1,362 @@
 # Tower
 
-The Arkheron database and community hub.
+Tower is the database and community hub for [Arkheron](https://arkheron.com), live at https://towerhub.io. It has:
 
-**Status:** early. The site has a header, a footer, an eternals page and blank placeholders for the home page and the rest of the routes; the API has a health check, `GET /api/eternals`, `GET /api/eternals/{slug}` and `GET /api/eternals/{slug}/changelog` (what each patch changed, derived from the versions), plus `/robots.txt` and a `/sitemap.xml` for search engines. The database has the core data model (eternals, items and abilities, versioned by patch), and a seed migration loads the game data for patch 0.23.0, with the history of each eternal and item back to 0.16.0 from the patch notes. The API keeps the game data in memory and imports each new build of the Arkheron API as a patch (see [Game data updates](#game-data-updates)).
+- **Game data:** eternals, items and abilities, versioned by patch, with a changelog of what each patch changed.
+- **News:** Arkheron's Steam announcements, imported and rendered as Markdown.
+- **Community content:** guides (Markdown) and builds, written by signed-in users.
+- **Accounts:** Steam sign-in, usernames and profiles.
+- **Search** across all of the above, and a `sitemap.xml`.
 
-The [original prototype](https://bogrodnik.github.io/Tower/) is the visual reference for colors, layout and overall feel. This repo is a fresh build on a production stack, not a port of the prototype's code.
+This README is for contributors. [CLAUDE.md](CLAUDE.md) holds the full coding rules in one place (AI assistants read it too), and you should skim it before your first pull request.
+
+## Contents
+
+- [Stack](#stack)
+- [Development setup](#development-setup)
+- [Project layout](#project-layout)
+- [Architecture](#architecture)
+- [Design patterns](#design-patterns)
+- [Coding standards](#coding-standards)
+- [Testing](#testing)
+- [Working on common tasks](#working-on-common-tasks)
+- [Configuration](#configuration)
+- [Deployment](#deployment)
+- [Continuous integration](#continuous-integration)
+- [Pull requests](#pull-requests)
 
 ## Stack
 
 | Layer    | Technology                                                           |
 | -------- | -------------------------------------------------------------------- |
-| Client   | React 19 (JavaScript), Vite, MUI 9, React Router 8                   |
+| Client   | React 19 (JavaScript only, no TypeScript), Vite, MUI 9, React Router 8 |
 | API      | ASP.NET Core Web API on .NET 10, EF Core with Npgsql                 |
-| Database | PostgreSQL 18; the schema is versioned SQL migrations, run by Flyway |
+| Database | PostgreSQL 18; versioned SQL migrations applied by Flyway            |
 | Tests    | Vitest + Testing Library (client), NUnit + Testcontainers (API)      |
 | CI       | GitHub Actions                                                       |
+| Hosting  | One container on Railway, with Postgres and Flyway as separate services |
 
-## Prerequisites
+## Development setup
+
+### Prerequisites
 
 - [Node.js 24](https://nodejs.org/) (see `Client/.nvmrc`)
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/), which runs Postgres locally and in the API tests
+- [.NET 10 SDK](https://dotnet.microsoft.com/download) (`global.json` pins the version)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/). It runs Postgres locally, and the API tests start their own throwaway Postgres container, so Docker must be running to test.
 
-## Getting started
+### Run it
 
 ```sh
-# 1. Start Postgres on localhost:5432. Flyway then creates the schema and loads the game data
+# 1. Postgres on localhost:5432. Flyway then creates the schema and loads the game data
 docker compose up -d
 
-# 2. Start the API on http://localhost:5080
+# 2. The API on http://localhost:5080
 dotnet run --project Server
 
-# 3. In a second terminal, start the client on http://localhost:5173
+# 3. In a second terminal, the client on http://localhost:5173
 cd Client
 npm install
 npm run dev
 ```
 
-Open http://localhost:5173. In development the client forwards every `/api/...` request to the API, so http://localhost:5173/api/health should respond `Healthy`.
+Open http://localhost:5173. In development Vite forwards every `/api/...` request to the API, so http://localhost:5173/api/health should respond `Healthy`.
 
-To stop Postgres, run `docker compose down`. Add `-v` to also delete its data.
+The local database credentials are in `compose.yaml` and `Server/appsettings.Development.json`; they only ever point at your own Docker container.
 
-## Project structure
+### Database commands
 
-```
-Client/                  React app
-  src/
-    assets/              Images, icons and other files imported by components
-    components/          Reusable UI: Layout, Header, Footer, EternalThumbnail, ToastProvider, ...
-      skeletons/         Reusable loading placeholders, such as CardSkeleton
-    pages/               One component per route (HomePage, EternalsPage, ...)
-    utilities/           Theme and helpers (theme.js), plus hooks/ (useTheme.js, useApi.js, useToast.js)
-Database/
-  Migrations/            Flyway migrations: the schema (V1) and the game data (V2)
-  Dockerfile             Flyway image that applies them; Railway runs it as its own service
-Server/                  ASP.NET Core Web API
-  Controllers/           HTTP endpoints, kept thin
-  Models/
-    Entities/            Entity classes, one per table or view
-    Responses/           What the API returns
-    Arkheron/            What the Arkheron API returns
-    Steam/               What Steam's news API returns
-  Enums/                 C# enums that match the Postgres enum types
-  Accessors/             Query classes, one per kind of game data
-  Utilities/             TowerDbContext, shared projections and query extensions
-    Cache/               The in-memory game data and the import of new builds from the Arkheron API
-    News/                The import of Arkheron's announcements from Steam
-Tests/                   NUnit tests for the API, run against a real Postgres in Docker
-compose.yaml             Local Postgres container
-Dockerfile               Production container: API and built client
-Tower.slnx               .NET solution (Server, Tests)
+| Command                              | What it does                                          |
+| ------------------------------------ | ----------------------------------------------------- |
+| `docker compose up -d`               | Start Postgres and apply any new migrations           |
+| `docker compose run --rm migrate`    | Apply new migrations to a running database            |
+| `docker compose down`                | Stop Postgres (add `-v` to also delete its data)      |
+| `./Database/Reset.ps1`               | Wipe the local database and reapply every migration   |
+
+### Optional: Steam avatars
+
+Sign-in works without any setup, but users get no avatar. To read avatars, get a [Steam Web API key](https://steamcommunity.com/dev/apikey) and store it outside the repo:
+
+```sh
+dotnet user-secrets set "Steam:ApplicationKey" "<your key>" --project Server
 ```
 
-## Common commands
+### Everyday commands
 
 Client, from `Client/`:
 
-| Command                | What it does                                    |
-| ---------------------- | ----------------------------------------------- |
-| `npm run dev`          | Dev server with hot reload                      |
-| `npm test`             | Run tests once (`npm run test:watch` to watch)  |
-| `npm run lint`         | Check code and formatting with ESLint           |
-| `npm run lint:fix`     | Fix whatever ESLint can fix automatically       |
-| `npm run build`        | Production build into `Client/dist`             |
+| Command            | What it does                                   |
+| ------------------ | ---------------------------------------------- |
+| `npm run dev`      | Dev server with hot reload                     |
+| `npm test`         | Run the tests once (`npm run test:watch` to watch) |
+| `npm run lint`     | ESLint, which also checks formatting           |
+| `npm run lint:fix` | Fix whatever ESLint can fix automatically      |
+| `npm run build`    | Production build into `Client/dist`            |
 
-.NET, from the repo root:
+Server, from the repo root:
 
-| Command                         | What it does                                  |
-| ------------------------------- | --------------------------------------------- |
-| `dotnet run --project Server`   | Run the API                                   |
-| `dotnet test`                   | Run the NUnit tests (Docker must be running)  |
-| `dotnet format`                 | Format C# according to `.editorconfig`        |
+| Command                       | What it does                                        |
+| ----------------------------- | --------------------------------------------------- |
+| `dotnet run --project Server` | Run the API                                         |
+| `dotnet test Tower.slnx`      | Run the NUnit tests (Docker must be running)        |
+| `dotnet format Tower.slnx`    | Format C# according to `.editorconfig`              |
 
-## Changing the database
+### Before you push
 
-The schema is defined by the versioned SQL files in `Database/Migrations/`, not by C# code. [Flyway](https://documentation.red-gate.com/flyway) applies the ones a database hasn't had yet, in version order, each in its own transaction, and records them in its `flyway_schema_history` table. It also refuses to continue if an applied file has been edited. The API never migrates. Locally, `docker compose up -d` applies them, and `docker compose run --rm migrate` applies new ones. On Railway, a separate service runs Flyway on each deploy (see [Railway](#railway)).
+Run what CI runs:
 
-- **Any schema change:** add the next numbered file, such as `Database/Migrations/V3__AddNewsSlug.sql` (`V`, the next version number, two underscores, a description), with the `ALTER`, `CREATE` or `create or replace view`. Never edit one that has shipped.
-- Add or update the entity class in `Server/Models` and its `DbSet` in `Server/Utilities/TowerDbContext.cs`.
-- The old version of the API keeps serving while a deploy migrates, so write each migration to work with both versions of the code. Drop or rename a column in a later migration, after the code that stopped using it has shipped.
+```sh
+# Client/
+npm run lint && npm test && npm run build
 
-`V1__Initial.sql` is the schema, and `V2__Seed.sql` loads the game data (patch 0.23.0, with history back to 0.16.0). The tests build their database with the migrations but leave the seed out, because most tests start empty and load it themselves.
+# repo root
+dotnet format Tower.slnx --verify-no-changes && dotnet build Tower.slnx --warnaserror && dotnet test Tower.slnx
+```
 
-To start over locally, run `docker compose down -v`, then `docker compose up -d` again.
+## Project layout
 
-Names are PascalCase, so they must be double-quoted in SQL: `select "Name" from "Items"`.
+```
+Client/                      React app
+  src/
+    assets/                  Images and game art (eternals/{slug}/, items/{slug}/)
+    components/              Reusable UI, grouped by area (cards, changelog, markdown, ...)
+      skeletons/             Loading placeholders
+    pages/                   One folder per area; XxxPage.jsx is the route's component
+    utilities/               Theme, API client, helpers
+      hooks/                 useApi, useFilters, useTheme, useToast, ...
+    routes.js                Route table; every page is loaded through its route's lazy
+  public/                    robots.txt, icons
+Server/                      ASP.NET Core Web API
+  Controllers/               HTTP only: routing, validation, status codes
+  Accessors/                 Queries and writes, one class per kind of data
+  Models/
+    Entities/                One class per table or view
+    Responses/               What the API returns (entities are never returned)
+    Requests/                What the API accepts
+    Arkheron/, Steam/        Payloads from the Arkheron API and Steam's news API
+    Histories/, Builds/      Internal shapes for versioned game data and build rows
+  Enums/                   C# enums matching the Postgres enum types
+  Utilities/
+    Cache/                   In-memory caches and the Arkheron and Steam importers
+    Changelogs/              Snapshots, diffs and the game timeline behind changelogs
+    Auth/                    Steam OpenID sign-in
+    Extensions/              IQueryable projections and other extensions
+    Expressions.cs           Shared projection expressions
+    TowerDbContext.cs
+  Program.cs                 Service registration and the request pipeline
+Database/
+  Migrations/                Flyway migrations (V1 schema, V2 seed, then one file per change)
+  Dockerfile                 Flyway image that Railway runs as its own service
+  Reset.ps1                  Wipe and rebuild the local database
+Tests/                       NUnit API tests against a real Postgres in Docker
+  Fixtures/Arkheron/         A saved Arkheron build used by the fake API
+compose.yaml                 Local Postgres and the Flyway migrate job
+Dockerfile                   Production image: the API plus the built client
+Tower.slnx                   .NET solution (Server, Tests)
+```
 
-## Game data updates
+Folders are camelCase inside `Client/` (`components/skeletons`) and PascalCase everywhere else (`Server/Utilities/Cache`). C# namespaces follow the folder path, so `Server/Utilities/Cache` is `Tower.Server.Utilities.Cache`.
 
-The game data comes from the [Arkheron API](https://api.arkheron.net/items/index.json). The cache goes cold 4 hours after it last checked, and the next request that needs game data reads `items/index.json`. Nothing checks on a timer. If its `version` isn't in `Patches` yet, it downloads `items/en-US.json` and records the build as a patch named after that version:
+## Architecture
 
-- An eternal, item or ability gets a new version only if the build changed something the Arkheron API supplies.
-- What the Arkheron API doesn't have carries over from the previous version: damage text, upgrade effects, eternal titles and lore, and whether each is in the game. Glossary definitions are never changed.
-- New eternals and items start out of the game, with no damage text. The log lists them so they can be filled in.
+### The big picture
 
-Game data is cached in memory and only reloaded after an import, so edits made straight to the database show after the app restarts.
+```
+Browser ──► React SPA ──► /api/... ──► Controller ──► Accessor ──► TowerDbContext ──► Postgres
+                                           │
+                                           └──► GameDataCache (eternals, items, history) in memory
+```
 
-The API needs the migrations applied before it first starts against a database. The seed migration holds the damage text, titles and other curated data the importer can't supply, so the importer only ever adds builds newer than 0.23.0.
+In production a single container serves everything: the API serves the built client from `wwwroot`, answers `/api/...` itself (an unknown `/api` route is a 404) and returns `index.html` for any other route so the client router takes over. In development, Vite serves the client and proxies `/api` to the API.
 
-## News updates
+### Server request flow
 
-The news page shows Arkheron's announcements from its [Steam community page](https://steamcommunity.com/app/3333850/allnews/), read from Steam's public news API, which needs no key. A request for the news checks Steam once 30 minutes have passed since the last check. Nothing checks on a timer. The check reads back from the newest announcement until it reaches one it already has, so the first one imports them all:
+Every request follows **controller → accessor → `TowerDbContext`**:
 
-- Each becomes an article by Arkheron Official, one of TowerHub's own accounts. `V1__Initial.sql` adds it and TowerHub Official. Neither has a Steam ID, so no one can sign in to them.
-- Its BBCode becomes the Markdown that `MarkdownBody` renders, and its opening text the summary. Patch notes and hotfixes are `PatchNotes`, and everything else is an `Announcement`.
-- Cover art isn't in Steam's news API, so each check also reads the latest 100 events from Steam's community hub page for their images. Older announcements have none, and a failed read imports the articles without art.
-- An announcement read again takes any edits made on Steam, but keeps its slug.
+- **Controllers** (`[ApiController]`, `[Route("api/[controller]")]`) handle only HTTP. They never touch the DbContext. `SitemapController` (`/sitemap.xml`) is the one route outside `/api`.
+- **Accessors** own the queries. They project straight into response models with `Select` rather than loading entities and mapping them. Projections used in more than one place live in `Utilities/Expressions.cs` or as `IQueryable` extensions in `Utilities/Extensions/`. Accessors are registered with `AddScoped` in `Program.cs`.
+- **Models** are split by purpose. `Entities` map 1:1 to tables and views, `Responses` are what leaves the API, `Requests` are what comes in. An entity is never returned.
+- Everything is async and takes a `CancellationToken`; read-only queries use `AsNoTracking()`.
 
-If Steam can't be reached, the news page shows what's already imported, and the next check is 30 minutes later.
+### Game data and the cache
 
-## Theme
+Eternals, items and abilities are served from `GameDataCache`, an in-memory copy of everything, rather than queried per request. There is no background job:
 
-The site is dark mode only and uses the prototype's palette. The theme lives in `Client/src/utilities/theme.js`. Components read it through the `useTheme` hook in `Client/src/utilities/hooks/useTheme.js` or through MUI's `sx` prop.
+1. The cache goes cold 4 hours after its last check of [api.arkheron.net](https://api.arkheron.net/items/index.json).
+2. The next request that needs game data rechecks `items/index.json`. Concurrent requests share one check.
+3. If the build's `version` isn't in `Patches` yet, `ArkheronImporter` imports it as a new patch and the cache reloads.
 
-| Role                    | Color     |
-| ----------------------- | --------- |
-| Page background         | `#05070d` |
-| Surfaces (cards, menus) | `#0b0e17` |
-| Primary (teal)          | `#2ec9c0` |
-| Secondary (gold)        | `#d4af5a` |
-| Error (red)             | `#e6425a` |
-| Text                    | `#eef2fb` |
-| Secondary text          | `#a9b4c9` |
-| Muted text              | `#6c7690` |
+Direct database edits therefore only show up after the app restarts. The client loads the game data once through `/api/system/gamedata` and filters it in memory.
 
-Headings use **Rajdhani** and body text uses **Inter**. Both are bundled with the app, so they look the same on every device.
+Guides, builds and news articles have small LRU caches (`LruCache`) whose size and lifetime are configurable (see [Configuration](#configuration)).
 
-The layout is mobile first: styles target phones by default and add changes for wider screens. See `CLAUDE.md` for the full styling rules.
+### Versioned game data
+
+Game data is stored as history, not as a single current state:
+
+- Each entity has an identity table (`Eternals`, `Items`, `Abilities`) and a `...Versions` table.
+- A version row is written **only for a patch that changed something**. The state as of a patch is each entity's latest version on or before it. The `Latest...Versions` views hold that rule, so query through them rather than ordering in C#.
+- An `AbilityVersions` row is a full snapshot; its levels, stats and mechanics hang off it.
+- Fix data-entry mistakes in place. Only real game changes get a new version.
+
+`GameDataCache` loads every version once through `HistoryAccessor` and builds a `GameTimeline`, which reads an item as of any patch and diffs it against its latest.
+
+**Changelogs are derived, never stored.** Each version becomes an `IVersionSnapshot` of `Fact`s, `FactDiff` compares consecutive versions, and `ChangelogBuilder` groups the differences by patch. To give something a changelog, write a snapshot for it. Snapshots leave out what players don't see, such as icon paths, and the first patch on record counts as nothing new.
+
+**Builds lock in the game as of their patch.** Every save sets a build's `PatchId` to the current patch. Its items, abilities and set bonuses are read as of that patch, and comparing against the latest shows what changed since. A build has no history of its own.
+
+### Importers
+
+- **Arkheron:** each new build becomes a patch named after its version, with a version written only for what changed. What the API lacks carries over from the previous version (damage text, upgrade effects, an eternal's title and description, whether it's in the game). New eternals and items start out of the game, and the log lists them so they can be filled in. Glossary definitions are never changed. Its mapping must reproduce `V2__Seed.sql`; two importer tests guard this.
+- **Steam news:** `NewsCache` checks Steam once 30 minutes have passed, on demand. `SteamNewsImporter` reads back from the newest announcement until it reaches one it already has, converts BBCode to Markdown (`SteamMarkupExtensions`) and saves each as an article by the Arkheron Official account. If Steam is unreachable, the news page shows what's already imported.
+
+### Authentication and permissions
+
+- Sign-in is Steam OpenID. `SteamSignIn` saves the user through `UserAccessor` and puts only their `Id` in the `towerhub.auth` cookie. **Role and ban status are read from the `Users` table on each request, never from claims.**
+- Data-protection keys live only in the container, so every deploy signs everyone out. This is deliberate; never persist the keys. A 401 makes the client's `api` tell `CurrentUserProvider`, which shows the user as signed out.
+- A username is null until the user chooses one (3–20 ASCII letters, numbers, underscores or hyphens; unique case-insensitively; set once, never changed). Anything shown or published under a user's name must refuse a user with none.
+- **Guides:** creators and admins write them. An author edits and deletes their own; an admin can edit or delete anyone's.
+- **Builds:** any user with a username can publish. The same own/admin edit rules apply.
+- Banned users can't write either.
+- TowerHub Official and Arkheron Official are accounts created by `V1__Initial.sql` with made-up Steam IDs (1 and 2), so no one can sign in to them.
+
+### Client structure
+
+- `routes.js` is the route table. Every page is loaded through its route's `lazy`, which makes each page its own chunk.
+- `AppProvider` wires up the theme, toasts and the current user. `Layout` renders the header, footer and a `Container` that sets the max width and gutters, so pages add no horizontal padding.
+- `utilities/api.js` is the only way to call the server, grouped by resource (`api.guides.create`).
+- `useCurrentUser` gives the signed-in user. `CurrentUserProvider` loads `/api/users/me` once.
+
+## Design patterns
+
+### Database
+
+- The SQL in `Database/Migrations/` **owns the schema**; EF Core only maps onto it. Never use `dotnet ef migrations`, `EnsureCreated` or `Migrate`.
+- A shipped migration is never edited. Add the next file (`V4__AddNewsSlug.sql`: `V`, the version, two underscores, a description) and update the entity and its `DbSet` in `TowerDbContext`.
+- The previous version of the API keeps serving while a deploy migrates, so write each migration to work with both the old and new code. Drop or rename a column in a later migration, after the code that stopped using it has shipped.
+- Names are PascalCase with no underscores: plural tables (`Items`), columns, singular enum types (`ItemSlot`), and declared constraints and indexes (`"ItemsEternalIdIndex"`). Always double-quote them: `select "Name" from "Items"`.
+- Keys are `"Id" integer generated always as identity primary key`. `Eternals.Id` is the game's E number (E04 → 4), set explicitly. Timestamps are `timestamptz`.
+- Normalize: no either/or nullable foreign keys, prefer a column only some rows use over a subtype table, store optional per-level numbers as `AbilityStats` rows with a `Unit`, and don't store what can be derived.
+- Change a view with `create or replace view` in a new migration. Views read only tables, never other views, and each gets a read-only entity mapped with `ToView`.
+- `V2__Seed.sql` loads patch 0.23.0 plus the history of each eternal and item back to 0.16.0, taken from the [patch notes](https://arkheron.com/en_US/news) (the Arkheron API has no old builds). Schema changes must keep it working.
+- Flyway applies each file in its own transaction. Don't run migrations against a real database from your machine.
+
+### Server
+
+- Never use `var`. No expression-bodied methods. A method never returns a tuple (declare a record). Always use braces, with the body on its own line.
+- A type declares fields, properties and nested types first, then constructors and methods.
+- Adding an enum takes three steps: `CREATE TYPE` in a migration, a C# enum in `Server/Enums` whose member names match the values exactly, and a `.MapEnum<...>("Name", nameTranslator: keepNames)` call in `Program.cs`. A value added with `ALTER TYPE ... ADD VALUE` can't be used in the same transaction.
+- Enums are written to JSON by name.
+- Comments explain a reason, constraint or gotcha, never what the code does.
+
+### Client
+
+- **Components:** function components, one per file, with named exports. A component has a single `return`, and chooses what to render with chained ternaries, not early returns or `if`/`else`. A prop holding a component is PascalCase (`Icon={StarIcon}`).
+- **Styling:** each component builds its styles from the theme in a `getStyles(theme)` function below it, one key per element, applied with `sx`:
+
+  ```jsx
+  export function ItemCard({ item }) {
+    const theme = useTheme();
+    const styles = getStyles(theme);
+
+    return (
+      <Card sx={styles.root}>
+        <Typography variant="h3" sx={styles.title}>{item.name}</Typography>
+      </Card>
+    );
+  }
+
+  function getStyles(theme) {
+    return {
+      root: { p: 2, bgcolor: theme.palette.background.paper },
+      title: { color: theme.palette.primary.main },
+    };
+  }
+  ```
+
+  No CSS files, `style` prop, styled-components or MUI system props. **Never hardcode colors, fonts, pixel spacing, radii or shadows.** A new design value goes into `theme.js` first. Import `useTheme` from `src/utilities/hooks/useTheme` (ESLint blocks MUI's).
+- **Theme:** dark mode only, defined in `Client/src/utilities/theme.js`. Headings use Rajdhani and body text uses Inter, both bundled. Spacing is in MUI units (1 = 8px). `theme.tokens` holds layout, shadows, gradients, radii, motion keyframes, colors and fonts.
+- **Mobile first:** base styles are the 375px phone layout, widened with responsive values (`flexDirection: { xs: 'column', md: 'row' }`) or `theme.breakpoints.up`. Default MUI breakpoints only. Touch targets are at least 44×44px, nothing is hover-only, and nothing scrolls horizontally at 320px. Use `dvh`, not `vh`, and pad edge-pinned elements with `env(safe-area-inset-*)`.
+- **Loading:** MUI `Skeleton` shaped like the content, never spinners. The container gets `role="progressbar"` and an `aria-label` such as "Loading eternals".
+- **Errors:** toasts through `showToast(message, severity)` from `useToast`, never inline alerts. A failed `api` request already toasts, so don't toast it again. A status the caller handles itself (a 404, say) goes in that request's `expected` list and shows no toast.
+- **Data fetching:** read with `useApi(load, key)`, which returns `{ data, error, isLoading, setData }`. Call writes from event handlers. Catch a failed write only to reset state.
+- **Filtered lists:** for in-memory filtering, give `FilterGrid` its `items` and `useFilters(config)`, each filter with a `match`. For server-filtered, paged lists use `useFilters(config, { pageSize, load })`, where `load(query, signal)` resolves to `{ items, total }`.
+- **Markdown:** user-written Markdown renders through `MarkdownBody` (`components/markdown/`). Never add `rehype-raw`, and send every link and image through `resolveLink`. `MarkdownReference`, the editor's cheat sheet, must list what `MarkdownBody` renders, so change both together.
+- **SEO:** every page renders `<PageMeta>` with a `title` and `description`. A fixed-address page is listed in `SitemapController`. A data-driven page passes `noIndex` until it's designed. Private pages (`/profile`) always pass `noIndex` and stay out of the sitemap. `public/robots.txt` must never disallow `/api`.
+- **Imports:** routing comes from `react-router`, not `react-router-dom`.
+- **Game art:** lives in `assets/eternals/{slug}/` and `assets/items/{slug}/` and is looked up by slug with `import.meta.glob`.
+
+## Coding standards
+
+A few rules are mechanical, and the tooling enforces them: ESLint (with formatting) for the client, and `dotnet format` plus warnings-as-errors for the server. The rest are in [CLAUDE.md](CLAUDE.md). The ones people trip over most:
+
+- JavaScript statements end with a semicolon, and `else` goes on a new line after the closing brace.
+- Always use braces for `if`, `else`, `for` and `while`, in C# too.
+- JavaScript only on the client, never TypeScript.
+- Pin dependencies through `package-lock.json` and exact NuGet `Version` attributes, and prefer releases at least two weeks old.
+
+## Testing
+
+### Client
+
+Vitest and Testing Library, in `*.test.jsx` files next to the code. Query by role or text. Import `describe`, `it` and `expect` from `vitest`, because globals are off.
+
+### Server
+
+NUnit, in `Tests/`. The API tests run against a real Postgres:
+
+- `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema from the migrations, leaving out the seed. Tests that need game data load it with `TestDatabase.SeedAsync`.
+- `TowerApiFactory` runs the API in memory with a `FakeArkheron` (offline unless turned on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`), a `FakeSteam` (offline unless turned on) and a movable `TestClock`.
+- A test that commits data calls `ResetAsync`, which empties the tables (except TowerHub's own accounts) and the caches. Tests that delete users keep the official accounts (`user.SteamId > 2`).
+
+When you change behavior, add or update a test. When you change the importer, keep `Import_WritesNoVersions_WhenTheBuildChangedNothing` and `Import_LosesNothing_WhenTheBuildChangesEverything` passing.
+
+## Working on common tasks
+
+**Add an API endpoint.** Put the query in an accessor (projecting into a response model), call it from a controller action that handles only HTTP, register any new accessor in `Program.cs`, and add a method to the matching group in `Client/src/utilities/api.js`. Add a test in `Tests/`.
+
+**Add a page.** Create `XxxPage.jsx` under `Client/src/pages/<area>/`, render `<PageMeta>`, register it in `routes.js` with `lazy`, and add its path to `SitemapController` (or pass `noIndex`; see above). Give it a loading skeleton and a test.
+
+**Change the schema.** Add the next numbered migration, update the entity and `DbSet`, then check the seed and importer still work. Reset your local database with `./Database/Reset.ps1` to try it from scratch.
+
+**Add a Postgres enum.** See the three steps under [Server](#server).
+
+**Give something a changelog.** Write an `IVersionSnapshot` for it; see [Versioned game data](#versioned-game-data).
+
+**Add a setting.** Put a key in `Server/appsettings.json` (empty if it's a secret), set it locally with `dotnet user-secrets`, and add it to the table below. Mention it in your PR so a Railway variable gets set before deploy.
 
 ## Configuration
 
 The API reads its settings through .NET's configuration system, not a `.env` file. Each source overrides the ones before it:
 
 1. `Server/appsettings.json`: shared defaults.
-2. `Server/appsettings.Development.json`: local development only. It holds the local Docker database credentials and never real secrets. It isn't copied into the container.
-3. User secrets (`dotnet user-secrets set "Key" "value" --project Server`): real secrets on your own machine, such as API keys, stored outside the repo.
-4. Environment variables: production values, set in Railway.
+2. `Server/appsettings.Development.json`: local development only. It holds the local Docker credentials and never real secrets.
+3. User secrets (`dotnet user-secrets set "Key" "value" --project Server`): real secrets on your own machine, stored outside the repo.
+4. Environment variables: production values, set in Railway. A JSON key like `ConnectionStrings:Tower` becomes `ConnectionStrings__Tower`.
 
-A JSON setting like `ConnectionStrings:Tower` becomes the environment variable `ConnectionStrings__Tower`, with a double underscore for each level of nesting.
+| Variable                       | Needed  | Notes                                                                                   |
+| ------------------------------ | ------- | --------------------------------------------------------------------------------------- |
+| `ConnectionStrings__Tower`     | Always  | Postgres connection string                                                              |
+| `PORT`                         | Railway | Set to `8080`, the port the container listens on                                        |
+| `ASPNETCORE_ENVIRONMENT`       | No      | Defaults to `Production` in the container                                               |
+| `Arkheron__BaseUrl`            | No      | Defaults to `https://api.arkheron.net/`                                                 |
+| `AllowedHosts`                 | No      | Defaults to `towerhub.io;healthcheck.railway.app;localhost`. Set it only to allow another host |
+| `Cache__Builds__Capacity`      | No      | Recently read builds held in memory. Defaults to `20`                                   |
+| `Cache__Guides__Capacity`      | No      | Recently read guides held in memory. Defaults to `10`                                   |
+| `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `10`                            |
+| `Cache__Builds__LifetimeHours` | No      | Hours a cached build lives. Defaults to `8`                                             |
+| `Cache__Guides__LifetimeHours` | No      | Hours a cached guide lives. Defaults to `8`                                             |
+| `Cache__News__LifetimeHours`   | No      | Hours a cached news article lives. Defaults to `24`                                     |
+| `Steam__ApplicationKey`        | Railway | Secret. A Steam Web API key used to read avatars at sign-in; without it users have no avatar |
 
-| Variable                   | Needed                | Notes                                                       |
-| -------------------------- | --------------------- | ----------------------------------------------------------- |
-| `ConnectionStrings__Tower` | Always                | Postgres connection string                                  |
-| `PORT`                     | Railway               | Set to `8080`, the port the container listens on            |
-| `ASPNETCORE_ENVIRONMENT`   | No                    | Defaults to `Production` in the container                   |
-| `Arkheron__BaseUrl`        | No                    | Defaults to `https://api.arkheron.net/`                     |
-| `AllowedHosts`             | No                    | Defaults to `towerhub.io;healthcheck.railway.app;localhost`. Set it only to allow another host, such as a Railway-generated domain |
-| `Cache__Builds__Capacity`  | No                    | How many recently read builds the in-memory cache holds. Defaults to `20` |
-| `Cache__Guides__Capacity`  | No                    | How many recently read guides the cache holds. Defaults to `10` |
-| `Cache__News__Capacity`    | No                    | How many recently read news articles the cache holds. Defaults to `10` |
-| `Cache__Builds__LifetimeHours` | No                | How long a cached build lives, in hours. Defaults to `8` |
-| `Cache__Guides__LifetimeHours` | No                | How long a cached guide lives, in hours. Defaults to `8` |
-| `Cache__News__LifetimeHours`   | No                | How long a cached news article lives, in hours. Defaults to `24` |
-| `Steam__ApplicationKey`    | Railway               | Secret. A [Steam Web API key](https://steamcommunity.com/dev/apikey), used to read each user's Steam avatar when they sign in. Without one, sign-in still works, but users have no avatar. Locally, set it with `dotnet user-secrets`. |
+**Client variables:** Vite compiles any `VITE_*` variable into public JavaScript, so never put a secret in one. The client needs none today, because it calls the API at relative `/api` paths.
 
-**Client variables:** Vite compiles any `VITE_*` variable into the JavaScript at build time, so anyone using the site can read it. Never put a secret in one. The client doesn't need any yet, because it calls the API at relative `/api` paths.
+Never commit secrets, or put them in a `Dockerfile` or a `VITE_*` variable.
 
 ## Deployment
 
-The `Dockerfile` builds a single container. The API serves the built client, so the site and the API share one address. Postgres is not in this container; it runs as its own service. Schema changes ship as migrations, which Flyway applies on each deploy.
+The `Dockerfile` builds a single container: it builds the client, publishes the API, and copies the client into `wwwroot`. Postgres is not in the image; it runs as its own Railway service, and schema changes ship as migrations that a separate Flyway service applies.
 
-To run the container locally against the compose database, create the schema first (`docker compose up -d` does it), then:
+To run the container locally against the compose database:
 
 ```sh
 docker build -t tower .
@@ -189,31 +365,35 @@ docker run --rm -p 8080:8080 -e ConnectionStrings__Tower="Host=host.docker.inter
 
 Then open http://localhost:8080.
 
+If `Server` ever references another project, add its `.csproj` to the Dockerfile's restore step.
+
 ### Railway
 
-1. Add a PostgreSQL service to the project. Under its **Settings → Networking**, make sure it has no public networking (no TCP proxy). The app reaches it over Railway's private network, which isn't reachable from the internet.
-2. Add a service from this GitHub repo. Railway detects the `Dockerfile` and builds with it.
-3. In the app service's **Variables**, add the following. If your Postgres service has a different name, replace `Postgres`:
+Railway ends HTTPS at its proxy, so the app trusts `X-Forwarded-Proto` and `X-Forwarded-Host`. Steam's return address and the cookie's `Secure` flag depend on that. Railway settings live in the dashboard, not in a `railway.json`.
+
+**App service**
+
+1. Add a service from this GitHub repo. Railway detects the `Dockerfile`.
+2. Under **Variables**, add the following (replace `Postgres` if your database service is named differently):
 
    ```
    ConnectionStrings__Tower=Host=${{Postgres.RAILWAY_PRIVATE_DOMAIN}};Port=5432;Database=${{Postgres.PGDATABASE}};Username=${{Postgres.PGUSER}};Password=${{Postgres.PGPASSWORD}}
    PORT=8080
    ```
 
-   `RAILWAY_PRIVATE_DOMAIN` is the database's private-network address, so the connection never leaves Railway's internal network. Don't use `DATABASE_URL` here: Npgsql doesn't accept the `postgresql://` URL format.
+   Don't use `DATABASE_URL`: Npgsql doesn't accept the `postgresql://` format.
+3. Under **Settings**:
+   - **Healthcheck path:** `/api/health`
+   - **Watch Paths:** `/Client/**`, `/Server/**`, `/Dockerfile` and `/global.json`, so a migration-only commit doesn't rebuild the app
+   - **Wait for CI:** on
+4. Under **Networking**, add the custom domain `towerhub.io` with port `8080`. A generated `*.up.railway.app` domain gets a 400 unless you add it to `AllowedHosts`.
 
-4. In the app service's **Settings**:
-   - **Healthcheck path:** `/api/health` (under Deploy).
-   - **Watch Paths** (under Build): `/Client/**`, `/Server/**`, `/Dockerfile` and `/global.json`, so a migration-only commit doesn't rebuild the app.
-   - **Wait for CI:** on, so a commit deploys only after the GitHub Actions checks pass.
-5. Under **Networking**, add the custom domain `towerhub.io` with port `8080`. The API only answers hosts listed in `AllowedHosts`, so the generated `*.up.railway.app` domain gets a 400 unless you add it to that variable.
+**Postgres service.** Add a PostgreSQL service with no public networking (no TCP proxy). The app reaches it over Railway's private network.
 
-### Railway migrations
+**Migrations service**
 
-Add one more service to the project for the migrations:
-
-1. Add a service from the same GitHub repo. In its **Settings → Source**, set the **Root Directory** to `/Database`. Railway builds `Database/Dockerfile`, which is the Flyway image with the migrations copied in.
-2. In its **Variables**, add (replace `Postgres` if your database service is named differently):
+1. Add a service from the same repo and set **Settings → Source → Root Directory** to `/Database`, so Railway builds `Database/Dockerfile`.
+2. Under **Variables**:
 
    ```
    FLYWAY_URL=jdbc:postgresql://${{Postgres.RAILWAY_PRIVATE_DOMAIN}}:5432/${{Postgres.PGDATABASE}}
@@ -221,14 +401,24 @@ Add one more service to the project for the migrations:
    FLYWAY_PASSWORD=${{Postgres.PGPASSWORD}}
    ```
 
-3. In **Settings**, set **Watch Paths** to `/Database/**` and the restart policy to **On Failure** with 5 retries, so a successful run stays stopped and a failed one retries. Give it no domain and no healthcheck.
+3. Set **Watch Paths** to `/Database/**` and the restart policy to **On Failure** with 5 retries. Give it no domain and no healthcheck.
 
-It rebuilds when files under `Database/` change, runs `flyway migrate` and exits. A stopped service costs nothing. Check its deploy logs for `Successfully applied` after a deploy that adds a migration. Railway doesn't order services, so the app can start before the migration finishes: write each migration to work with the previous version of the code too, and wait for it to finish before relying on new schema.
+It rebuilds when `Database/` changes, runs `flyway migrate` and exits. After a deploy that adds a migration, check its logs for `Successfully applied`. Railway doesn't order services, so the app can start before the migration finishes, which is why every migration must work with the previous code too.
 
+### Domain
+
+`Client/public/robots.txt`, `PageMeta` and `SitemapController` each write the domain out. A domain change updates all three.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and on every push to `main`:
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
 
-- **Client:** lint (which includes formatting), tests, build
-- **Server:** format check, build with warnings treated as errors, tests
+- **Client:** `npm ci`, lint (including formatting), tests, build
+- **Server:** restore, format check, build with warnings as errors, tests (the runner's Docker hosts the test database)
+
+## Pull requests
+
+- Branch off `main`, which is the default branch.
+- Keep a change focused, and run the [pre-push checks](#before-you-push) first.
+- Describe what changed and why. Call out any new migration, new setting or change to the importer.
+- Don't edit a shipped migration, and don't commit secrets.

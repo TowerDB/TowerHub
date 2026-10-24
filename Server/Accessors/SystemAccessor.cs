@@ -14,17 +14,17 @@ public class SystemAccessor(GameDataCache cache)
         return new GameDataResponse(game.Eternals, game.Items);
     }
 
-    /// <summary>Eternals, then items, whose name contains the text, ignoring case. An item also matches by its eternal's name. Up to take of each.</summary>
+    /// <summary>Eternals whose name starts with the text, then items whose name contains it, ignoring case. An item also matches when its eternal's name starts with it. Up to take of each.</summary>
     public async Task<List<SearchResult>> SearchAsync(string text, int take, CancellationToken cancellationToken)
     {
-        GameData game = await cache.GetAsync(cancellationToken);
+        GameData game = await cache.GetAsync(cancellationToken, bypassCheck: true);
         HashSet<string> matchingEternalSlugs = game.Eternals
-            .Where(eternal => eternal.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Where(eternal => eternal.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
             .Select(eternal => eternal.Slug)
             .ToHashSet();
 
         List<SearchResult> results = game.Eternals
-            .Where(eternal => eternal.Name.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .Where(eternal => eternal.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
             .Take(take)
             .Select(eternal => new SearchResult(SearchResultKind.Eternal, eternal.Name, eternal.Slug, null))
             .ToList();

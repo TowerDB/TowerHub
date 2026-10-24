@@ -52,10 +52,38 @@ public class SearchTests
     }
 
     [Test]
-    public async Task Search_MatchesNothing_ForLessThanTwoCharacters()
+    public async Task Search_MatchesEternals_ByTheStartOfTheirName_NotTheMiddle()
     {
         using HttpClient client = _factory.CreateClient();
-        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=r", Json);
+        List<SearchResult> fromStart = (await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=rava", Json))!;
+        List<SearchResult> fromMiddle = (await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=avah", Json))!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(fromStart.Select(result => result.Slug), Does.Contain("ravah"));
+            Assert.That(fromMiddle.Where(result => result.Kind == SearchResultKind.Eternal), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Search_FindsAnItem_ByTheMiddleOfItsName()
+    {
+        using HttpClient client = _factory.CreateClient();
+        GameDataResponse game = (await client.GetFromJsonAsync<GameDataResponse>("/api/system/gamedata", Json))!;
+        ItemDetails item = game.Items.First(candidate => candidate.Name.Length > 4);
+        // Dropping the first letter leaves a rare enough text that the item isn't cut by the per-kind limit.
+        string text = item.Name[1..];
+
+        List<SearchResult> results = (await client.GetFromJsonAsync<List<SearchResult>>($"/api/system/search?q={Uri.EscapeDataString(text)}", Json))!;
+
+        Assert.That(results.Where(result => result.Kind == SearchResultKind.Item).Select(result => result.Slug), Does.Contain(item.Slug));
+    }
+
+    [Test]
+    public async Task Search_MatchesNothing_ForLessThanThreeCharacters()
+    {
+        using HttpClient client = _factory.CreateClient();
+        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=ra", Json);
 
         Assert.That(results, Is.Empty);
     }
