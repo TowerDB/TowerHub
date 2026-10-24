@@ -51,6 +51,8 @@ builder.Services.AddHttpClient<SteamNewsClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(10);
 });
 
+builder.Services.AddHttpClient<DiscordClient>(client => client.Timeout = TimeSpan.FromSeconds(10));
+
 builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>();
 
 builder.Services.AddTowerAuthentication(builder.Configuration);

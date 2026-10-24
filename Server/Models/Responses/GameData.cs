@@ -16,13 +16,18 @@ public class GameData
     /// <summary>Every item as of any patch, for builds.</summary>
     public GameTimeline Timeline { get; }
 
+    /// <summary>The latest patch, or empty before any has been imported.</summary>
+    public string Version { get; }
+
     public GameData(
+        string version,
         List<EternalDetails> eternals,
         Dictionary<string, List<ChangelogPatch>> eternalChangelogs,
         List<ItemDetails> items,
         Dictionary<string, List<ChangelogPatch>> itemChangelogs,
         GameTimeline timeline)
     {
+        Version = version;
         Eternals = eternals;
         EternalChangelogsBySlug = eternalChangelogs;
         Items = items;

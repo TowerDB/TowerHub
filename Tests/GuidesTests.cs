@@ -312,10 +312,10 @@ public class GuidesTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
-    [TestCase(121, 300, false)]
-    [TestCase(120, 301, false)]
-    [TestCase(120, 300, true)]
-    public async Task Create_CapsTheTitleAt120_AndTheSummaryAt300(int titleLength, int summaryLength, bool isCreated)
+    [TestCase(61, 300, false)]
+    [TestCase(60, 301, false)]
+    [TestCase(60, 300, true)]
+    public async Task Create_CapsTheTitleAt60_AndTheSummaryAt300(int titleLength, int summaryLength, bool isCreated)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 

@@ -18,9 +18,9 @@ public record GuideRequest(
     string? EternalSlug)
 {
     /// <summary>The client's guide editor caps the title at the same length.</summary>
-    public const int MaxTitleLength = 120;
+    public const int MaxTitleLength = 60;
     /// <summary>The client's guide editor caps the summary at the same length.</summary>
     public const int MaxSummaryLength = 300;
-    public const string TitleRule = "A title is 1 to 120 characters.";
+    public const string TitleRule = "A title is 1 to 60 characters.";
     public const string SummaryRule = "A summary is 1 to 300 characters.";
 }

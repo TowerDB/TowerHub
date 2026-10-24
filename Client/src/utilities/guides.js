@@ -1,4 +1,4 @@
-export const maxTitleLength = 120;
+export const maxTitleLength = 60;
 export const maxSummaryLength = 300;
 
 export function canWriteGuides(user) {
