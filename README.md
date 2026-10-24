@@ -340,6 +340,8 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `ASPNETCORE_ENVIRONMENT`       | No      | Defaults to `Production` in the container                                               |
 | `Arkheron__BaseUrl`            | No      | Defaults to `https://api.arkheron.net/`                                                 |
 | `AllowedHosts`                 | No      | Defaults to `towerhub.io;healthcheck.railway.app;localhost`. Set it only to allow another host |
+| `RateLimit__Writes__Burst`     | No      | Writes a user (or address, when signed out) can make at once. Defaults to `10`          |
+| `RateLimit__Writes__RefillSeconds` | No  | Seconds to earn back one write. Defaults to `3`                                         |
 | `Cache__Builds__Capacity`      | No      | Recently read builds held in memory. Defaults to `20`                                   |
 | `Cache__Guides__Capacity`      | No      | Recently read guides held in memory. Defaults to `10`                                   |
 | `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `10`                            |

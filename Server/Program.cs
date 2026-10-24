@@ -56,6 +56,7 @@ builder.Services.AddHttpClient<DiscordClient>(client => client.Timeout = TimeSpa
 builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>();
 
 builder.Services.AddTowerAuthentication(builder.Configuration);
+builder.Services.AddRateLimiting(builder.Configuration);
 
 WebApplication app = builder.Build();
 
@@ -63,9 +64,11 @@ WebApplication app = builder.Build();
 // X-Forwarded-Host makes Steam send people back to the public address over HTTPS and marks the sign-in cookie Secure.
 // Only Railway's proxy can reach the app, and its address isn't fixed, so any sender is trusted. That makes the
 // forwarded host untrusted input, so host filtering runs again after it and rejects any host not in AllowedHosts.
+// X-Forwarded-For gives the rate limiter the caller's address. Only the last entry is used (ForwardLimit is 1),
+// which the proxy added, so a caller can't pick their own address by sending the header.
 ForwardedHeadersOptions forwardedHeaders = new()
 {
-    ForwardedHeaders = ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
 };
 forwardedHeaders.KnownIPNetworks.Clear();
 forwardedHeaders.KnownProxies.Clear();
@@ -82,6 +85,8 @@ else
 }
 
 app.UseAuthentication();
+// Before authorization, so signed-out writes that get a 401 still count.
+app.UseRateLimiter();
 app.UseAuthorization();
 
 // Vite names each file it builds into /assets after a hash of its contents, so changed art gets a new
