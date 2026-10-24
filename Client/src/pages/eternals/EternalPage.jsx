@@ -49,7 +49,7 @@ export function EternalPage() {
         <Stack sx={styles.root}>
           <PageMeta title={eternal?.name} description={description} />
           <Box component="section" aria-labelledby="eternal-name" sx={styles.spotlight}>
-            {auraUrl && <Box component="img" src={auraUrl} alt="" sx={styles.backdrop} />}
+            {auraUrl && <Box component="img" src={auraUrl} alt="" fetchPriority="high" sx={styles.backdrop} />}
             {
               keyartUrl && (
                 <Box

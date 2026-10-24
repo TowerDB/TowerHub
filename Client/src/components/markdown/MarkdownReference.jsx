@@ -3,19 +3,14 @@ import { Accordion, AccordionDetails, AccordionSummary, Box, Typography, useMedi
 import { Fragment, useState } from 'react';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-const fence = '```';
-
 // What MarkdownBody renders. A change to one needs the same change to the other.
 const syntaxHelp = [
   ['**bold**  *italic*', 'Emphasis'],
   ['## Heading', 'Section heading (### for a subsection)'],
   ['- item', 'Bulleted list (1. for a numbered one)'],
-  ['> quote', 'Pull quote'],
+  ['> quote', 'Block quote'],
   ['---', 'Horizontal rule'],
-  ['`code`', 'Inline code'],
-  [`${fence}\nShown exactly as typed\n${fence}`, 'Code block'],
   ['| Item      | Slot   |\n| --------- | ------ |\n| Ringblade | Weapon |', 'Table'],
-  ['~~struck~~', 'Strikethrough'],
   ['[text](/eternals/ravah)', 'Link to a page on this site'],
   ['[text](https://www.arkheron.com)', 'Link to another site, which opens in a new tab'],
   [
@@ -30,7 +25,6 @@ const syntaxHelp = [
 export function MarkdownReference() {
   const theme = useTheme();
   const styles = getStyles(theme);
-
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [isOpen, setIsOpen] = useState(false);
 

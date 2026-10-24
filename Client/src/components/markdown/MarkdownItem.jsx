@@ -1,4 +1,5 @@
-import { Box, Link, Skeleton, Tooltip } from '@mui/material';
+import { useRef, useState } from 'react';
+import { Box, ClickAwayListener, Link, Skeleton, Tooltip } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useTheme } from '../../utilities/hooks/useTheme';
@@ -14,21 +15,45 @@ export function MarkdownItem({ slug, children }) {
   const item = items?.find((candidate) => candidate.slug === slug);
   const eternal = eternals?.find((candidate) => candidate.slug === item?.eternalSlug);
   const iconUrl = getItemIcon(slug);
+  const [isOpen, setIsOpen] = useState(false);
+  const tapState = useRef({ isTouch: false, wasOpen: false });
+
+  function handlePointerDown(event) {
+    tapState.current = { isTouch: event.pointerType === 'touch', wasOpen: isOpen };
+  }
+
+  function handleClick(event) {
+    if (tapState.current.isTouch && !tapState.current.wasOpen) {
+      event.preventDefault();
+      setIsOpen(true);
+    }
+  }
 
   return item
     ? (
-        <Tooltip
-          title={<ItemCard item={item} eternalName={eternal?.name} />}
-          placement="top"
-          enterTouchDelay={0}
-          leaveTouchDelay={5000}
-          slotProps={{ tooltip: { sx: styles.tooltip } }}
-        >
-          <Link component={RouterLink} to={`/items/${item.slug}`} underline="none" sx={styles.root}>
-            {iconUrl && <Box component="img" src={iconUrl} alt="" sx={styles.icon} />}
-            {item.name}
-          </Link>
-        </Tooltip>
+        <ClickAwayListener onClickAway={() => setIsOpen(false)}>
+          <Tooltip
+            title={<ItemCard item={item} eternalName={eternal?.name} />}
+            placement="top"
+            open={isOpen}
+            onOpen={() => setIsOpen(true)}
+            onClose={() => setIsOpen(false)}
+            disableTouchListener
+            slotProps={{ tooltip: { sx: styles.tooltip } }}
+          >
+            <Link
+              component={RouterLink}
+              to={`/items/${item.slug}`}
+              underline="none"
+              sx={styles.root}
+              onPointerDown={handlePointerDown}
+              onClick={handleClick}
+            >
+              {iconUrl && <Box component="img" src={iconUrl} alt="" sx={styles.icon} />}
+              {item.name}
+            </Link>
+          </Tooltip>
+        </ClickAwayListener>
       )
     : isLoading && iconUrl
       ? <MarkdownItemSkeleton iconUrl={iconUrl} styles={styles} />

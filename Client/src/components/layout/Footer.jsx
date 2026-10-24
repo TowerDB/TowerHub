@@ -22,7 +22,7 @@ const sections = [
   {
     heading: 'About',
     links: [
-      { label: 'Arkheron Official', href: 'https://www.arkheron.com/' },
+      { label: 'Contact', href: 'mailto:support@towerhub.io', isEmail: true },
       { label: 'Privacy Policy', to: '/privacy' },
     ],
   },
@@ -52,12 +52,15 @@ export function Footer() {
           <Box component="nav" sx={styles.sections}>
             {
               sections.map((section) => (
-                <Stack key={section.heading}>
+                <Stack key={section.heading} sx={styles.section}>
                   <Typography variant="overline" sx={styles.heading}>{section.heading}</Typography>
                   {
                     section.links.map((link) => {
+                      const externalProps = link.isEmail
+                        ? { href: link.href }
+                        : { href: link.href, target: '_blank', rel: 'noopener noreferrer' };
                       const linkProps = link.href
-                        ? { href: link.href, target: '_blank', rel: 'noopener noreferrer' }
+                        ? externalProps
                         : { component: RouterLink, to: link.to };
 
                       return (
@@ -91,8 +94,8 @@ function getStyles(theme) {
       background: theme.tokens.gradients.footer,
     },
     content: {
-      pt: { xs: 4, md: 5 },
-      pb: `calc(${theme.spacing(3)} + env(safe-area-inset-bottom))`,
+      pt: { xs: 3, md: 4 },
+      pb: `calc(${theme.spacing(2)} + env(safe-area-inset-bottom))`,
     },
     top: {
       display: 'flex',
@@ -102,28 +105,34 @@ function getStyles(theme) {
     },
     intro: {
       gap: 1,
+      alignItems: { xs: 'center', md: 'flex-start' },
+      textAlign: { xs: 'center', md: 'left' },
     },
     brandRow: {
       display: 'flex',
+      flexDirection: { xs: 'column', md: 'row' },
       alignItems: 'center',
-      gap: 1,
+      gap: { xs: 1.5, md: 1 },
     },
     logo: {
-      height: theme.spacing(4),
+      height: { xs: theme.spacing(12), md: theme.spacing(4) },
       width: 'auto',
     },
     brand: {
-      fontSize: '1rem',
+      fontSize: { xs: '1.5rem', md: '1rem' },
     },
     tagline: {
       color: theme.palette.text.secondary,
     },
-    // Two columns on a phone, so "Official Arkheron" doesn't wrap at 320px.
+    // Equal columns; minmax(0, ...) keeps a long label from widening its column.
     sections: {
       display: 'grid',
-      gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)' },
-      columnGap: { xs: 3, md: 8 },
+      gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+      columnGap: { xs: 2, md: 8 },
       rowGap: 3,
+    },
+    section: {
+      alignItems: { xs: 'center', md: 'flex-start' },
     },
     heading: {
       mb: 0.5,
@@ -133,15 +142,26 @@ function getStyles(theme) {
     link: {
       'display': 'flex',
       'alignItems': 'center',
-      'minHeight': theme.spacing(5.5),
+      'justifyContent': { xs: 'center', md: 'flex-start' },
+      'position': 'relative',
+      'minHeight': theme.spacing(4),
       'color': theme.palette.text.secondary,
       'transition': theme.transitions.create('color'),
       '&:hover': {
         color: theme.palette.text.primary,
       },
+      // Tight rows, with the 44px tap target kept by growing the hit area past the row.
+      '&::after': {
+        content: '""',
+        position: 'absolute',
+        inset: `-${theme.spacing(0.75)} 0`,
+      },
       // Only touch screens need the 44px tap target.
       '@media (pointer: fine)': {
-        minHeight: theme.spacing(3.5),
+        'minHeight': theme.spacing(3.5),
+        '&::after': {
+          display: 'none',
+        },
       },
     },
     copyright: {
