@@ -1,5 +1,5 @@
 import { Autocomplete, TextField } from '@mui/material';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useDebouncedValue } from '../../utilities/hooks/useDebouncedValue';
 import { ItemOption } from './ItemOption';
 
@@ -18,7 +18,12 @@ export function ItemAutocomplete({
   const query = useDebouncedValue(inputValue.trim().toLowerCase(), debounceMilliseconds);
   const chosen = options?.find((option) => option.slug === value);
   const isRemoved = Boolean(options && value && !chosen);
-  const removed = isRemoved ? { slug: value, name: current?.name ?? value } : null;
+  const removedName = current?.name ?? value;
+  // Memoized because Autocomplete resets the typed text whenever its value is a new object.
+  const removed = useMemo(
+    () => (isRemoved ? { slug: value, name: removedName } : null),
+    [isRemoved, value, removedName],
+  );
   const selected = chosen ?? removed;
 
   function filterOptions(available) {
