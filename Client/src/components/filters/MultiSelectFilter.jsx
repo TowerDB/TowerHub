@@ -21,6 +21,7 @@ export function MultiSelectFilter({ label, options, value, onChange }) {
             slotProps={{
               ...params.slotProps,
               inputLabel: { ...params.slotProps?.inputLabel, shrink: true },
+              input: { ...params.slotProps.input, endAdornment: null },
             }}
           />
         )

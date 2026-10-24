@@ -14,7 +14,7 @@ export function Header() {
       <Container>
         <Toolbar disableGutters sx={styles.toolbar}>
           <Link component={RouterLink} to="/" underline="none" sx={styles.brandLink}>
-            <Box component="img" src={logo} alt="" width={78} height={120} sx={styles.logo} />
+            <Box component="img" src={logo} alt="" width={134} height={192} sx={styles.logo} />
             <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
           </Link>
           <SearchBox />

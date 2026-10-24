@@ -13,8 +13,8 @@ const colors = {
   teal: '#2ec9c0',
   tealLight: '#7de0d8',
   tealGlow: 'rgba(46, 201, 192, 0.35)',
-  gold: '#d4af5a',
-  goldMuted: 'rgba(212, 175, 90, 0.55)',
+  gold: '#eac63b',
+  goldMuted: 'rgba(234, 198, 59, 0.55)',
   silver: '#c0c7d4',
   ember: '#ec8a3f',
   red: '#e6425a',
@@ -189,6 +189,10 @@ const baseTheme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        // Reserves the scrollbar's width even on short pages, so navigating doesn't shift the layout.
+        'html': {
+          scrollbarGutter: 'stable',
+        },
         'body': {
           backgroundImage: gradients.page,
           backgroundAttachment: 'fixed',
