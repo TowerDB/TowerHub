@@ -41,6 +41,10 @@ const layout = {
   sectionGap: { xs: 4, md: 6 },
   // Keeps lines of running text, such as a news article, short enough to read comfortably.
   readingWidth: '85ch',
+  // The art behind most pages stays faint, so it tints the page without competing with content.
+  backdropOpacity: 0.3,
+  // Pushes the art down so the tower's spire clears the header.
+  backdropOffset: '10dvh',
 };
 
 // Strings, because sx multiplies a numeric borderRadius by shape.borderRadius.
@@ -68,6 +72,8 @@ const gradients = {
   header: 'linear-gradient(180deg, rgba(8, 12, 22, 0.97), rgba(6, 9, 16, 0.95))',
   footer: 'linear-gradient(180deg, rgba(6, 9, 16, 0), rgba(6, 10, 20, 0.9))',
   accentBar: `linear-gradient(90deg, ${colors.teal}, ${colors.red})`,
+  // Mask that fades the page backdrop in at the top and out toward the bottom.
+  backdropMask: 'linear-gradient(180deg, transparent, black 20%, black 45%, transparent)',
   // Behind eternal portraits, which are cutouts with transparent backgrounds.
   portrait: [
     'radial-gradient(90% 60% at 50% 30%, rgba(46, 201, 192, 0.18), transparent 70%)',
@@ -75,6 +81,23 @@ const gradients = {
   ].join(', '),
   // Behind text laid over key art. It fades out before every edge, so it never shows as a box.
   spotlightScrim: 'radial-gradient(closest-side, rgba(5, 7, 13, 0.8) 45%, transparent)',
+};
+
+// Each eternal's main and accent color, taken from its art, and optionally how strong its card
+// gradient is (1 if left out). Keyed by slug.
+const eternalColors = {
+  dahla: ['#e0409a', '#a0409a'],
+  edani: ['#7a4fc0', '#4a3a78'],
+  grimwold: ['#4a62d8', '#2a3a8a'],
+  hollow: ['#2f8f5a', '#4aa3c0'],
+  irenna: ['#4d6fd0', '#1c2a66'],
+  karriv: ['#ee6a1f', '#b02a1a', 0.7],
+  leodin: ['#d4af5a', '#3a3a44'],
+  penelope: ['#6f8fd6', '#5a4fa8'],
+  ravah: ['#d4af5a', '#1f2a55'],
+  rynshi: ['#a02a5a', '#6a3fc0'],
+  tsubo: ['#2a9d8a', '#8a6a3a'],
+  vaton: ['#c8283a', '#8a1a2c', 1.1],
 };
 
 // Marks what an item or ability gains at each level past the first.
@@ -111,7 +134,17 @@ const motion = {
   },
 };
 
-export const tokens = { colors, fonts, layout, radius, shadows, gradients, levelColors, motion };
+export const tokens = {
+  colors,
+  fonts,
+  layout,
+  radius,
+  shadows,
+  gradients,
+  eternalColors,
+  levelColors,
+  motion,
+};
 
 const heading = { fontFamily: fonts.heading, fontWeight: 700, letterSpacing: '0.03em' };
 
