@@ -174,9 +174,9 @@ public class BuildsTests
         Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Busy", "Rated", "Quiet", "Busy last month" }));
     }
 
-    // Fewer than three ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
+    // Fewer than five ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
     [Test]
-    public async Task GetPage_SortsByTop_TheHighestAverageOfThreeRatingsOrMoreFirst()
+    public async Task GetPage_SortsByTop_TheHighestAverageOfFiveRatingsOrMoreFirst()
     {
         User author = await AddUserAsync("Ravah");
         DateTimeOffset now = _factory.Clock.GetUtcNow();
@@ -188,12 +188,12 @@ public class BuildsTests
         await AddRatingsAsync(once, now, 5);
         await AddRatingsAsync(good, now, 4, 4, 5);
         await AddRatingsAsync(popular, now, 4, 4, 5, 4, 4, 5);
-        await AddRatingsAsync(great, now, 5, 5, 4);
+        await AddRatingsAsync(great, now, 5, 5, 5, 4, 4);
         using HttpClient client = CreateClient();
 
         PagedResults<BuildSummary>? results = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?sort=top", Json);
 
-        Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Great", "Good and popular", "Good", "Loved once", "Unrated" }));
+        Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Great", "Good and popular", "Loved once", "Good", "Unrated" }));
     }
 
     [Test]

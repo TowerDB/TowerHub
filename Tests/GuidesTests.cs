@@ -181,9 +181,9 @@ public class GuidesTests
         Assert.That(guides.Select(guide => guide.Title), Is.EqualTo(new[] { "Busy", "Rated", "Quiet", "Busy last month" }));
     }
 
-    // Fewer than three ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
+    // Fewer than five ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
     [Test]
-    public async Task GetList_SortsByTop_TheHighestAverageOfThreeRatingsOrMoreFirst()
+    public async Task GetList_SortsByTop_TheHighestAverageOfFiveRatingsOrMoreFirst()
     {
         User author = await AddUserAsync("Ravah");
         DateTimeOffset now = _factory.Clock.GetUtcNow();
@@ -195,12 +195,12 @@ public class GuidesTests
         await AddRatingsAsync(once, now, 5);
         await AddRatingsAsync(good, now, 4, 4, 5);
         await AddRatingsAsync(popular, now, 4, 4, 5, 4, 4, 5);
-        await AddRatingsAsync(great, now, 5, 5, 4);
+        await AddRatingsAsync(great, now, 5, 5, 5, 4, 4);
         using HttpClient client = CreateClient();
 
         List<GuideSummary> guides = (await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=top", Json))!.Items;
 
-        Assert.That(guides.Select(guide => guide.Title), Is.EqualTo(new[] { "Great", "Good and popular", "Good", "Loved once", "Unrated" }));
+        Assert.That(guides.Select(guide => guide.Title), Is.EqualTo(new[] { "Great", "Good and popular", "Loved once", "Good", "Unrated" }));
     }
 
     [Test]
