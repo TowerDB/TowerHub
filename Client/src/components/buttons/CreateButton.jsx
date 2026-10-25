@@ -1,8 +1,8 @@
 import AddIcon from '@mui/icons-material/Add';
 import { Box, Button, Tooltip } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import { useCurrentUser } from '../utilities/hooks/useCurrentUser';
-import { useTheme } from '../utilities/hooks/useTheme';
+import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function CreateButton({ to, label, usernameHint }) {
   const theme = useTheme();

@@ -2,9 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useRating } from '../../utilities/hooks/useRating';
-import { CurrentUserProvider } from '../CurrentUserProvider';
-import { ThemeProvider } from '../ThemeProvider';
-import { ToastProvider } from '../ToastProvider';
+import { CurrentUserProvider } from '../providers/CurrentUserProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
+import { ToastProvider } from '../providers/ToastProvider';
 import { RatingAverage } from './RatingAverage';
 
 const url = '/api/ratings/guides/7';

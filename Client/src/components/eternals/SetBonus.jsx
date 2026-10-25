@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
-import { getSetBonusIcon } from '../utilities/gameArt';
-import { useTheme } from '../utilities/hooks/useTheme';
+import { getSetBonusIcon } from '../../utilities/gameArt';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function SetBonus({
   eternalSlug,

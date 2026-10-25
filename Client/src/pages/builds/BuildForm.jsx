@@ -2,7 +2,7 @@ import PublishIcon from '@mui/icons-material/Publish';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { BuildWarnings } from '../../components/builds/BuildWarnings';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { api } from '../../utilities/api';
 import { consumableSlots, gearSlots, maxNameLength, maxSummaryLength } from '../../utilities/builds';
 import { useAppContext } from '../../utilities/hooks/useAppContext';

@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
-import { AppProvider } from '../AppProvider';
-import { ThemeProvider } from '../ThemeProvider';
+import { AppProvider } from '../providers/AppProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
 import { MarkdownBody } from './MarkdownBody';
 
 const fence = '```';

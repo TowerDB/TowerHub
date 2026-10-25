@@ -1,9 +1,9 @@
 import { Typography } from '@mui/material';
 import { getItemIcon } from '../../utilities/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { EternalLink } from '../EternalLink';
+import { EternalLink } from '../links/EternalLink';
 import { ItemAbilities } from '../items/ItemAbilities';
-import { ItemLink } from '../ItemLink';
+import { ItemLink } from '../links/ItemLink';
 import { ObsoleteChip } from '../chips/ObsoleteChip';
 import { Card } from './Card';
 import { CardSection } from './CardSection';

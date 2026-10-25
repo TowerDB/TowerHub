@@ -1,5 +1,5 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
-import { useTheme } from '../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // Asks before something that can't be undone. While isLoading, both buttons are disabled.
 export function ConfirmDialog({

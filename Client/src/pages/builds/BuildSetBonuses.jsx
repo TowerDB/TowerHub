@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
-import { EternalLink } from '../../components/EternalLink';
-import { SetBonus } from '../../components/SetBonus';
+import { EternalLink } from '../../components/links/EternalLink';
+import { SetBonus } from '../../components/eternals/SetBonus';
 
 // The set bonus of each eternal with at least two of the build's items, as it was in the build's
 // patch. Left out when the build has none.

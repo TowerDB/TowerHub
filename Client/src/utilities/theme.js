@@ -83,6 +83,12 @@ const gradients = {
   ].join(', '),
   // Behind text laid over key art. It fades out before every edge, so it never shows as a box.
   spotlightScrim: 'radial-gradient(closest-side, rgba(5, 7, 13, 0.8) 45%, transparent)',
+  // Fades the home page's banner into the page: down into the text on phones, and in from the left,
+  // toward the text beside it, on wider screens.
+  heroBannerMask: {
+    xs: 'linear-gradient(180deg, black 50%, transparent)',
+    md: 'linear-gradient(90deg, transparent, black 60%)',
+  },
 };
 
 // Each eternal's main and accent color, taken from its art, and optionally how strong its card
@@ -185,6 +191,8 @@ const baseTheme = createTheme({
     h4: { ...heading, fontSize: '1.25rem' },
     h5: { ...heading, fontSize: '1.125rem' },
     h6: { ...heading, fontSize: '1rem' },
+    // The home page's headline, a step above h1. responsiveFontSizes needs a unitless line height.
+    display: { ...heading, fontSize: '3.5rem', lineHeight: 1.05, textTransform: 'uppercase' },
     overline: { fontWeight: 600, letterSpacing: '0.15em', lineHeight: 1.5 },
     button: { fontWeight: 600, textTransform: 'none' },
     // The wordmark in the header and footer.
@@ -368,4 +376,10 @@ const baseTheme = createTheme({
   },
 });
 
-export const theme = responsiveFontSizes(baseTheme);
+// MUI's own list of variants to scale, plus display.
+export const theme = responsiveFontSizes(baseTheme, {
+  variants: [
+    'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'subtitle1', 'subtitle2', 'body1', 'body2', 'caption',
+    'button', 'overline', 'display',
+  ],
+});

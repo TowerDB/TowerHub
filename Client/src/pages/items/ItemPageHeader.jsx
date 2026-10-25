@@ -1,5 +1,5 @@
 import { Box, Skeleton, Typography } from '@mui/material';
-import { EternalLink } from '../../components/EternalLink';
+import { EternalLink } from '../../components/links/EternalLink';
 import { getItemIcon } from '../../utilities/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';

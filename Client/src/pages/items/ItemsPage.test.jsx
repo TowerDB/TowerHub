@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppProvider } from '../../components/AppProvider';
-import { ThemeProvider } from '../../components/ThemeProvider';
-import { ToastProvider } from '../../components/ToastProvider';
+import { AppProvider } from '../../components/providers/AppProvider';
+import { ThemeProvider } from '../../components/providers/ThemeProvider';
+import { ToastProvider } from '../../components/providers/ToastProvider';
 import { ItemsPage } from './ItemsPage';
 
 function item(slug, name, slot, eternalSlug = null, abilities = []) {

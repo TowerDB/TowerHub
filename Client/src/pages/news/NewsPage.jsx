@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { api } from '../../utilities/api';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';

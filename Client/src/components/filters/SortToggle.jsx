@@ -1,6 +1,6 @@
 import { Box, Button } from '@mui/material';
 import { alpha } from '@mui/material/styles';
-import { useTheme } from '../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function SortToggle({ options, value, onChange }) {
   const theme = useTheme();
@@ -43,9 +43,10 @@ function getStyles(theme) {
       p: 0.5,
       m: -0.5,
     },
-    // Phones share the row out between the options.
+    // Phones share the row out between the options. 8px shorter than the theme's buttons.
     option: {
       'flex': { xs: '1 0 auto', sm: '0 0 auto' },
+      'minHeight': theme.spacing(theme.tokens.layout.buttonHeight - 1),
       'fontFamily': theme.tokens.fonts.heading,
       'fontSize': theme.typography.button.fontSize,
       'fontWeight': 700,

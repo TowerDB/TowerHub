@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitForElementToBeRemoved, within } from '@t
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { Changelog } from './Changelog';
-import { ThemeProvider } from '../ThemeProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
 import { formatDay } from '../../utilities/date';
 
 // Ravah's history, as the API derives it from the seed.

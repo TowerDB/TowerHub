@@ -1,0 +1,126 @@
+import { Box, Container, Typography } from '@mui/material';
+import { useId, useState } from 'react';
+import bannerSmall from '../../assets/hero-small.webp';
+import banner from '../../assets/hero.webp';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { entrance } from '../../utilities/motion';
+
+export function HomeHero() {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+  const headingId = useId();
+  const [isBannerLoaded, setIsBannerLoaded] = useState(false);
+
+  return (
+    <Box component="section" aria-labelledby={headingId} sx={styles.root}>
+      <Box
+        component="img"
+        src={banner}
+        srcSet={`${bannerSmall} 1200w, ${banner} 2400w`}
+        sizes="100vw"
+        alt=""
+        fetchPriority="high"
+        onLoad={() => setIsBannerLoaded(true)}
+        sx={[styles.banner, isBannerLoaded ? styles.bannerEntrance : styles.unloaded]}
+      />
+      <Container sx={styles.container}>
+        <Box sx={styles.content}>
+          <Typography variant="overline" component="p" sx={styles.overline}>
+            TowerHub · Arkheron community database
+          </Typography>
+          <Typography variant="display" component="h1" id={headingId} sx={styles.headline}>
+            <Box component="span" sx={styles.line}>
+              Master <Box component="span" sx={styles.accent}>Arkheron.</Box>
+            </Box>
+            {' '}
+            <Box component="span" sx={styles.line}>Build your strategy.</Box>
+          </Typography>
+          <Typography sx={styles.summary}>
+            Every eternal and item, current with each patch, plus guides and builds from the
+            community.
+          </Typography>
+        </Box>
+      </Container>
+    </Box>
+  );
+}
+
+function getStyles(theme) {
+  const { keyframes, duration, easing } = theme.tokens.motion;
+  const { pageY } = theme.tokens.layout;
+
+  return {
+    // Full-bleed: out past the content column to the screen's edges (Layout's main clips the
+    // scrollbar that 100vw counts), and up through the page's top padding to meet the header.
+    // The body's own background, fixed like it so the two line up, covers Layout's backdrop where
+    // the banner fades out.
+    root: {
+      position: 'relative',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: { md: 'center' },
+      minHeight: { md: theme.spacing(43.75), lg: theme.spacing(45.75) },
+      mx: 'calc(50% - 50vw)',
+      mt: { xs: -pageY.xs, md: -pageY.md },
+      bgcolor: theme.palette.background.default,
+      backgroundImage: theme.tokens.gradients.page,
+      backgroundAttachment: 'fixed',
+      borderBottom: `1px solid ${theme.tokens.colors.borderStrong}`,
+    },
+    // Phones show the whole banner across the top, with the text overlapping its faded bottom.
+    // Wider screens give it the right side, from the header to the divider, faded where it reaches
+    // under the end of the text.
+    banner: {
+      display: 'block',
+      position: { md: 'absolute' },
+      top: 0,
+      right: 0,
+      width: { xs: '100%', md: '75%' },
+      height: { xs: 'auto', md: '100%' },
+      objectFit: 'cover',
+      objectPosition: 'center 35%',
+      maskImage: theme.tokens.gradients.heroBannerMask,
+    },
+    // Hidden until it has loaded, so it arrives whole rather than drawing in as it downloads.
+    unloaded: {
+      opacity: 0,
+    },
+    bannerEntrance: {
+      animation: `${keyframes.focus} ${duration.long}ms ${easing.enter} both`,
+    },
+    // Positioned, so it paints over the banner.
+    container: {
+      position: 'relative',
+      mt: { xs: -3, md: 0 },
+      pb: { xs: pageY.xs, md: 5 },
+      pt: { md: 5 },
+    },
+    content: {
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'flex-start',
+      gap: 2,
+      maxWidth: { md: '55%', lg: '50%' },
+    },
+    overline: {
+      color: theme.palette.primary.main,
+      textShadow: theme.tokens.shadows.textOnArt,
+      ...entrance(theme, 0),
+    },
+    headline: {
+      textShadow: theme.tokens.shadows.textOnArt,
+      ...entrance(theme, 1),
+    },
+    line: {
+      display: 'block',
+    },
+    accent: {
+      color: theme.palette.primary.main,
+    },
+    summary: {
+      color: theme.palette.text.secondary,
+      textShadow: theme.tokens.shadows.textOnArt,
+      ...entrance(theme, 2),
+    },
+  };
+}

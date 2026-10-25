@@ -4,7 +4,7 @@ import { Link as RouterLink, useParams } from 'react-router';
 import fallbackImage from '../../assets/fallback.webp';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { api } from '../../utilities/api';
 import { formatDate, toIsoDate } from '../../utilities/date';
 import { useApi } from '../../utilities/hooks/useApi';

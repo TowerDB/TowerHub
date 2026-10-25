@@ -1,5 +1,5 @@
 import { Link, Stack, Typography } from '@mui/material';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 const lastUpdated = 'October 24, 2026';

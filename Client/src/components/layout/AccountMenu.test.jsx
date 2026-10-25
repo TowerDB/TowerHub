@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CurrentUserProvider } from '../CurrentUserProvider';
-import { ThemeProvider } from '../ThemeProvider';
-import { ToastProvider } from '../ToastProvider';
+import { CurrentUserProvider } from '../providers/CurrentUserProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
+import { ToastProvider } from '../providers/ToastProvider';
 import { AccountMenu } from './AccountMenu';
 
 const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://avatars.steamstatic.com/ravah_full.jpg', role: 'User' };

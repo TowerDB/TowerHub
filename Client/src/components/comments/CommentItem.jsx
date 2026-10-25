@@ -5,8 +5,8 @@ import { Link as RouterLink } from 'react-router';
 import { formatNumericDate, toIsoDate } from '../../utilities/date';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance, fade, highlight } from '../../utilities/motion';
-import { ConfirmDialog } from '../ConfirmDialog';
+import { fade, highlight } from '../../utilities/motion';
+import { ConfirmDialog } from '../dialogs/ConfirmDialog';
 import { CommentForm } from './CommentForm';
 
 export function CommentItem({
@@ -18,6 +18,7 @@ export function CommentItem({
   onDelete,
   onFocusReplyTo,
   onHighlightEnd,
+  sx,
 }) {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -41,7 +42,7 @@ export function CommentItem({
     <Box
       component="article"
       id={`comment-${comment.id}`}
-      sx={[styles.root, isHighlighted && styles.highlight]}
+      sx={[styles.root, isHighlighted && styles.highlight, sx]}
       onAnimationEnd={(event) => {
         // The text and forms animate inside too, and their ends bubble up.
         if (isHighlighted && event.pseudoElement === '::before') {
@@ -209,10 +210,12 @@ function CommentControls({ canReply, canEdit, canDelete, onReply, onEdit, onDele
 
 function getControlsStyles(theme) {
   return {
+    // Fades back in when a form closes.
     root: {
       display: 'flex',
       flexWrap: 'wrap',
       mt: 0.5,
+      ...fade(theme),
     },
     button: {
       'minHeight': theme.spacing(theme.tokens.layout.buttonHeight - 1),
@@ -255,7 +258,6 @@ function getReplyStyles(theme) {
 
 function getStyles(theme) {
   return {
-    // A comment rises in as it loads, and when it's posted.
     root: {
       display: 'flex',
       gap: 1.5,
@@ -263,7 +265,6 @@ function getStyles(theme) {
       p: 1,
       m: -1,
       borderRadius: theme.tokens.radius.sm,
-      ...entrance(theme, 0),
     },
     // A glow laid over the comment, so the comment's own entrance animation is left alone.
     highlight: {

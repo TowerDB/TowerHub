@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { usePagination } from '../../utilities/hooks/usePagination';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { IconTile } from '../IconTile';
+import { IconTile } from '../items/IconTile';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
 import { RowSkeleton } from '../skeletons/RowSkeleton';
 

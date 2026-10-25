@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useParams } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppProvider } from '../../components/AppProvider';
-import { CurrentUserProvider } from '../../components/CurrentUserProvider';
-import { ThemeProvider } from '../../components/ThemeProvider';
-import { ToastProvider } from '../../components/ToastProvider';
+import { AppProvider } from '../../components/providers/AppProvider';
+import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
+import { ThemeProvider } from '../../components/providers/ThemeProvider';
+import { ToastProvider } from '../../components/providers/ToastProvider';
 import { NewBuildPage } from './NewBuildPage';
 
 function item(slug, name, slot) {

@@ -1,7 +1,7 @@
 import PublishIcon from '@mui/icons-material/Publish';
 import { Box, Button, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
 import { useMemo, useRef, useState } from 'react';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { ItemLinkCard } from '../../components/markdown/ItemLinkCard';
 import { MarkdownPreview } from '../../components/markdown/MarkdownPreview';
 import { MarkdownReference } from '../../components/markdown/MarkdownReference';

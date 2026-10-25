@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { EternalThumbnail } from './EternalThumbnail';
-import { ThemeProvider } from '../ThemeProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
 
 function renderThumbnail(eternal) {
   render(

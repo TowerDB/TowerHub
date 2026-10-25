@@ -1,5 +1,5 @@
 import { Button, Stack, Typography } from '@mui/material';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // The route error boundary. A failed page chunk, such as after a deploy, lands here too.

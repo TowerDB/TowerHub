@@ -1,9 +1,9 @@
 import { Box, Typography } from '@mui/material';
-import { CreateButton } from '../../components/CreateButton';
+import { CreateButton } from '../../components/buttons/CreateButton';
 import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { api } from '../../utilities/api';
 import { buildTags } from '../../utilities/builds';
 import { useAppContext } from '../../utilities/hooks/useAppContext';

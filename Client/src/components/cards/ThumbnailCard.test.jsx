@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { ThemeProvider } from '../ThemeProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
 import { ThumbnailCard } from './ThumbnailCard';
 
 function renderCard(props) {

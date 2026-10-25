@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { ChangeList } from './ChangeList';
-import { IconTile } from '../IconTile';
-import { ItemLink } from '../ItemLink';
+import { IconTile } from '../items/IconTile';
+import { ItemLink } from '../links/ItemLink';
 import { formatDay } from '../../utilities/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { getAbilityIcon, getEternalIcon, getItemIcon } from '../../utilities/gameArt';

@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { SelectFilter } from '../filters/SelectFilter';
-import { ThemeProvider } from '../ThemeProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
 import { FilterGrid } from './FilterGrid';
 
 // Thirty posts that alternate between patch notes and events.
