@@ -248,7 +248,7 @@ function getStyles(theme) {
       gap: 2,
     },
     button: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
     cancel: {
       ml: { sm: 'auto' },

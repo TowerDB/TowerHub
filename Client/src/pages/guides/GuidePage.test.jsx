@@ -45,6 +45,17 @@ function renderPage({ guides = { 7: ok(ravah101) }, me, api = {}, path = '/guide
     else if (url === '/api/users/me') {
       return Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }));
     }
+    else if (url.startsWith('/api/comments/')) {
+      return Promise.resolve(Response.json({ items: [], total: 0, count: 0 }));
+    }
+    else if (url.startsWith('/api/ratings/')) {
+      return Promise.resolve(Response.json({
+        average: null,
+        count: 0,
+        mine: null,
+        canRate: false,
+      }));
+    }
     else {
       return guides[url.split('/').at(-1)]?.() ?? Promise.resolve(new Response(null, { status: 404 }));
     }

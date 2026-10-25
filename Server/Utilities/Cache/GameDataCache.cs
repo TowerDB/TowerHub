@@ -73,12 +73,41 @@ public class GameDataCache(IServiceScopeFactory scopes, TimeProvider time, ILogg
     // Reloads the data only if the check imported a new build. Otherwise it hands back the data already cached.
     private async Task<GameData> CheckForNewBuildAsync(Task<GameData>? current)
     {
-        if (!await TryImportNewBuildAsync() && current is { IsFaulted: false, IsCanceled: false })
+        bool imported = await TryImportNewBuildAsync();
+        if (!imported && current is { IsFaulted: false, IsCanceled: false })
         {
             return await current;
         }
 
-        return await LoadAsync();
+        GameData data = await LoadAsync();
+        if (imported)
+        {
+            _ = Task.Run(() => AnnounceAsync(data));
+        }
+
+        return data;
+    }
+
+    private async Task AnnounceAsync(GameData data)
+    {
+        try
+        {
+            await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+            DiscordClient discord = scope.ServiceProvider.GetRequiredService<DiscordClient>();
+            if (!discord.IsConfigured)
+            {
+                return;
+            }
+
+            foreach (string message in DiscordChangelog.Build(data.Version, data.EternalChangelogsBySlug.Values.Concat(data.ItemChangelogsBySlug.Values)))
+            {
+                await discord.PostAsync(message, CancellationToken.None);
+            }
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Couldn't post the changes in patch {Version} to Discord.", data.Version);
+        }
     }
 
     private async Task<bool> TryImportNewBuildAsync()
@@ -114,6 +143,6 @@ public class GameDataCache(IServiceScopeFactory scopes, TimeProvider time, ILogg
         List<ItemDetails> items = await services.GetRequiredService<ItemAccessor>().GetAllActiveAsync(CancellationToken.None);
         GameHistory history = await services.GetRequiredService<HistoryAccessor>().GetHistoryAsync(CancellationToken.None);
 
-        return new GameData(eternals, history.ToEternalChangelogs(), items, history.ToItemChangelogs(), new GameTimeline(history));
+        return new GameData(history.Patches.LastOrDefault()?.Version ?? "", eternals, history.ToEternalChangelogs(), items, history.ToItemChangelogs(), new GameTimeline(history));
     }
 }

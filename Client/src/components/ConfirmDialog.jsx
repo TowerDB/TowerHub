@@ -39,7 +39,7 @@ export function ConfirmDialog({
 function getStyles(theme) {
   return {
     button: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
   };
 }

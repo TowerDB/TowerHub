@@ -23,6 +23,8 @@ public class TowerApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Tower", TestDatabase.ConnectionString);
+        // High enough that tests writing in a loop never trip it; RateLimitTests lowers it.
+        builder.UseSetting("RateLimit:Writes:Burst", "10000");
         builder.ConfigureTestServices(services =>
         {
             services.AddHttpClient<ArkheronClient>().ConfigurePrimaryHttpMessageHandler(Arkheron.CreateHandler);

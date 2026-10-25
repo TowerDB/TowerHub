@@ -39,6 +39,8 @@ const layout = {
   gutter: { xs: 2, sm: 3 },
   pageY: { xs: 5, md: 8 },
   sectionGap: { xs: 4, md: 6 },
+  // The height of a button, in spacing units. Smaller than a 44px touch target, by choice.
+  buttonHeight: 4.5,
   // Keeps lines of running text, such as a news article, short enough to read comfortably.
   readingWidth: '85ch',
   // The art behind most pages stays faint, so it tints the page without competing with content.
@@ -131,6 +133,8 @@ const motion = {
     draw: keyframes`from { scale: 1 0; }`,
     // Spreads out and fades away, to acknowledge a choice.
     ping: keyframes`from { opacity: 1; } to { opacity: 0; scale: 1.3; }`,
+    // A wash of glow that fades, to point at something.
+    highlight: keyframes`from { background-color: ${colors.tealGlow}; }`,
   },
 };
 
@@ -145,6 +149,14 @@ export const tokens = {
   levelColors,
   motion,
 };
+
+// MUI's own button padding in px, as [vertical, horizontal], which the theme's buttons trim.
+const buttonPadding = {
+  small: { text: [4, 5], outlined: [3, 9], contained: [4, 10] },
+  medium: { text: [6, 8], outlined: [5, 15], contained: [6, 16] },
+  large: { text: [8, 11], outlined: [7, 21], contained: [8, 22] },
+};
+const buttonPaddingTrim = 4;
 
 const heading = { fontFamily: fonts.heading, fontWeight: 700, letterSpacing: '0.03em' };
 
@@ -189,10 +201,10 @@ const baseTheme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
-        // Reserves the scrollbar's width even on short pages, so navigating doesn't shift the
-        // layout.
+        // Always shows the scrollbar so navigating doesn't shift the layout. MUI's scroll lock
+        // recognizes this and locks html instead of body; scrollbar-gutter makes Chrome shift.
         'html': {
-          scrollbarGutter: 'stable',
+          overflowY: 'scroll',
         },
         'body': {
           backgroundImage: gradients.page,
@@ -290,8 +302,18 @@ const baseTheme = createTheme({
         ),
       },
     },
+    // MUI's padding for each size and variant, less buttonPaddingTrim on every side.
     MuiButton: {
       defaultProps: { disableElevation: true },
+      styleOverrides: {
+        root: ({ ownerState, theme }) => {
+          const [vertical, horizontal] = buttonPadding[ownerState.size][ownerState.variant];
+          return {
+            minHeight: theme.spacing(layout.buttonHeight),
+            padding: `${Math.max(0, vertical - buttonPaddingTrim)}px ${Math.max(0, horizontal - buttonPaddingTrim)}px`,
+          };
+        },
+      },
     },
     // variant="label" is a small, flat tag in gold, such as a build's tag.
     MuiChip: {
@@ -334,6 +356,14 @@ const baseTheme = createTheme({
     },
     MuiLink: {
       defaultProps: { underline: 'hover' },
+    },
+    // Stars are gold like the site's other highlights, not MUI's amber.
+    MuiRating: {
+      styleOverrides: {
+        iconFilled: { color: colors.gold },
+        iconHover: { color: colors.goldMuted },
+        iconEmpty: { color: colors.textMuted },
+      },
     },
   },
 });

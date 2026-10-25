@@ -1,12 +1,14 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
+import { CommentSection } from '../../components/comments/CommentSection';
 import { PageMeta } from '../../components/PageMeta';
 import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
 import { api } from '../../utilities/api';
 import { describeBuild } from '../../utilities/builds';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
+import { useRating } from '../../utilities/hooks/useRating';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { NotFoundPage } from '../errors/NotFoundPage';
 import { BuildControls } from './BuildControls';
@@ -75,16 +77,18 @@ export function BuildPage() {
 function BuildArticle({ build }) {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const rating = useRating('builds', build.id);
 
   return (
     <Stack component="article" aria-labelledby="build-name" sx={styles.article}>
-      <BuildHeader build={build} />
+      <BuildHeader build={build} rating={rating} />
       <BuildLoadout loadout={build.loadout} />
       <BuildSetBonuses setBonuses={build.setBonuses} />
       <Box component="section" aria-labelledby="summary-heading">
         <Typography variant="h2" id="summary-heading" sx={styles.heading}>Summary</Typography>
         <Typography sx={styles.summary}>{build.summary}</Typography>
       </Box>
+      <CommentSection target="builds" targetId={build.id} />
     </Stack>
   );
 }
@@ -129,7 +133,7 @@ function getStyles(theme) {
       ml: -1,
     },
     button: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
     article: {
       gap: theme.tokens.layout.sectionGap,

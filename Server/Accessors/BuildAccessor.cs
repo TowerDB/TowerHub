@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Enums;
 using Tower.Server.Models.Builds;
@@ -10,7 +11,7 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache buildCache, TimeProvider time)
+public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache buildCache, TimeProvider time) : RankedSortingAccessor<Build>(time)
 {
     /// <summary>Null when there's no such build. The user is null when no one is signed in.</summary>
     public async Task<BuildDetails?> GetAsync(int id, CurrentUser? user, CancellationToken cancellationToken)
@@ -35,10 +36,10 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
     }
 
     /// <summary>
-    /// One page of the builds, newest first. The search keeps builds whose name contains it, ignoring case, the tags keep
+    /// One page of the builds, in the sort's order. The search keeps builds whose name contains it, ignoring case, the tags keep
     /// builds that have every one of them, and the eternal keeps builds with an item that belongs to it. Each can be null or empty.
     /// </summary>
-    public async Task<PagedResults<BuildSummary>> GetPageAsync(string? search, List<Tag> tags, string? eternalSlug, int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<PagedResults<BuildSummary>> GetPageAsync(string? search, List<Tag> tags, string? eternalSlug, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
         IQueryable<Build> builds = db.Builds.AsNoTracking();
         if (search is not null)
@@ -59,9 +60,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
 
         int total = await builds.CountAsync(cancellationToken);
         int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
-        List<BuildRow> rows = await builds
-            .OrderByDescending(build => build.PublishedAt)
-            .ThenByDescending(build => build.Id)
+        List<BuildRow> rows = await Sorted(builds, sort)
             .Skip(skip)
             .Take(pageSize)
             .SelectRows()
@@ -118,7 +117,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
             SecondWeaponId = items.SecondWeapon,
             AnchorId = items.Anchor,
             ConsumableId = items.Consumable,
-            PublishedAt = time.GetUtcNow(),
+            PublishedAt = Time.GetUtcNow(),
             Tags = TagsOf(request).Select(tag => new BuildTag { Tag = tag }).ToList(),
         };
         db.Builds.Add(build);
@@ -145,7 +144,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         build.SecondWeaponId = items.SecondWeapon;
         build.AnchorId = items.Anchor;
         build.ConsumableId = items.Consumable;
-        build.UpdatedAt = time.GetUtcNow();
+        build.UpdatedAt = Time.GetUtcNow();
         // Only the tags that changed are removed or added, as a removed tag and a new one with the same key can't both be tracked.
         build.Tags.RemoveAll(tag => !tags.Contains(tag.Tag));
         List<BuildTag> added = tags.Where(tag => build.Tags.All(existing => existing.Tag != tag)).Select(tag => new BuildTag { Tag = tag }).ToList();
@@ -164,5 +163,27 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
     private static List<Tag> TagsOf(BuildRequest request)
     {
         return (request.Tags ?? []).Distinct().ToList();
+    }
+
+    protected override Expression<Func<Build, int>> RatingCount
+    {
+        get
+        {
+            return build => db.BuildRatings.Count(rating => rating.BuildId == build.Id);
+        }
+    }
+
+    protected override Expression<Func<Build, double>> AverageRating
+    {
+        get
+        {
+            return build => db.BuildRatings.Where(rating => rating.BuildId == build.Id).Average(rating => (double?)rating.Value) ?? 0;
+        }
+    }
+
+    protected override Expression<Func<Build, int>> RecentActivity(DateTimeOffset since)
+    {
+        return build => db.BuildRatings.Count(rating => rating.BuildId == build.Id && rating.RatedAt >= since)
+            + db.BuildComments.Count(comment => comment.BuildId == build.Id && comment.PublishedAt >= since);
     }
 }

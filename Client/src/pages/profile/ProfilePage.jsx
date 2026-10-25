@@ -1,8 +1,6 @@
 import { Avatar, Box, Typography } from '@mui/material';
-import { CreateButton } from '../../components/CreateButton';
 import { PageMeta } from '../../components/PageMeta';
 import { UsernameForm } from '../../components/profile/UsernameForm';
-import { canWriteGuides } from '../../utilities/guides';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
@@ -35,10 +33,6 @@ export function ProfilePage() {
           </>
         )
       }
-      <Box sx={styles.actions}>
-        {user && !user.isBanned && <CreateButton to="/builds/new" label="New build" usernameHint="publish a build" />}
-        {canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />}
-      </Box>
     </Box>
   );
 }

@@ -340,12 +340,15 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `ASPNETCORE_ENVIRONMENT`       | No      | Defaults to `Production` in the container                                               |
 | `Arkheron__BaseUrl`            | No      | Defaults to `https://api.arkheron.net/`                                                 |
 | `AllowedHosts`                 | No      | Defaults to `towerhub.io;healthcheck.railway.app;localhost`. Set it only to allow another host |
+| `RateLimit__Writes__Burst`     | No      | Writes a user (or address, when signed out) can make at once. Defaults to `10`          |
+| `RateLimit__Writes__RefillSeconds` | No  | Seconds to earn back one write. Defaults to `3`                                         |
 | `Cache__Builds__Capacity`      | No      | Recently read builds held in memory. Defaults to `20`                                   |
 | `Cache__Guides__Capacity`      | No      | Recently read guides held in memory. Defaults to `10`                                   |
 | `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `10`                            |
 | `Cache__Builds__LifetimeHours` | No      | Hours a cached build lives. Defaults to `8`                                             |
 | `Cache__Guides__LifetimeHours` | No      | Hours a cached guide lives. Defaults to `8`                                             |
 | `Cache__News__LifetimeHours`   | No      | Hours a cached news article lives. Defaults to `24`                                     |
+| `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there. Without it nothing is posted |
 | `Steam__ApplicationKey`        | Railway | Secret. A Steam Web API key used to read avatars at sign-in; without it users have no avatar |
 
 **Client variables:** Vite compiles any `VITE_*` variable into public JavaScript, so never put a secret in one. The client needs none today, because it calls the API at relative `/api` paths.

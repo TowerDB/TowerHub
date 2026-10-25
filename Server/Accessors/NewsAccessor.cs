@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
@@ -8,13 +9,13 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class NewsAccessor(TowerDbContext db, NewsCache newsCache)
+public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider time) : SortingAccessor<NewsArticle>(time)
 {
     /// <summary>
-    /// One page of the news, newest first, after bringing in Steam's new announcements when it's time to check. The search
+    /// One page of the news, in the sort's order, after bringing in Steam's new announcements when it's time to check. The search
     /// keeps articles whose title contains it, ignoring case, and the category keeps only that category. Either can be null.
     /// </summary>
-    public async Task<PagedResults<NewsArticleSummary>> GetPageAsync(string? search, NewsCategory? category, int page, int pageSize, CancellationToken cancellationToken)
+    public async Task<PagedResults<NewsArticleSummary>> GetPageAsync(string? search, NewsCategory? category, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
         await newsCache.WaitForCheckAsync(cancellationToken);
 
@@ -32,9 +33,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache)
 
         int total = await articles.CountAsync(cancellationToken);
         int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
-        List<NewsArticleSummary> items = await articles
-            .OrderByDescending(article => article.PublishedAt)
-            .ThenByDescending(article => article.Id)
+        List<NewsArticleSummary> items = await Sorted(articles, sort)
             .Skip(skip)
             .Take(pageSize)
             .Select(article => new NewsArticleSummary(article.Slug, article.Category, article.Title, article.Summary, article.Author.Username!, article.PublishedAt, article.ImageUrl, ReadingTime.Minutes(article.Body)))
@@ -68,7 +67,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache)
         string lowered = slug.ToLowerInvariant();
         NewsArticleDetails? details = await db.NewsArticles.AsNoTracking()
             .Where(article => article.Slug.ToLower() == lowered)
-            .Select(article => new NewsArticleDetails(article.Slug, article.Category, article.Title, article.Summary, article.Author.Username!, article.PublishedAt, article.ImageUrl, article.Body))
+            .Select(article => new NewsArticleDetails(article.Id, article.Slug, article.Category, article.Title, article.Summary, article.Author.Username!, article.PublishedAt, article.ImageUrl, article.Body))
             .SingleOrDefaultAsync(cancellationToken);
         if (details is not null)
         {
@@ -85,5 +84,11 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache)
             .OrderBy(article => article.Id)
             .Select(article => article.Slug)
             .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>News has no ratings, so trending counts only comments, and Top is newest first like the rest.</summary>
+    protected override Expression<Func<NewsArticle, int>> RecentActivity(DateTimeOffset since)
+    {
+        return article => db.NewsComments.Count(comment => comment.NewsArticleId == article.Id && comment.PublishedAt >= since);
     }
 }

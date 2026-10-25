@@ -1,12 +1,15 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Divider, Link, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
+import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/PageMeta';
+import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { formatDate, toIsoDate } from '../../utilities/date';
 import { api } from '../../utilities/api';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
+import { useRating } from '../../utilities/hooks/useRating';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
@@ -61,7 +64,12 @@ export function GuidePage() {
               : guide
                 ? isEditing
                   ? <GuideForm guide={guide} onSaved={saved} onCancel={stopEditing} />
-                  : <GuideArticle guide={guide} />
+                  : (
+                      <>
+                        <GuideArticle guide={guide} />
+                        <CommentSection target="guides" targetId={guide.id} />
+                      </>
+                    )
                 : null
           }
         </Stack>
@@ -71,6 +79,7 @@ export function GuidePage() {
 function GuideArticle({ guide }) {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const rating = useRating('guides', guide.id);
 
   return (
     <Box component="article" aria-labelledby="guide-title">
@@ -93,15 +102,18 @@ function GuideArticle({ guide }) {
       </Typography>
       <Typography variant="h1" id="guide-title" sx={styles.title}>{guide.title}</Typography>
       <Typography sx={styles.summary}>{guide.summary}</Typography>
-      {
-        guide.eternal
-          ? (
-              <Box component={RouterLink} to={`/eternals/${guide.eternal.slug}`} sx={[styles.category, styles.categoryLink]}>
-                {guide.eternal.name}
-              </Box>
-            )
-          : <Box sx={styles.category}>General</Box>
-      }
+      <Box sx={styles.categoryRow}>
+        {
+          guide.eternal
+            ? (
+                <Box component={RouterLink} to={`/eternals/${guide.eternal.slug}`} sx={[styles.category, styles.categoryLink]}>
+                  {guide.eternal.name}
+                </Box>
+              )
+            : <Box sx={styles.category}>General</Box>
+        }
+        <RatingAverage rating={rating} target="guides" targetId={guide.id} noun="guide" />
+      </Box>
       <Divider component="div" sx={styles.divider} />
       <Box sx={styles.body}>
         <MarkdownBody markdown={guide.body} />
@@ -138,7 +150,7 @@ function getStyles(theme) {
       ...entrance(theme, 0),
     },
     button: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
     meta: {
       mt: -1,
@@ -161,18 +173,26 @@ function getStyles(theme) {
       lineHeight: 1.65,
       ...entrance(theme, 3),
     },
+    // The eternal on the left and the rating on the right, or under it on a narrow screen.
+    categoryRow: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'flex-end',
+      justifyContent: 'space-between',
+      gap: 1,
+      mt: 1,
+      ...entrance(theme, 3),
+    },
     category: {
       ...theme.typography.overline,
       display: 'inline-flex',
       alignItems: 'center',
-      mt: 1,
       px: 1,
       py: 0.25,
       borderRadius: theme.tokens.radius.sm,
       bgcolor: theme.palette.background.default,
       border: `1px solid ${theme.palette.divider}`,
       color: theme.palette.secondary.main,
-      ...entrance(theme, 3),
     },
     categoryLink: {
       'textDecoration': 'none',

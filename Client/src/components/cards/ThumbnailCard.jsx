@@ -22,8 +22,8 @@ export function ThumbnailCard({ to, imageUrl, overline, title, summary, isEager 
         />
       </Box>
       <Box sx={styles.text}>
-        {overline && <Typography variant="overline" component="p">{overline}</Typography>}
-        <Typography variant="h5" component="h3">{title}</Typography>
+        {overline && <Typography variant="overline" component="p" noWrap>{overline}</Typography>}
+        <Typography variant="h5" component="h3" noWrap>{title}</Typography>
         {summary && <Typography variant="body2" sx={styles.summary}>{summary}</Typography>}
       </Box>
     </Link>
@@ -70,12 +70,14 @@ function getStyles(theme) {
       px: 2,
       py: 1.5,
     },
-    // Cut off after three lines, so a long summary doesn't make its card taller than the rest.
+    // Always three lines tall, cut off after the third, so with the one-line overline and title
+    // above it every card is as tall as ThumbnailCardSkeleton.
     summary: {
       display: '-webkit-box',
       overflow: 'hidden',
       WebkitBoxOrient: 'vertical',
       WebkitLineClamp: 3,
+      minHeight: `${3 * theme.typography.body2.lineHeight}em`,
       color: theme.palette.text.secondary,
     },
   };

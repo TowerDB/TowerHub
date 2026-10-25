@@ -171,7 +171,7 @@ describe('NewGuidePage', () => {
     renderAt('/guides/new');
     await screen.findByRole('heading', { name: 'Write a guide' });
 
-    expect(field('Title')).toHaveAttribute('maxlength', '120');
+    expect(field('Title')).toHaveAttribute('maxlength', '60');
     expect(field('Summary')).toHaveAttribute('maxlength', '300');
   });
 

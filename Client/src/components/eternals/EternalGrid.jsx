@@ -2,6 +2,7 @@ import { Box } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { EternalThumbnail } from './EternalThumbnail';
 import { CardSkeleton } from '../skeletons/CardSkeleton';
+import { LoadingRegion } from '../skeletons/LoadingRegion';
 
 const skeletonCount = 12;
 
@@ -10,7 +11,14 @@ export function EternalGrid({ eternals, isLoading }) {
   const styles = getStyles(theme);
 
   return isLoading
-    ? <EternalGridSkeleton />
+    ? (
+        <LoadingRegion
+          label="Loading eternals"
+          count={skeletonCount}
+          Skeleton={EternalSkeleton}
+          sx={styles.root}
+        />
+      )
     : eternals
       ? (
           <Box component="ul" sx={styles.root}>
@@ -26,19 +34,8 @@ export function EternalGrid({ eternals, isLoading }) {
       : null;
 }
 
-function EternalGridSkeleton() {
-  const theme = useTheme();
-  const styles = getStyles(theme);
-
-  return (
-    <Box role="progressbar" aria-label="Loading eternals" sx={styles.root}>
-      {
-        Array.from({ length: skeletonCount }, (_, index) => (
-          <CardSkeleton key={index} mediaAspectRatio="3 / 4" />
-        ))
-      }
-    </Box>
-  );
+function EternalSkeleton() {
+  return <CardSkeleton mediaAspectRatio="3 / 4" />;
 }
 
 function getStyles(theme) {

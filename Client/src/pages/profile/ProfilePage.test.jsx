@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CurrentUserProvider } from '../../components/CurrentUserProvider';
@@ -34,19 +34,6 @@ function type(username) {
 describe('ProfilePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  it.each(['Creator', 'Admin'])('offers a %s a new guide', async (role) => {
-    renderPage({ me: { ...ravah, role } });
-
-    expect(await screen.findByRole('link', { name: 'New guide' })).toHaveAttribute('href', '/guides/new');
-  });
-
-  it('offers a reader no new guide', async () => {
-    renderPage();
-
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
-    expect(screen.queryByRole('link', { name: 'New guide' })).not.toBeInTheDocument();
   });
 
   it('shows the user\'s avatar and username at the top', async () => {

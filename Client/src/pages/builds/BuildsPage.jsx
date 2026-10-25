@@ -1,5 +1,4 @@
 import { Box, Typography } from '@mui/material';
-import { BuildCard } from '../../components/builds/BuildCard';
 import { CreateButton } from '../../components/CreateButton';
 import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
@@ -10,6 +9,8 @@ import { buildTags } from '../../utilities/builds';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
+import { useSortParam } from '../../utilities/hooks/useSortParam';
+import { sortOptions } from '../../utilities/sort';
 
 // The server filters the builds, so no filter has a match of its own.
 const filterConfig = {
@@ -18,13 +19,16 @@ const filterConfig = {
   eternal: { initial: '' },
 };
 
-const buildsSource = { pageSize: 9, load: api.builds.list };
-
 export function BuildsPage() {
   const styles = getStyles();
   const { eternals } = useAppContext();
   const { user } = useCurrentUser();
-  const filters = useFilters(filterConfig, buildsSource);
+  const [sort, setSort] = useSortParam(sortOptions);
+  const filters = useFilters(filterConfig, {
+    pageSize: 9,
+    load: (query, signal) => api.builds.list({ ...query, sort }, signal),
+    key: sort,
+  });
   const eternalOptions = (eternals ?? []).map((eternal) => (
     { value: eternal.slug, label: eternal.name }
   ));
@@ -43,11 +47,11 @@ export function BuildsPage() {
         variant="card"
         filters={filters}
         search={{ label: 'Search builds', ...filters.bind('search') }}
+        sort={{ options: sortOptions, value: sort, onChange: setSort }}
         loadingLabel="Loading builds"
         getKey={(build) => build.id}
         getCard={(build) => ({ build })}
-        Card={BuildCard}
-        mediaAspectRatio={null}
+        kind="build"
       >
         <MultiSelectFilter label="Tags" options={buildTags} {...filters.bind('tags')} />
         <SelectFilter label="Eternal" options={eternalOptions} {...filters.bind('eternal')} />

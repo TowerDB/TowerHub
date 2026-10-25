@@ -34,7 +34,7 @@ function getStyles(theme) {
       display: 'inline-flex',
     },
     button: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
   };
 }

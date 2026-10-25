@@ -1,9 +1,9 @@
-import { Avatar, Box, Button, Link, Skeleton, Typography } from '@mui/material';
+import { Avatar, Box, Button, Link, Skeleton } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { SteamIcon } from '../SteamIcon';
 
-// The header's account control: a Sign in button, or the user's avatar, name and a Sign out button.
 export function AccountMenu() {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -25,12 +25,11 @@ export function AccountMenu() {
                   slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
                   sx={styles.avatar}
                 />
-                {name ? <Typography variant="body2" noWrap sx={styles.name}>{name}</Typography> : null}
               </Link>
               <Button variant="text" onClick={signOut} sx={styles.signOut}>Sign out</Button>
             </Box>
           )
-        : <Button component="a" href={signInUrl} variant="text" sx={styles.signIn}>Sign in</Button>
+        : <Button component="a" href={signInUrl} variant="text" startIcon={<SteamIcon />} sx={styles.signIn}>Sign in</Button>
   );
 }
 
@@ -65,10 +64,11 @@ function getStyles(theme) {
       fontWeight: theme.typography.fontWeightMedium,
     },
     signOut: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
     signIn: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
+      px: 2,
     },
   };
 }

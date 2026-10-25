@@ -8,4 +8,5 @@ public enum Tag
     Mobile,
     Nuker,
     Utility,
+    Durable,
 }

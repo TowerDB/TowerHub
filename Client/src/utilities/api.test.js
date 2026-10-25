@@ -48,11 +48,11 @@ describe('api', () => {
 
   it('throws the first validation error', async () => {
     stubFetch(Promise.resolve(Response.json(
-      { title: 'One or more validation errors occurred.', errors: { Title: ['A title is 1 to 120 characters.'] } },
+      { title: 'One or more validation errors occurred.', errors: { Title: ['A title is 1 to 60 characters.'] } },
       { status: 400 },
     )));
 
-    await expect(api.guides.create({})).rejects.toThrow('A title is 1 to 120 characters.');
+    await expect(api.guides.create({})).rejects.toThrow('A title is 1 to 60 characters.');
   });
 
   it('throws the fallback message when the API gives no reason', async () => {

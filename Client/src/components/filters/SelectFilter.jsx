@@ -10,7 +10,7 @@ export function SelectFilter({ label, options, value, onChange }) {
       onChange={(event) => onChange(event.target.value)}
       // The empty value of "All" would otherwise show a blank field.
       slotProps={{
-        select: { displayEmpty: true, MenuProps: { disableScrollLock: true } },
+        select: { displayEmpty: true },
         inputLabel: { shrink: true },
       }}
     >

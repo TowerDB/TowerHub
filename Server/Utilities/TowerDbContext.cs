@@ -24,6 +24,11 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<Build> Builds => Set<Build>();
     public DbSet<BuildTag> BuildTags => Set<BuildTag>();
     public DbSet<NewsArticle> NewsArticles => Set<NewsArticle>();
+    public DbSet<NewsComment> NewsComments => Set<NewsComment>();
+    public DbSet<GuideComment> GuideComments => Set<GuideComment>();
+    public DbSet<BuildComment> BuildComments => Set<BuildComment>();
+    public DbSet<GuideRating> GuideRatings => Set<GuideRating>();
+    public DbSet<BuildRating> BuildRatings => Set<BuildRating>();
     public DbSet<LatestEternalVersion> LatestEternalVersions => Set<LatestEternalVersion>();
     public DbSet<LatestItemVersion> LatestItemVersions => Set<LatestItemVersion>();
     public DbSet<LatestAbilityVersion> LatestAbilityVersions => Set<LatestAbilityVersion>();
@@ -36,6 +41,8 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
         modelBuilder.Entity<AbilityMechanic>().HasKey(mechanic => new { mechanic.AbilityVersionId, mechanic.MechanicId });
         modelBuilder.Entity<AbilityStat>().HasKey(stat => new { stat.AbilityLevelId, stat.StatId });
         modelBuilder.Entity<BuildTag>().HasKey(tag => new { tag.BuildId, tag.Tag });
+        modelBuilder.Entity<GuideRating>().HasKey(rating => new { rating.GuideId, rating.UserId });
+        modelBuilder.Entity<BuildRating>().HasKey(rating => new { rating.BuildId, rating.UserId });
 
         modelBuilder.Entity<LatestEternalVersion>(latest =>
         {

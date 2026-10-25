@@ -5,6 +5,13 @@ export function formatDate(value) {
   return date ? date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 }
 
+// Like formatDate, but all numbers, for where a short date fits better.
+// formatNumericDate('2026-10-24T14:00:00Z') -> '10/24/2026' (en-US)
+export function formatNumericDate(value) {
+  const date = parse(value);
+  return date ? date.toLocaleDateString(undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) : '';
+}
+
 // Formats a bare day, such as a patch's date. new Date reads a bare day as UTC midnight, which is
 // the previous day west of UTC, so the day is built from its parts as a local date.
 // formatDay('2026-09-21') -> 'Sep 21, 2026' (en-US); formatDay('soon') -> ''

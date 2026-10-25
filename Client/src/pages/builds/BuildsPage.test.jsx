@@ -83,13 +83,13 @@ describe('BuildsPage', () => {
     await screen.findByRole('heading', { name: 'Build 1' });
     expect(names()).toHaveLength(9);
     expect(screen.getByText('12 results')).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith('/api/builds?page=1&pageSize=9', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/builds?sort=latest&page=1&pageSize=9', expect.anything());
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     await screen.findByRole('heading', { name: 'Build 12' });
     expect(names()).toHaveLength(12);
-    expect(fetch).toHaveBeenCalledWith('/api/builds?page=2&pageSize=9', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/builds?sort=latest&page=2&pageSize=9', expect.anything());
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
@@ -120,9 +120,19 @@ describe('BuildsPage', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Ravah' }));
 
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(
-      '/api/builds?search=Hunter&eternal=ravah&page=1&pageSize=9&tags=Mobile&tags=Nuker',
+      '/api/builds?search=Hunter&eternal=ravah&sort=latest&page=1&pageSize=9&tags=Mobile&tags=Nuker',
       expect.anything(),
     ));
+  });
+
+  it('asks the API for the builds in the sort chosen, from the first page', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Build 1' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/builds?sort=top&page=1&pageSize=9', expect.anything()));
+    expect(screen.getByRole('button', { name: 'Top' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows skeleton cards while the builds load', () => {

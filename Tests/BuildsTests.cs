@@ -154,6 +154,49 @@ public class BuildsTests
     }
 
     [Test]
+    public async Task GetPage_SortsByTrending_TheMostRatingsAndCommentsInTheLastWeekFirst_ThenTheNewest()
+    {
+        User author = await AddUserAsync("Ravah");
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        await AddBuildAsync(author, CurrentPatch, name: "Quiet", publishedAt: Morning.AddDays(3));
+        int stale = await AddBuildAsync(author, CurrentPatch, name: "Busy last month", publishedAt: Morning.AddDays(2));
+        int rated = await AddBuildAsync(author, CurrentPatch, name: "Rated", publishedAt: Morning.AddDays(1));
+        int busy = await AddBuildAsync(author, CurrentPatch, name: "Busy", publishedAt: Morning);
+        await AddRatingsAsync(stale, now.AddDays(-8), 5, 5, 5);
+        await AddCommentsAsync(stale, author, now.AddDays(-30));
+        await AddRatingsAsync(rated, now.AddDays(-6), 1);
+        await AddRatingsAsync(busy, now.AddDays(-1), 4);
+        await AddCommentsAsync(busy, author, now.AddHours(-1));
+        using HttpClient client = CreateClient();
+
+        PagedResults<BuildSummary>? results = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?sort=trending", Json);
+
+        Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Busy", "Rated", "Quiet", "Busy last month" }));
+    }
+
+    // Fewer than five ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
+    [Test]
+    public async Task GetPage_SortsByTop_TheHighestAverageOfFiveRatingsOrMoreFirst()
+    {
+        User author = await AddUserAsync("Ravah");
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        await AddBuildAsync(author, CurrentPatch, name: "Unrated", publishedAt: Morning.AddDays(4));
+        int once = await AddBuildAsync(author, CurrentPatch, name: "Loved once", publishedAt: Morning.AddDays(3));
+        int good = await AddBuildAsync(author, CurrentPatch, name: "Good", publishedAt: Morning.AddDays(2));
+        int popular = await AddBuildAsync(author, CurrentPatch, name: "Good and popular", publishedAt: Morning.AddDays(1));
+        int great = await AddBuildAsync(author, CurrentPatch, name: "Great", publishedAt: Morning);
+        await AddRatingsAsync(once, now, 5);
+        await AddRatingsAsync(good, now, 4, 4, 5);
+        await AddRatingsAsync(popular, now, 4, 4, 5, 4, 4, 5);
+        await AddRatingsAsync(great, now, 5, 5, 5, 4, 4);
+        using HttpClient client = CreateClient();
+
+        PagedResults<BuildSummary>? results = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?sort=top", Json);
+
+        Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Great", "Good and popular", "Loved once", "Good", "Unrated" }));
+    }
+
+    [Test]
     public async Task Get_Returns404_ForAnUnknownBuild()
     {
         using HttpClient client = CreateClient();
@@ -773,6 +816,28 @@ public class BuildsTests
         db.Builds.Add(build);
         await db.SaveChangesAsync();
         return build.Id;
+    }
+
+    // Each from a user of its own, as a user rates a build only once.
+    private async Task AddRatingsAsync(int buildId, DateTimeOffset ratedAt, params short[] values)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        foreach (short value in values)
+        {
+            User rater = await AddUserAsync(null);
+            db.BuildRatings.Add(new BuildRating { BuildId = buildId, UserId = rater.Id, Value = value, RatedAt = ratedAt });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private async Task AddCommentsAsync(int buildId, User author, params DateTimeOffset[] publishedAt)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        db.BuildComments.AddRange(publishedAt.Select(date => new BuildComment { BuildId = buildId, AuthorId = author.Id, Body = "Nice.", PublishedAt = date }));
+        await db.SaveChangesAsync();
     }
 
     // Signed in as the user, with the cookie the app would set for them, or signed out.

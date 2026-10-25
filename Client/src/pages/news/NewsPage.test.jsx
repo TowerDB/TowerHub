@@ -18,7 +18,7 @@ const allArticles = Array.from({ length: 12 }, (_, index) => ({
 }));
 
 // Answers each request for the news with its page of `articles`, or with `response` when given.
-function renderPage({ articles = allArticles, response } = {}) {
+function renderPage({ articles = allArticles, response, path = '/news' } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => {
     const query = new URL(url, 'https://towerhub.io').searchParams;
     const page = Number(query.get('page'));
@@ -29,7 +29,7 @@ function renderPage({ articles = allArticles, response } = {}) {
   render(
     <ThemeProvider>
       <ToastProvider>
-        <MemoryRouter initialEntries={['/news']}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="news" element={<NewsPage />} />
           </Routes>
@@ -54,13 +54,13 @@ describe('NewsPage', () => {
     await screen.findByRole('heading', { name: 'Article 1' });
     expect(titles()).toHaveLength(9);
     expect(screen.getByText('12 results')).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith('/api/news?page=1&pageSize=9', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/news?sort=latest&page=1&pageSize=9', expect.anything());
 
     fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
 
     await screen.findByRole('heading', { name: 'Article 12' });
     expect(titles()).toHaveLength(12);
-    expect(fetch).toHaveBeenCalledWith('/api/news?page=2&pageSize=9', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/news?sort=latest&page=2&pageSize=9', expect.anything());
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
   });
 
@@ -93,9 +93,34 @@ describe('NewsPage', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Patch notes' }));
 
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(
-      '/api/news?search=Hotfix&category=PatchNotes&page=1&pageSize=9',
+      '/api/news?search=Hotfix&category=PatchNotes&sort=latest&page=1&pageSize=9',
       expect.anything(),
     ));
+  });
+
+  it('sorts by the address\'s sort, offering latest and trending but not top', async () => {
+    renderPage({ path: '/news?sort=trending' });
+
+    await screen.findByRole('heading', { name: 'Article 1' });
+    expect(fetch).toHaveBeenCalledWith('/api/news?sort=trending&page=1&pageSize=9', expect.anything());
+    const sorts = screen.getByRole('group', { name: 'Sort' });
+    expect(within(sorts).getAllByRole('button').map((button) => button.textContent)).toEqual(['Latest', 'Trending']);
+    expect(within(sorts).getByRole('button', { name: 'Trending' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('asks the API again from the first page when another sort is chosen', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Article 1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Load more' }));
+    await screen.findByRole('heading', { name: 'Article 12' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trending' }));
+
+    await waitFor(() => expect(fetch).toHaveBeenLastCalledWith(
+      '/api/news?sort=trending&page=1&pageSize=9',
+      expect.anything(),
+    ));
+    expect(screen.getByRole('button', { name: 'Trending' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('shows skeleton cards while the news loads', () => {

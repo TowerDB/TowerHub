@@ -1,12 +1,14 @@
 import { Box, Chip, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { BuildWarnings } from '../../components/builds/BuildWarnings';
+import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { ShareButton } from '../../components/ShareButton';
 import { formatDate, toIsoDate } from '../../utilities/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
 
-export function BuildHeader({ build }) {
+// `rating` is what useRating returns.
+export function BuildHeader({ build, rating }) {
   const theme = useTheme();
   const styles = getStyles();
   const hasStatus = build.changes.length > 0
@@ -38,6 +40,7 @@ export function BuildHeader({ build }) {
           </Box>
         )
       }
+      <RatingAverage rating={rating} target="builds" targetId={build.id} noun="build" />
     </Box>
   );
 }
