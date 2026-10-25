@@ -1,8 +1,8 @@
 import { Box, Typography } from '@mui/material';
-import { CreateButton } from '../../components/CreateButton';
+import { CreateButton } from '../../components/buttons/CreateButton';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { api } from '../../utilities/api';
 import { canWriteGuides, getGuideCard } from '../../utilities/guides';
 import { useApi } from '../../utilities/hooks/useApi';

@@ -2,9 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatNumericDate } from '../../utilities/date';
-import { CurrentUserProvider } from '../CurrentUserProvider';
-import { ThemeProvider } from '../ThemeProvider';
-import { ToastProvider } from '../ToastProvider';
+import { CurrentUserProvider } from '../providers/CurrentUserProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
+import { ToastProvider } from '../providers/ToastProvider';
 import { CommentSection } from './CommentSection';
 
 const listUrl = '/api/comments/guides/7';

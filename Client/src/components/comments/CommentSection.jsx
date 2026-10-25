@@ -121,10 +121,11 @@ export function CommentSection({ target, targetId }) {
               ? (
                   <Stack sx={styles.threads}>
                     {
-                      page.items.map((thread) => (
+                      page.items.map((thread, index) => (
                         <CommentThread
                           key={thread.comment.id}
                           thread={thread}
+                          order={index}
                           canReply={canComment}
                           highlightedId={highlightedId}
                           onFocusReplyTo={focusComment}
@@ -160,6 +161,7 @@ export function CommentSection({ target, targetId }) {
 // top-level comment, so every reply here answers with the thread's own Id as the parent.
 function CommentThread({
   thread,
+  order,
   canReply,
   highlightedId,
   onFocusReplyTo,
@@ -170,7 +172,7 @@ function CommentThread({
   onLoadMore,
 }) {
   const theme = useTheme();
-  const styles = getStyles(theme);
+  const styles = getStyles(theme, order);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   async function loadMore() {
@@ -205,6 +207,7 @@ function CommentThread({
                 <CommentItem
                   key={reply.id}
                   comment={reply}
+                  sx={styles.replyItem}
                   canReply={canReply}
                   isHighlighted={highlightedId === reply.id}
                   onFocusReplyTo={onFocusReplyTo}
@@ -270,7 +273,7 @@ function CommentsSkeleton() {
   );
 }
 
-function getStyles(theme) {
+function getStyles(theme, order = 0) {
   return {
     // Set apart from the article above it by a rule across the full width and room around it,
     // while what's under the rule keeps to a readable width.
@@ -297,14 +300,17 @@ function getStyles(theme) {
     threads: {
       gap: 1.5,
     },
-    // A card per thread, so it's clear where one ends and the next begins.
+    // A card per thread, so it's clear where one ends and the next begins. Cards rise in one
+    // after another, and a newly posted one rises on its own.
     thread: {
       gap: 2,
       p: 2,
       bgcolor: theme.tokens.colors.panel,
       border: `1px solid ${theme.tokens.colors.border}`,
       borderRadius: theme.tokens.radius.lg,
+      ...entrance(theme, order),
     },
+    replyItem: entrance(theme),
     // Indented under the comment they reply to, past its avatar.
     replies: {
       gap: 2,

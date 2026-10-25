@@ -1,6 +1,6 @@
 import { Box, Skeleton, Typography } from '@mui/material';
 import { useState } from 'react';
-import { ShowcaseRow } from '../ShowcaseRow';
+import { ShowcaseRow } from '../items/ShowcaseRow';
 import { CardSkeleton } from '../skeletons/CardSkeleton';
 import { useInView } from '../../utilities/hooks/useInView';
 import { usePreloadedVideos } from '../../utilities/hooks/usePreloadedVideos';

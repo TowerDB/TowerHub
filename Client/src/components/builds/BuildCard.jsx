@@ -2,7 +2,7 @@ import { Box, Chip, Link, Tooltip, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { getItemIcon, getSetBonusIcon } from '../../utilities/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { IconTile } from '../IconTile';
+import { IconTile } from '../items/IconTile';
 
 export function BuildCard({ build, isEager = false }) {
   const theme = useTheme();

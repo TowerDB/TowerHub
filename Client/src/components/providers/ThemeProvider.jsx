@@ -1,6 +1,6 @@
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
-import { theme } from '../utilities/theme';
+import { theme } from '../../utilities/theme';
 
 export function ThemeProvider({ children }) {
   return (

@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 
 // Intentionally blank until the draft page is designed.
 export function DraftPage() {

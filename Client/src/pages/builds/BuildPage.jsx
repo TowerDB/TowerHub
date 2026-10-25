@@ -2,7 +2,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import { CommentSection } from '../../components/comments/CommentSection';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
 import { api } from '../../utilities/api';
 import { describeBuild } from '../../utilities/builds';

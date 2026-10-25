@@ -3,7 +3,7 @@ import { MechanicChip } from '../../components/chips/MechanicChip';
 import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useTheme } from '../../utilities/hooks/useTheme';

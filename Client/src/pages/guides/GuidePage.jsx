@@ -3,7 +3,7 @@ import { Box, Button, Divider, Link, Skeleton, Stack, Typography } from '@mui/ma
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { formatDate, toIsoDate } from '../../utilities/date';
 import { api } from '../../utilities/api';

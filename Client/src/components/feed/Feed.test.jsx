@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '../ThemeProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
 import { Feed } from './Feed';
 
 const posts = ['First', 'Second', 'Third'].map((title, index) => ({ id: index + 1, title }));
@@ -28,6 +28,16 @@ function renderFeed({
   return load;
 }
 
+// jsdom has no matchMedia. This answers every media query the same way.
+function stubScreen(isDesktop) {
+  vi.stubGlobal('matchMedia', (query) => ({
+    matches: isDesktop,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
 function sortButtons() {
   return within(screen.getByRole('group', { name: 'Sort' })).getAllByRole('button');
 }
@@ -35,6 +45,7 @@ function sortButtons() {
 describe('Feed', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('shows the first three in the default sort under its title, with a link to them all', async () => {
@@ -80,6 +91,14 @@ describe('Feed', () => {
     expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/posts');
   });
 
+  it('starts in the sort it is given, and links to the whole list in it', () => {
+    const load = renderFeed({ initialSort: 'trending' });
+
+    expect(load).toHaveBeenCalledWith({ sort: 'trending', pageSize: 3 }, expect.any(AbortSignal));
+    expect(screen.getByRole('button', { name: 'Trending' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/posts?sort=trending');
+  });
+
   it('loads as many as it is given a count of, with a skeleton card for each', () => {
     const load = renderFeed({ count: 5, load: vi.fn(() => new Promise(() => {})) });
 
@@ -94,6 +113,22 @@ describe('Feed', () => {
 
     const card = (await screen.findByRole('heading', { name: 'First' })).closest('a');
     expect(within(card).getByRole('presentation')).toHaveAttribute('loading', 'eager');
+  });
+
+  it.each([
+    ['a phone', false, 3],
+    ['a desktop', true, 5],
+  ])('loads only what %s shows when it has a compact count', (name, isDesktop, pageSize) => {
+    stubScreen(isDesktop);
+    const load = renderFeed({
+      count: 5,
+      compactCount: 3,
+      load: vi.fn(() => new Promise(() => {})),
+    });
+
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(load).toHaveBeenCalledWith({ sort: 'latest', pageSize }, expect.any(AbortSignal));
+    expect(screen.getByRole('progressbar', { name: 'Loading posts' }).children).toHaveLength(pageSize);
   });
 
   it('shows skeleton cards while it loads', () => {

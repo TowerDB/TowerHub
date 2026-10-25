@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { MechanicChip } from './MechanicChip';
-import { ThemeProvider } from '../ThemeProvider';
+import { ThemeProvider } from '../providers/ThemeProvider';
 
 function renderChip(mechanic) {
   render(

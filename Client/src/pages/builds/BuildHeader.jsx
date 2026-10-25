@@ -2,7 +2,7 @@ import { Box, Chip, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
-import { ShareButton } from '../../components/ShareButton';
+import { ShareButton } from '../../components/buttons/ShareButton';
 import { formatDate, toIsoDate } from '../../utilities/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';

@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { IconTile } from '../IconTile';
+import { IconTile } from '../items/IconTile';
 
 // A card laid out like the game's tooltips: a header, then CardSections as children. Without a
 // title there's no header.

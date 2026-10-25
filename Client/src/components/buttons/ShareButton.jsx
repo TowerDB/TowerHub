@@ -1,7 +1,7 @@
 import ShareIcon from '@mui/icons-material/Share';
 import { Button } from '@mui/material';
-import { useTheme } from '../utilities/hooks/useTheme';
-import { useToast } from '../utilities/hooks/useToast';
+import { useTheme } from '../../utilities/hooks/useTheme';
+import { useToast } from '../../utilities/hooks/useToast';
 
 // Opens the device's share sheet with the link where there is one, and copies the link otherwise.
 export function ShareButton({ title, url, label = 'Share' }) {

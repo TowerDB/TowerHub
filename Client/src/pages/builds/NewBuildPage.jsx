@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { StackSkeleton } from '../../components/skeletons/StackSkeleton';
 import { canPublishBuilds } from '../../utilities/builds';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';

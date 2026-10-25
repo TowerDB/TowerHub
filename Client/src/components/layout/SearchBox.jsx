@@ -7,7 +7,7 @@ import { useApi } from '../../utilities/hooks/useApi';
 import { useDebouncedValue } from '../../utilities/hooks/useDebouncedValue';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { api } from '../../utilities/api';
-import { IconTile } from '../IconTile';
+import { IconTile } from '../items/IconTile';
 
 const debounceMilliseconds = 250;
 const minLength = 3;

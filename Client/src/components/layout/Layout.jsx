@@ -43,12 +43,16 @@ function getStyles(theme) {
       opacity: theme.tokens.layout.backdropOpacity,
       maskImage: theme.tokens.gradients.backdropMask,
     },
+    // Clips full-bleed sections, such as the home page's hero, at the screen's edges so they never
+    // scroll sideways. Clip rather than hidden, so main doesn't become a scroll container.
     main: {
       flex: 1,
       width: '100%',
+      overflowX: 'clip',
     },
     content: {
-      py: theme.tokens.layout.pageY,
+      pt: theme.tokens.layout.pageY,
+      pb: { xs: 3, md: 2 },
     },
   };
 }

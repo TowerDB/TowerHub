@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { EternalGrid } from '../../components/eternals/EternalGrid';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 
 export function EternalsPage() {

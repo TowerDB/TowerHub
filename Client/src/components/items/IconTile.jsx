@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { useTheme } from '../utilities/hooks/useTheme';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 // Images load lazily unless isEager, which is for ones in view when the page opens.
 // The tile is `size` theme spacing units tall.

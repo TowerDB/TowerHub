@@ -1,10 +1,10 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AppProvider } from '../../components/AppProvider';
-import { CurrentUserProvider } from '../../components/CurrentUserProvider';
-import { ThemeProvider } from '../../components/ThemeProvider';
-import { ToastProvider } from '../../components/ToastProvider';
+import { AppProvider } from '../../components/providers/AppProvider';
+import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
+import { ThemeProvider } from '../../components/providers/ThemeProvider';
+import { ToastProvider } from '../../components/providers/ToastProvider';
 import { BuildsPage } from './BuildsPage';
 
 const slugs = ['shadowsmoke-crown', 'stalking-amulet', 'talonflight-crossbow', 'ringblade', 'last-wish', 'health-potion'];

@@ -1,5 +1,5 @@
 import { Avatar, Box, Typography } from '@mui/material';
-import { PageMeta } from '../../components/PageMeta';
+import { PageMeta } from '../../components/layout/PageMeta';
 import { UsernameForm } from '../../components/profile/UsernameForm';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
