@@ -113,7 +113,7 @@ function getStyles(theme, isRevealed) {
       color: theme.palette.text.secondary,
     },
     more: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
     skeletonPatch: {
       mb: { xs: 4, md: 5 },

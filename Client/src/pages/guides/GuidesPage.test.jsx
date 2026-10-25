@@ -37,7 +37,10 @@ function user(role) {
 const allGuides = [newest, general, oldest];
 
 // Answers /api/users/me with `me`, which is signed out unless given, and the guides with `guides`.
-function renderPage({ guides = Promise.resolve(Response.json(allGuides)), me } = {}) {
+function renderPage({
+  guides = Promise.resolve(Response.json({ items: allGuides, total: 3 })),
+  me,
+} = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => (
     url === '/api/users/me'
       ? Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }))
@@ -87,7 +90,17 @@ describe('GuidesPage', () => {
 
     await screen.findByRole('heading', { name: 'Newest' });
     expect(titles()).toEqual(['Newest', 'Ranked basics', 'Oldest']);
-    expect(fetch).toHaveBeenCalledWith('/api/guides?take=9', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/guides?sort=latest&pageSize=9', expect.anything());
+  });
+
+  it('asks the API for the guides in the sort chosen', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Newest' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/guides?sort=top&pageSize=9', expect.anything()));
+    expect(screen.getByRole('button', { name: 'Top' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('filters by category, offering General and each eternal the guides are about', async () => {
@@ -140,7 +153,7 @@ describe('GuidesPage', () => {
   });
 
   it('says when there are no guides yet', async () => {
-    renderPage({ guides: Promise.resolve(Response.json([])) });
+    renderPage({ guides: Promise.resolve(Response.json({ items: [], total: 0 })) });
 
     expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument();
   });

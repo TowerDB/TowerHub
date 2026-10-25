@@ -11,8 +11,8 @@ export function BuildCard({ build, isEager = false }) {
   return (
     <Link component={RouterLink} to={`/builds/${build.id}`} underline="none" sx={styles.root}>
       <Box sx={styles.text}>
-        <Typography variant="h5" component="h3" sx={styles.title}>{build.name}</Typography>
-        <Typography variant="overline" component="p">{build.author}</Typography>
+        <Typography variant="h5" component="h3" noWrap>{build.name}</Typography>
+        <Typography variant="overline" component="p" noWrap>{build.author}</Typography>
       </Box>
       <Box sx={styles.items}>
         {
@@ -77,20 +77,19 @@ function getStyles(theme) {
       flexDirection: 'column',
       gap: 0.5,
     },
-    title: {
-      overflowWrap: 'anywhere',
-    },
     items: {
       display: 'flex',
       flexWrap: 'wrap',
       gap: 1,
     },
-    // Pushed to the bottom, so cards in a row line their chips up however long the names run.
+    // Pushed to the bottom, so cards in a row line their chips up. As tall as a chip even with
+    // none, so a build without tags or set bonuses is as tall as BuildCardSkeleton.
     footer: {
       display: 'flex',
       alignItems: 'flex-end',
       justifyContent: 'space-between',
       gap: 1,
+      minHeight: theme.spacing(3),
       mt: 'auto',
     },
     chips: {

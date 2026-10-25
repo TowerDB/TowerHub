@@ -4,12 +4,12 @@ import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
 import { PageMeta } from '../../components/PageMeta';
 import { api } from '../../utilities/api';
-import { formatDate } from '../../utilities/date';
-import { getCardArt } from '../../utilities/gameArt';
-import { canWriteGuides } from '../../utilities/guides';
+import { canWriteGuides, getGuideCard } from '../../utilities/guides';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
+import { useSortParam } from '../../utilities/hooks/useSortParam';
+import { sortOptions } from '../../utilities/sort';
 
 const pageSize = 9;
 
@@ -34,7 +34,12 @@ const filterConfig = {
 
 export function GuidesPage() {
   const styles = getStyles();
-  const { data: guides, isLoading } = useApi((signal) => api.guides.list(pageSize, signal));
+  const [sort, setSort] = useSortParam(sortOptions);
+  const { data, isLoading } = useApi(
+    (signal) => api.guides.list({ sort, pageSize }, signal),
+    sort,
+  );
+  const guides = data?.items;
   const { user } = useCurrentUser();
   const filters = useFilters(filterConfig);
   const categoryOptions = toOptions(guides?.map(getCategory));
@@ -55,18 +60,11 @@ export function GuidesPage() {
         items={guides}
         filters={filters}
         search={{ label: 'Search guides', ...filters.bind('search') }}
+        sort={{ options: sortOptions, value: sort, onChange: setSort }}
         isLoading={isLoading}
         loadingLabel="Loading guides"
         getKey={(guide) => guide.id}
-        getCard={
-          (guide) => ({
-            to: `/guides/${guide.id}`,
-            imageUrl: guide.eternal && getCardArt(guide.eternal.slug),
-            overline: `${guide.author} - ${formatDate(guide.publishedAt)}`,
-            title: guide.title,
-            summary: guide.summary,
-          })
-        }
+        getCard={getGuideCard}
       >
         <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
         <SelectFilter label="Author" options={authorOptions} {...filters.bind('author')} />

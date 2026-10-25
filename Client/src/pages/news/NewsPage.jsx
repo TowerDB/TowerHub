@@ -3,9 +3,9 @@ import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
 import { PageMeta } from '../../components/PageMeta';
 import { api } from '../../utilities/api';
-import { formatDate } from '../../utilities/date';
 import { useFilters } from '../../utilities/hooks/useFilters';
-import { categories } from '../../utilities/news';
+import { useSortParam } from '../../utilities/hooks/useSortParam';
+import { categories, getNewsCard, newsSorts } from '../../utilities/news';
 
 const categoryOptions = Object.entries(categories).map(([value, label]) => ({ value, label }));
 
@@ -15,11 +15,14 @@ const filterConfig = {
   category: { initial: '' },
 };
 
-const newsSource = { pageSize: 9, load: api.news.list };
-
 export function NewsPage() {
   const styles = getStyles();
-  const filters = useFilters(filterConfig, newsSource);
+  const [sort, setSort] = useSortParam(newsSorts);
+  const filters = useFilters(filterConfig, {
+    pageSize: 9,
+    load: (query, signal) => api.news.list({ ...query, sort }, signal),
+    key: sort,
+  });
 
   return (
     <Box component="section" aria-labelledby="news-heading">
@@ -32,17 +35,10 @@ export function NewsPage() {
         variant="card"
         filters={filters}
         search={{ label: 'Search news', ...filters.bind('search') }}
+        sort={{ options: newsSorts, value: sort, onChange: setSort }}
         loadingLabel="Loading news"
         getKey={(article) => article.slug}
-        getCard={
-          (article) => ({
-            to: `/news/${article.slug}`,
-            imageUrl: article.imageUrl,
-            overline: `${categories[article.category]} - ${formatDate(article.publishedAt)}`,
-            title: article.title,
-            summary: article.summary,
-          })
-        }
+        getCard={getNewsCard}
       >
         <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
       </FilterGrid>

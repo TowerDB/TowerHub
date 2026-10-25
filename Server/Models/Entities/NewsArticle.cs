@@ -2,7 +2,7 @@ using Tower.Server.Enums;
 
 namespace Tower.Server.Models.Entities;
 
-public class NewsArticle
+public class NewsArticle : ISortable
 {
     public int Id { get; set; }
     public required string Slug { get; set; }

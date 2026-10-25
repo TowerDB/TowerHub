@@ -1,15 +1,18 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 
+// Like useApi's key, a new source.key loads the results again from the first page, as when a sort
+// that load adds to the query changes.
 export function usePagedResults(source, values) {
-  const [range, setRange] = useState({ values, first: 1, last: 1 });
+  const key = source?.key;
+  const [range, setRange] = useState({ values, key, first: 1, last: 1 });
   const [loaded, setLoaded] = useState(null);
   const onLoad = useEffectEvent((query, signal) => source.load(query, signal));
   const isEnabled = Boolean(source);
   const pageSize = source?.pageSize;
 
   // Reset during render rather than in an effect, so old values' results never show with new ones.
-  if (isEnabled && !Object.is(range.values, values)) {
-    setRange({ values, first: 1, last: 1 });
+  if (isEnabled && (!Object.is(range.values, values) || !Object.is(range.key, key))) {
+    setRange({ values, key, first: 1, last: 1 });
   }
 
   useEffect(() => {
@@ -63,7 +66,7 @@ export function usePagedResults(source, values) {
         isLoading: loaded?.settled !== range,
         page: results ? shown.range.last : range.last,
         pageCount: results ? Math.ceil(shown.total / pageSize) : 0,
-        setPage: (page) => setRange({ values: range.values, first: page, last: page }),
+        setPage: (page) => setRange({ ...range, first: page, last: page }),
         loadMore: () => setRange({ ...shown.range, last: shown.range.last + 1 }),
       }
     : null;
@@ -73,6 +76,7 @@ export function usePagedResults(source, values) {
 function isNextPage(previous, range) {
   return Boolean(previous)
     && Object.is(previous.values, range.values)
+    && Object.is(previous.key, range.key)
     && previous.first === range.first
     && previous.last === range.last - 1;
 }

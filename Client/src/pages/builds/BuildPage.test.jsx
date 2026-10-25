@@ -91,6 +91,8 @@ function renderPage({ build = shadowHunter, me, api = {}, path = '/builds/7' } =
     'GET /api/system/gamedata': ok({ eternals, items: gameItems }),
     'GET /api/users/me': me ? ok(me) : status(401),
     'GET /api/builds/7': ok(build),
+    'GET /api/comments/builds/7?page=1': ok({ items: [], total: 0, count: 0 }),
+    'GET /api/ratings/builds/7': ok({ average: null, count: 0, mine: null, canRate: false }),
     ...api,
   };
   vi.stubGlobal('fetch', vi.fn((url, options = {}) => (

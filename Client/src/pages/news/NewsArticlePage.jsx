@@ -2,6 +2,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Divider, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams } from 'react-router';
 import fallbackImage from '../../assets/fallback.webp';
+import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/PageMeta';
 import { api } from '../../utilities/api';
@@ -30,7 +31,18 @@ export function NewsArticlePage() {
               All news
             </Button>
           </Box>
-          {isLoading ? <ArticleSkeleton /> : article ? <Article article={article} /> : null}
+          {
+            isLoading
+              ? <ArticleSkeleton />
+              : article
+                ? (
+                    <>
+                      <Article article={article} />
+                      <CommentSection target="news" targetId={article.id} />
+                    </>
+                  )
+                : null
+          }
         </Stack>
       );
 }
@@ -93,7 +105,7 @@ function getStyles(theme) {
       ...entrance(theme, 0),
     },
     button: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
     cover: {
       ...entrance(theme, 1),

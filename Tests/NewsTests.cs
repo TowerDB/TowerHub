@@ -135,6 +135,7 @@ public class NewsTests
         NewsArticleDetails? article = await client.GetFromJsonAsync<NewsArticleDetails>("/api/news/Crossplay-Beta-Is-Live", Json);
 
         Assert.That(article, Is.EqualTo(new NewsArticleDetails(
+            article!.Id,
             "crossplay-beta-is-live",
             NewsCategory.Announcement,
             "Crossplay Beta is Live!",
@@ -416,6 +417,35 @@ public class NewsTests
     }
 
     [Test]
+    public async Task Get_SortsByTrending_TheMostCommentedOnInTheLastWeekFirst_ThenTheNewest()
+    {
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        await AddArticleAsync("Quiet", Morning.AddDays(3), NewsCategory.News);
+        await AddArticleAsync("Busy last month", Morning.AddDays(2), NewsCategory.News);
+        await AddArticleAsync("Talked about", Morning.AddDays(1), NewsCategory.News);
+        await AddArticleAsync("Busy", Morning, NewsCategory.News);
+        await AddCommentsAsync("busy-last-month", now.AddDays(-8), now.AddDays(-9), now.AddDays(-30));
+        await AddCommentsAsync("talked-about", now.AddDays(-6));
+        await AddCommentsAsync("busy", now.AddDays(-1), now.AddHours(-1));
+        using HttpClient client = _factory.CreateClient();
+
+        PagedResults<NewsArticleSummary>? news = await client.GetFromJsonAsync<PagedResults<NewsArticleSummary>>("/api/news?sort=trending", Json);
+
+        Assert.That(news!.Items.Select(article => article.Title), Is.EqualTo(new[] { "Busy", "Talked about", "Quiet", "Busy last month" }));
+    }
+
+    [Test]
+    public async Task Get_IgnoresTheTopSort_AsNewsHasNoRatings()
+    {
+        await AddArticlesAsync(3);
+        using HttpClient client = _factory.CreateClient();
+
+        PagedResults<NewsArticleSummary>? news = await client.GetFromJsonAsync<PagedResults<NewsArticleSummary>>("/api/news?sort=top", Json);
+
+        Assert.That(news!.Items.Select(article => article.Title), Is.EqualTo(new[] { "Article 3", "Article 2", "Article 1" }));
+    }
+
+    [Test]
     public async Task Get_Returns400_ForAnUnknownCategory()
     {
         using HttpClient client = _factory.CreateClient();
@@ -455,6 +485,17 @@ public class NewsTests
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         db.NewsArticles.Add(await NewArticleAsync(db, title, publishedAt, category));
+        await db.SaveChangesAsync();
+    }
+
+    // Each by TowerHub Official, one for each date.
+    private async Task AddCommentsAsync(string slug, params DateTimeOffset[] publishedAt)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        int articleId = await db.NewsArticles.Where(article => article.Slug == slug).Select(article => article.Id).SingleAsync();
+        int authorId = await db.Users.Where(user => user.Username == TowerHubOfficial).Select(user => user.Id).SingleAsync();
+        db.NewsComments.AddRange(publishedAt.Select(date => new NewsComment { NewsArticleId = articleId, AuthorId = authorId, Body = "Nice.", PublishedAt = date }));
         await db.SaveChangesAsync();
     }
 

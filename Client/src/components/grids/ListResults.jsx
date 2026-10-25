@@ -4,6 +4,7 @@ import { Link as RouterLink } from 'react-router';
 import { usePagination } from '../../utilities/hooks/usePagination';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../IconTile';
+import { LoadingRegion } from '../skeletons/LoadingRegion';
 import { RowSkeleton } from '../skeletons/RowSkeleton';
 
 // FilterGrid's grid variant. Given pages from the server, it shows the one page they hold, and the
@@ -139,7 +140,7 @@ function ResultRow({ to, imageUrl, title, subtitle, isEager, children }) {
 
 function ListResultsSkeleton({ count, titleLabel, columns, label }) {
   return (
-    <Box role="progressbar" aria-label={label}>
+    <LoadingRegion label={label}>
       <RowCollection titleLabel={titleLabel} columns={columns}>
         {
           Array.from({ length: count }, (_, index) => (
@@ -147,7 +148,7 @@ function ListResultsSkeleton({ count, titleLabel, columns, label }) {
           ))
         }
       </RowCollection>
-    </Box>
+    </LoadingRegion>
   );
 }
 

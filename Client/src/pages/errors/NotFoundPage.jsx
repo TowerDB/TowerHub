@@ -27,7 +27,7 @@ function getStyles(theme) {
       color: theme.palette.text.secondary,
     },
     homeButton: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
   };
 }

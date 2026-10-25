@@ -7,6 +7,7 @@ namespace Tower.Server.Models.Responses;
 /// <param name="ImageUrl">Cover art. Null when the article has none.</param>
 /// <param name="Body">Markdown.</param>
 public record NewsArticleDetails(
+    int Id,
     string Slug,
     NewsCategory Category,
     string Title,

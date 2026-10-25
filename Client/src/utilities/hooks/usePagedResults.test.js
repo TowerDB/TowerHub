@@ -91,6 +91,25 @@ describe('usePagedResults', () => {
     expect(requests[2].query).toEqual({ search: 'c', page: 1, pageSize: 2 });
   });
 
+  it('starts over from the first page when the source\'s key changes, as for a new sort', async () => {
+    const { source, requests } = createSource();
+    const values = { search: '' };
+    const { result, rerender } = renderHook(
+      (props) => usePagedResults({ ...source, key: props.sort }, values),
+      { initialProps: { sort: 'latest' } },
+    );
+    answer(requests[0]);
+    await waitFor(() => expect(result.current.results).toEqual(['a', 'b']));
+    act(() => result.current.loadMore());
+    answer(requests[1]);
+    await waitFor(() => expect(result.current.page).toBe(2));
+
+    rerender({ sort: 'top' });
+
+    expect(result.current).toMatchObject({ results: null, total: undefined, isLoading: true });
+    expect(requests[2].query).toEqual({ search: '', page: 1, pageSize: 2 });
+  });
+
   it('drops a page that arrives after the values have moved on', async () => {
     const { source, requests } = createSource();
     const { result, rerender } = renderPages(source);

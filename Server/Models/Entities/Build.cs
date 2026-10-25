@@ -1,7 +1,7 @@
 namespace Tower.Server.Models.Entities;
 
 /// <summary>A loadout a user published. Its items are read as of <see cref="PatchId"/>, not the latest patch.</summary>
-public class Build
+public class Build : ISortable
 {
     public int Id { get; set; }
     public int AuthorId { get; set; }

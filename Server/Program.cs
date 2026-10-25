@@ -25,10 +25,12 @@ builder.Services.AddDbContext<TowerDbContext>((services, options) => options.Use
 
 builder.Services.AddScoped<HistoryAccessor>();
 builder.Services.AddScoped<BuildAccessor>();
+builder.Services.AddScoped<CommentAccessor>();
 builder.Services.AddScoped<EternalAccessor>();
 builder.Services.AddScoped<GuideAccessor>();
 builder.Services.AddScoped<ItemAccessor>();
 builder.Services.AddScoped<NewsAccessor>();
+builder.Services.AddScoped<RatingAccessor>();
 builder.Services.AddScoped<SystemAccessor>();
 builder.Services.AddScoped<UserAccessor>();
 builder.Services.AddScoped<ArkheronImporter>();

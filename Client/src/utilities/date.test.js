@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDay, toIsoDate } from './date';
+import { formatDate, formatDay, formatNumericDate, toIsoDate } from './date';
 
 describe('formatDate', () => {
   it('shows the reader\'s local date', () => {
@@ -13,6 +13,21 @@ describe('formatDate', () => {
   it('shows nothing for a missing or invalid date', () => {
     expect(formatDate(null)).toBe('');
     expect(formatDate('not a date')).toBe('');
+  });
+});
+
+describe('formatNumericDate', () => {
+  it('shows the local date in numbers', () => {
+    const local = new Date(2026, 9, 24, 12);
+
+    expect(formatNumericDate(local.toISOString())).toBe(
+      local.toLocaleDateString(undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }),
+    );
+  });
+
+  it('shows nothing for a missing or invalid date', () => {
+    expect(formatNumericDate(null)).toBe('');
+    expect(formatNumericDate('not a date')).toBe('');
   });
 });
 

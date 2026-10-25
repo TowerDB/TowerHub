@@ -1,6 +1,6 @@
 namespace Tower.Server.Models.Entities;
 
-public class Guide
+public class Guide : ISortable
 {
     public int Id { get; set; }
     /// <summary>Null for general guides.</summary>

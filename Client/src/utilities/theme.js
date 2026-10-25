@@ -133,6 +133,8 @@ const motion = {
     draw: keyframes`from { scale: 1 0; }`,
     // Spreads out and fades away, to acknowledge a choice.
     ping: keyframes`from { opacity: 1; } to { opacity: 0; scale: 1.3; }`,
+    // A wash of glow that fades, to point at something.
+    highlight: keyframes`from { background-color: ${colors.tealGlow}; }`,
   },
 };
 

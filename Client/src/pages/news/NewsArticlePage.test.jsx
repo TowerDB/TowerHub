@@ -1,12 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CurrentUserProvider } from '../../components/CurrentUserProvider';
 import { ThemeProvider } from '../../components/ThemeProvider';
 import { ToastProvider } from '../../components/ToastProvider';
 import { formatDate } from '../../utilities/date';
 import { NewsArticlePage } from './NewsArticlePage';
 
 const article = {
+  id: 3,
   slug: 'crossplay-beta-is-live',
   category: 'Announcement',
   title: 'Crossplay Beta is Live!',
@@ -18,16 +20,25 @@ const article = {
     + '![](https://clan.akamai.steamstatic.com/images/45783223/body.png)',
 };
 
+// Answers the article with `response`, no one signed in, and no comments.
 function renderPage(response) {
-  vi.stubGlobal('fetch', vi.fn(() => response));
+  vi.stubGlobal('fetch', vi.fn((url) => (
+    url === '/api/users/me'
+      ? Promise.resolve(new Response(null, { status: 401 }))
+      : url.startsWith('/api/comments/')
+        ? Promise.resolve(Response.json({ items: [], total: 0, count: 0 }))
+        : response
+  )));
   render(
     <ThemeProvider>
       <ToastProvider>
-        <MemoryRouter initialEntries={['/news/crossplay-beta-is-live']}>
-          <Routes>
-            <Route path="news/:slug" element={<NewsArticlePage />} />
-          </Routes>
-        </MemoryRouter>
+        <CurrentUserProvider>
+          <MemoryRouter initialEntries={['/news/crossplay-beta-is-live']}>
+            <Routes>
+              <Route path="news/:slug" element={<NewsArticlePage />} />
+            </Routes>
+          </MemoryRouter>
+        </CurrentUserProvider>
       </ToastProvider>
     </ThemeProvider>,
   );
@@ -68,6 +79,13 @@ describe('NewsArticlePage', () => {
     await screen.findByRole('heading', { name: 'Crossplay Beta is Live!' });
 
     expect(screen.getByRole('presentation').getAttribute('src')).toContain('fallback');
+  });
+
+  it('asks for the article\'s comments by its Id', async () => {
+    renderPage(Promise.resolve(Response.json(article)));
+
+    expect(await screen.findByRole('region', { name: /^Comments/ })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/comments/news/3?page=1', expect.anything());
   });
 
   it('shows a skeleton while the article loads', () => {

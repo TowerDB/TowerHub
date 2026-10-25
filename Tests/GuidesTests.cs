@@ -59,7 +59,7 @@ public class GuidesTests
     }
 
     [Test]
-    public async Task GetLatest_ReturnsSummaries_NewestFirst_WithoutBodies()
+    public async Task GetList_ReturnsSummaries_NewestFirst_WithoutBodies()
     {
         User author = await AddUserAsync("Ravah");
         await AddGuideAsync(author, "Oldest", Morning);
@@ -68,7 +68,7 @@ public class GuidesTests
         using HttpClient client = CreateClient();
 
         using JsonDocument document = JsonDocument.Parse(await client.GetStringAsync("/api/guides"));
-        List<JsonElement> guides = document.RootElement.EnumerateArray().ToList();
+        List<JsonElement> guides = document.RootElement.GetProperty("items").EnumerateArray().ToList();
 
         using (Assert.EnterMultipleScope())
         {
@@ -119,39 +119,88 @@ public class GuidesTests
     }
 
     [TestCase("", 10)]
-    [TestCase("?take=2", 2)]
-    [TestCase("?take=0", 10)]
-    [TestCase("?take=100", 50)]
-    public async Task GetLatest_TakesTenByDefault_AndAtMostFifty(string query, int expected)
+    [TestCase("?pageSize=2", 2)]
+    [TestCase("?pageSize=0", 10)]
+    [TestCase("?pageSize=100", 50)]
+    [TestCase("?page=6", 1)]
+    [TestCase("?page=7", 0)]
+    public async Task GetList_PagesTenByDefault_AndAtMostFifty(string query, int expected)
     {
         User author = await AddUserAsync("Ravah");
         await AddGuidesAsync(author, 51);
         using HttpClient client = CreateClient();
 
-        List<GuideSummary>? guides = await client.GetFromJsonAsync<List<GuideSummary>>($"/api/guides{query}", Json);
+        PagedResults<GuideSummary>? page = await client.GetFromJsonAsync<PagedResults<GuideSummary>>($"/api/guides{query}", Json);
 
-        Assert.That(guides, Has.Count.EqualTo(expected));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page!.Items, Has.Count.EqualTo(expected));
+            Assert.That(page.Total, Is.EqualTo(51));
+        }
     }
 
     [Test]
-    public async Task GetLatest_GivesEachGuideItsByline_Eternal_AndReadingTime()
+    public async Task GetList_GivesEachGuideItsByline_Eternal_AndReadingTime()
     {
         User author = await AddUserAsync("Ravah");
         await AddGuideAsync(author, "Ravah 101", Morning.AddDays(1), eternalSlug: "ravah", body: Words(500));
         await AddGuideAsync(author, "Ranked basics", Morning, body: "Play safe.");
         using HttpClient client = CreateClient();
 
-        List<GuideSummary>? guides = await client.GetFromJsonAsync<List<GuideSummary>>("/api/guides", Json);
+        List<GuideSummary> guides = (await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides", Json))!.Items;
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(guides![0].Author, Is.EqualTo("Ravah"));
+            Assert.That(guides[0].Author, Is.EqualTo("Ravah"));
             Assert.That(guides[0].Eternal, Is.EqualTo(new GuideEternal("ravah", "Ravah")));
             // 500 words at 200 a minute is 2.5, which rounds up.
             Assert.That(guides[0].ReadingMinutes, Is.EqualTo(3));
             Assert.That(guides[1].Eternal, Is.Null);
             Assert.That(guides[1].ReadingMinutes, Is.EqualTo(1));
         }
+    }
+
+    [Test]
+    public async Task GetList_SortsByTrending_TheMostRatingsAndCommentsInTheLastWeekFirst_ThenTheNewest()
+    {
+        User author = await AddUserAsync("Ravah");
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        await AddGuideAsync(author, "Quiet", Morning.AddDays(3));
+        int stale = await AddGuideAsync(author, "Busy last month", Morning.AddDays(2));
+        int rated = await AddGuideAsync(author, "Rated", Morning.AddDays(1));
+        int busy = await AddGuideAsync(author, "Busy", Morning);
+        await AddRatingsAsync(stale, now.AddDays(-8), 5, 5, 5);
+        await AddCommentsAsync(stale, author, now.AddDays(-30));
+        await AddRatingsAsync(rated, now.AddDays(-6), 1);
+        await AddRatingsAsync(busy, now.AddDays(-1), 4);
+        await AddCommentsAsync(busy, author, now.AddHours(-1));
+        using HttpClient client = CreateClient();
+
+        List<GuideSummary> guides = (await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=trending", Json))!.Items;
+
+        Assert.That(guides.Select(guide => guide.Title), Is.EqualTo(new[] { "Busy", "Rated", "Quiet", "Busy last month" }));
+    }
+
+    // Fewer than three ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
+    [Test]
+    public async Task GetList_SortsByTop_TheHighestAverageOfThreeRatingsOrMoreFirst()
+    {
+        User author = await AddUserAsync("Ravah");
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        await AddGuideAsync(author, "Unrated", Morning.AddDays(4));
+        int once = await AddGuideAsync(author, "Loved once", Morning.AddDays(3));
+        int good = await AddGuideAsync(author, "Good", Morning.AddDays(2));
+        int popular = await AddGuideAsync(author, "Good and popular", Morning.AddDays(1));
+        int great = await AddGuideAsync(author, "Great", Morning);
+        await AddRatingsAsync(once, now, 5);
+        await AddRatingsAsync(good, now, 4, 4, 5);
+        await AddRatingsAsync(popular, now, 4, 4, 5, 4, 4, 5);
+        await AddRatingsAsync(great, now, 5, 5, 4);
+        using HttpClient client = CreateClient();
+
+        List<GuideSummary> guides = (await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=top", Json))!.Items;
+
+        Assert.That(guides.Select(guide => guide.Title), Is.EqualTo(new[] { "Great", "Good and popular", "Good", "Loved once", "Unrated" }));
     }
 
     [Test]
@@ -518,6 +567,28 @@ public class GuidesTests
         db.Guides.Add(guide);
         await db.SaveChangesAsync();
         return guide.Id;
+    }
+
+    // Each from a user of its own, as a user rates a guide only once.
+    private async Task AddRatingsAsync(int guideId, DateTimeOffset ratedAt, params short[] values)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        foreach (short value in values)
+        {
+            User rater = await AddUserAsync(null, Role.User);
+            db.GuideRatings.Add(new GuideRating { GuideId = guideId, UserId = rater.Id, Value = value, RatedAt = ratedAt });
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    private async Task AddCommentsAsync(int guideId, User author, params DateTimeOffset[] publishedAt)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        db.GuideComments.AddRange(publishedAt.Select(date => new GuideComment { GuideId = guideId, AuthorId = author.Id, Body = "Nice.", PublishedAt = date }));
+        await db.SaveChangesAsync();
     }
 
     private async Task AddGuidesAsync(User author, int count)

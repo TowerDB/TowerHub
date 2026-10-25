@@ -4,7 +4,7 @@ export const maxSummaryLength = 2000;
 export const maxTags = 3;
 
 // In the order the server's Tag enum declares them, which is the order a build lists them in.
-export const buildTags = ['Frontline', 'Sustain', 'Mobile', 'Nuker', 'Utility'];
+export const buildTags = ['Frontline', 'Sustain', 'Mobile', 'Nuker', 'Utility', 'Durable'];
 
 // Each of a loadout's slots, by its key in a build's loadout, with the item slot it takes. A slot
 // with few items lists them all before anything is typed.

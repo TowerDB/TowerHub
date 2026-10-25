@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
@@ -9,17 +10,20 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCache gameCache, TimeProvider time)
+public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCache gameCache, TimeProvider time) : RankedSortingAccessor<Guide>(time)
 {
-    /// <summary>The newest guides first.</summary>
-    public async Task<List<GuideSummary>> GetLatestAsync(int take, CancellationToken cancellationToken)
+    /// <summary>One page of the guides, in the sort's order.</summary>
+    public async Task<PagedResults<GuideSummary>> GetPageAsync(Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
-        return await db.Guides.AsNoTracking()
-            .OrderByDescending(guide => guide.PublishedAt)
-            .ThenByDescending(guide => guide.Id)
-            .Take(take)
+        IQueryable<Guide> guides = db.Guides.AsNoTracking();
+        int total = await guides.CountAsync(cancellationToken);
+        int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
+        List<GuideSummary> items = await Sorted(guides, sort)
+            .Skip(skip)
+            .Take(pageSize)
             .SelectSummaries()
             .ToListAsync(cancellationToken);
+        return new PagedResults<GuideSummary>(items, total);
     }
 
     /// <summary>The user is null when no one is signed in.</summary>
@@ -96,7 +100,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCac
             Title = request.Title.Trim(),
             Summary = request.Summary.Trim(),
             Body = request.Body.Trim(),
-            PublishedAt = time.GetUtcNow(),
+            PublishedAt = Time.GetUtcNow(),
         };
         db.Guides.Add(guide);
         await db.SaveChangesAsync(cancellationToken);
@@ -108,7 +112,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCac
         string title = request.Title.Trim();
         string summary = request.Summary.Trim();
         string body = request.Body.Trim();
-        DateTimeOffset now = time.GetUtcNow();
+        DateTimeOffset now = Time.GetUtcNow();
 
         await db.Guides.Where(guide => guide.Id == id)
             .ExecuteUpdateAsync(
@@ -126,5 +130,27 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCac
     {
         await db.Guides.Where(guide => guide.Id == id).ExecuteDeleteAsync(cancellationToken);
         guideCache.Remove(id);
+    }
+
+    protected override Expression<Func<Guide, int>> RatingCount
+    {
+        get
+        {
+            return guide => db.GuideRatings.Count(rating => rating.GuideId == guide.Id);
+        }
+    }
+
+    protected override Expression<Func<Guide, double>> AverageRating
+    {
+        get
+        {
+            return guide => db.GuideRatings.Where(rating => rating.GuideId == guide.Id).Average(rating => (double?)rating.Value) ?? 0;
+        }
+    }
+
+    protected override Expression<Func<Guide, int>> RecentActivity(DateTimeOffset since)
+    {
+        return guide => db.GuideRatings.Count(rating => rating.GuideId == guide.Id && rating.RatedAt >= since)
+            + db.GuideComments.Count(comment => comment.GuideId == guide.Id && comment.PublishedAt >= since);
     }
 }

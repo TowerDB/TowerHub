@@ -2,8 +2,8 @@ import { Box, Button } from '@mui/material';
 import { usePagination } from '../../utilities/hooks/usePagination';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/motion';
-import { ThumbnailCard } from '../cards/ThumbnailCard';
-import { CardSkeleton } from '../skeletons/CardSkeleton';
+import { cardKinds } from '../cards/cardKinds';
+import { LoadingRegion } from '../skeletons/LoadingRegion';
 
 // FilterGrid's card variant. Given pages from the server, it shows every result they hold, and Load
 // more asks for the next page.
@@ -16,11 +16,11 @@ export function CardResults({
   resetKey,
   getKey,
   getCard,
-  Card = ThumbnailCard,
-  mediaAspectRatio = '16 / 9',
+  kind = 'thumbnail',
 }) {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const { Card, Skeleton } = cardKinds[kind];
   const local = usePagination(results?.length ?? 0, pageSize, resetKey);
   const { page, pageCount } = pages ?? local;
   const eagerCount = 9;
@@ -37,10 +37,11 @@ export function CardResults({
 
   return isLoading
     ? (
-        <CardResultsSkeleton
-          count={pageSize}
+        <LoadingRegion
           label={loadingLabel}
-          mediaAspectRatio={mediaAspectRatio}
+          count={pageSize}
+          Skeleton={Skeleton}
+          sx={styles.grid}
         />
       )
     : results
@@ -56,12 +57,13 @@ export function CardResults({
               }
               {
                 isLoadingMore && (
-                  <Box component="li" role="progressbar" aria-label={loadingLabel} sx={styles.more}>
-                    <SkeletonCards
-                      count={Math.min(pageSize, pages.total - results.length)}
-                      mediaAspectRatio={mediaAspectRatio}
-                    />
-                  </Box>
+                  <LoadingRegion
+                    component="li"
+                    label={loadingLabel}
+                    count={Math.min(pageSize, pages.total - results.length)}
+                    Skeleton={Skeleton}
+                    sx={styles.more}
+                  />
                 )
               }
             </Box>
@@ -75,23 +77,6 @@ export function CardResults({
           </Box>
         )
       : null;
-}
-
-function CardResultsSkeleton({ count, label, mediaAspectRatio }) {
-  const theme = useTheme();
-  const styles = getStyles(theme);
-
-  return (
-    <Box role="progressbar" aria-label={label} sx={styles.grid}>
-      <SkeletonCards count={count} mediaAspectRatio={mediaAspectRatio} />
-    </Box>
-  );
-}
-
-function SkeletonCards({ count, mediaAspectRatio }) {
-  return Array.from({ length: count }, (_, index) => (
-    <CardSkeleton key={index} mediaAspectRatio={mediaAspectRatio} lines={3} />
-  ));
 }
 
 function getStyles(theme) {
@@ -125,7 +110,7 @@ function getStyles(theme) {
     // Full width on phones, where it's the next thing a thumb reaches for.
     loadMore: {
       width: { xs: '100%', sm: 'auto' },
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
       px: 4,
     },
   };

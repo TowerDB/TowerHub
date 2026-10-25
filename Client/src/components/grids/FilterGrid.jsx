@@ -3,6 +3,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { Box, Button, TextField, Typography } from '@mui/material';
 import { Children, useState } from 'react';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { SortToggle } from '../SortToggle';
 import { CardResults } from './CardResults';
 import { ListResults } from './ListResults';
 
@@ -16,6 +17,7 @@ export function FilterGrid({
   items,
   filters,
   search,
+  sort,
   isLoading,
   loadingLabel = 'Loading results',
   children,
@@ -32,6 +34,7 @@ export function FilterGrid({
     <Box sx={styles.root}>
       <FilterGridControls
         search={search}
+        sort={sort}
         count={pages ? pages.total : results?.length}
         isFiltered={filters?.isFiltered}
         onClear={filters?.reset}
@@ -62,7 +65,7 @@ export function FilterGrid({
   );
 }
 
-function FilterGridControls({ search, count, isFiltered, onClear, children }) {
+function FilterGridControls({ search, sort, count, isFiltered, onClear, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const [isOpen, setIsOpen] = useState(false);
@@ -101,6 +104,13 @@ function FilterGridControls({ search, count, isFiltered, onClear, children }) {
           Children.map(children, (child) => (
             <Box sx={styles.filter(isOpen || Boolean(child?.props?.isActive))}>{child}</Box>
           ))
+        }
+        {
+          sort && (
+            <Box sx={styles.sort}>
+              <SortToggle options={sort.options} value={sort.value} onChange={sort.onChange} />
+            </Box>
+          )
         }
       </Box>
       <Box sx={styles.summary}>
@@ -149,6 +159,13 @@ function getStyles(theme) {
         flexWrap: 'wrap',
       },
     },
+    // Its own row on phones, and the first of the inputs on wider screens.
+    sort: {
+      [theme.breakpoints.up('sm')]: {
+        flex: '0 0 auto',
+        alignSelf: 'center',
+      },
+    },
     topRow: {
       display: 'flex',
       gap: 1,
@@ -190,7 +207,7 @@ function getStyles(theme) {
       color: theme.palette.text.secondary,
     },
     clear: {
-      minHeight: theme.spacing(5.5),
+      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
       ml: 'auto',
     },
   };

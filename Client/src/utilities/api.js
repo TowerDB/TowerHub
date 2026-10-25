@@ -85,10 +85,14 @@ export const api = {
   },
 
   guides: {
-    // The newest guides first, without their bodies.
-    list: (take, signal) => request(`/api/guides?take=${take}`, {
-      signal,
-    }),
+    // A page of guides in the sort's order, without their bodies, as { items, total }, where total
+    // counts every page.
+    list: ({ sort, page, pageSize }, signal) => {
+      const query = Object.entries({ sort, page, pageSize }).filter(([, value]) => value);
+      return request(`/api/guides?${new URLSearchParams(query)}`, {
+        signal,
+      });
+    },
     get: (id, signal) => request(`/api/guides/${id}`, {
       signal,
       expected: [404],
@@ -108,11 +112,11 @@ export const api = {
   },
 
   builds: {
-    // A page of builds, newest first, as { items, total }, where total counts every page. A build
-    // must have every tag chosen. Filters that aren't set are left out.
-    list: ({ search, tags = [], eternal, page, pageSize }, signal) => {
+    // A page of builds in the sort's order, as { items, total }, where total counts every page. A
+    // build must have every tag chosen. Filters that aren't set are left out.
+    list: ({ search, tags = [], eternal, sort, page, pageSize }, signal) => {
       const query = new URLSearchParams(
-        Object.entries({ search: search?.trim(), eternal, page, pageSize })
+        Object.entries({ search: search?.trim(), eternal, sort, page, pageSize })
           .filter(([, value]) => value),
       );
       tags.forEach((tag) => query.append('tags', tag));
@@ -141,10 +145,11 @@ export const api = {
   },
 
   news: {
-    // A page of articles, newest first, without their bodies, as { items, total }, where total
-    // counts every page. Filters that aren't set are left out.
-    list: ({ search, category, page, pageSize }, signal) => {
-      const query = Object.entries({ search: search?.trim(), category, page, pageSize })
+    // A page of articles in the sort's order, without their bodies, as { items, total }, where
+    // total counts every page. Filters that aren't set are left out. Top is ignored, as news has no
+    // ratings.
+    list: ({ search, category, sort, page, pageSize }, signal) => {
+      const query = Object.entries({ search: search?.trim(), category, sort, page, pageSize })
         .filter(([, value]) => value);
       return request(`/api/news?${new URLSearchParams(query)}`, {
         signal,
@@ -154,6 +159,47 @@ export const api = {
     get: (slug, signal) => request(`/api/news/${encodeURIComponent(slug)}`, {
       signal,
       expected: [404],
+    }),
+  },
+
+  // `target` is news, guides or builds, and `targetId` the article's, guide's or build's Id.
+  comments: {
+    // One page of the target's top-level comments, newest first, as { items, total, count }. Each
+    // item is { comment, replies, replyCount }, with the first replies. `count` is every comment
+    // on the target, replies included.
+    list: (target, targetId, page, signal) => request(`/api/comments/${target}/${targetId}?page=${page}`, {
+      signal,
+    }),
+    // The next replies to a top-level comment, after the first `skip` of them.
+    replies: (target, targetId, id, skip) => request(
+      `/api/comments/${target}/${targetId}/${id}/replies?skip=${skip}`,
+      {},
+    ),
+    // Resolves to the saved comment. `parentId` is null for a top-level comment.
+    create: (target, targetId, { body, parentId }) => request(`/api/comments/${target}/${targetId}`, {
+      method: 'POST',
+      body: { body, parentId },
+    }),
+    update: (target, targetId, id, body) => request(`/api/comments/${target}/${targetId}/${id}`, {
+      method: 'PUT',
+      body: { body },
+    }),
+    // Resolves to { removed }: the comment and every reply that answered it, loaded or not.
+    remove: (target, targetId, id) => request(`/api/comments/${target}/${targetId}/${id}`, {
+      method: 'DELETE',
+    }),
+  },
+
+  // `target` is guides or builds.
+  ratings: {
+    // { average, count, mine, canRate }, where average is null until someone rates.
+    get: (target, targetId, signal) => request(`/api/ratings/${target}/${targetId}`, {
+      signal,
+    }),
+    // Sets the signed-in user's rating, 1 to 5, and resolves to the new summary.
+    set: (target, targetId, value) => request(`/api/ratings/${target}/${targetId}`, {
+      method: 'PUT',
+      body: { value },
     }),
   },
 
