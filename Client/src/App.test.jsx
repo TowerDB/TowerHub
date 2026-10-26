@@ -40,6 +40,21 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeInTheDocument();
   });
 
+  it('renders the public Tools hub and its planned destination', async () => {
+    renderApp('/tools');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Tools' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Build Tool Planned/ })).toHaveAttribute('href', '/coming-soon/build-tool');
+  });
+
+  it('marks coming-soon destinations as noindex and links back to their section', async () => {
+    renderApp('/coming-soon/build-tool');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Build Tool' })).toBeInTheDocument();
+    expect(document.head.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    expect(screen.getByRole('link', { name: 'Back to Tools' })).toHaveAttribute('href', '/tools');
+  });
+
   it('shows a not found page that search engines won\'t index for an address no route matches', async () => {
     renderApp('/no-such-page');
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useDebouncedValue } from './useDebouncedValue';
 import { usePagedResults } from './usePagedResults';
 
@@ -12,12 +12,12 @@ export function useFilters(config, source) {
     ([key, filter]) => !isInitial(values[key], filter.initial),
   );
 
-  function setValue(key, value) {
+  const setValue = useCallback((key, value) => {
     // A new values object sends lists back to their first page, so keep the old one for no change.
     setInputValues((current) => (
       Object.is(current[key], value) ? current : { ...current, [key]: value }
     ));
-  }
+  }, []);
 
   function reset() {
     setInputValues(getInitialValues(config));

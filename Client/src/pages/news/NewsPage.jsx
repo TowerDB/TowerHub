@@ -1,4 +1,6 @@
 import { Box, Typography } from '@mui/material';
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
 import { PageMeta } from '../../components/layout/PageMeta';
@@ -18,11 +20,33 @@ const filterConfig = {
 export function NewsPage() {
   const styles = getStyles();
   const [sort, setSort] = useSortParam(newsSorts);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryParam = searchParams.get('category') ?? '';
   const filters = useFilters(filterConfig, {
     pageSize: 9,
     load: (query, signal) => api.news.list({ ...query, sort }, signal),
     key: sort,
   });
+
+  const { setValue: setFilterValue } = filters;
+
+  useEffect(() => {
+    setFilterValue('category', categoryParam);
+  }, [categoryParam, setFilterValue]);
+
+  function changeCategory(category) {
+    filters.setValue('category', category);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (category) {
+        next.set('category', category);
+      }
+      else {
+        next.delete('category');
+      }
+      return next;
+    }, { replace: true });
+  }
 
   return (
     <Box component="section" aria-labelledby="news-heading">
@@ -40,7 +64,12 @@ export function NewsPage() {
         getKey={(article) => article.slug}
         getCard={getNewsCard}
       >
-        <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
+        <SelectFilter
+          label="Category"
+          options={categoryOptions}
+          {...filters.bind('category')}
+          onChange={changeCategory}
+        />
       </FilterGrid>
     </Box>
   );
