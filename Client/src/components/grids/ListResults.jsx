@@ -178,10 +178,7 @@ function getStyles(theme) {
       border: `1px solid ${theme.palette.divider}`,
       borderRadius: 1,
       // Clears the sticky header when a page change scrolls back up to the rows.
-      scrollMarginTop: {
-        xs: `calc(${headerHeight.xs}px + ${theme.spacing(2)})`,
-        sm: `calc(${headerHeight.sm}px + ${theme.spacing(2)})`,
-      },
+      scrollMarginTop: `calc(${headerHeight}px + ${theme.spacing(2)})`,
     },
     // The first column takes the room the others leave. A column's width is any grid track size,
     // such as a minmax() or a share of the room (fr). Every level from the frame down to a row's

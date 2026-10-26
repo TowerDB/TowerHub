@@ -15,7 +15,10 @@ public class SitemapController(GameDataCache cache, GuideAccessor guides, BuildA
     private static readonly XNamespace Sitemaps = "http://www.sitemaps.org/schemas/sitemap/0.9";
 
     // Every page with a fixed address, except private ones such as /profile.
-    private static readonly string[] Pages = ["/", "/eternals", "/items", "/builds", "/guides", "/news", "/draft", "/privacy"];
+    private static readonly string[] Pages =
+    [
+        "/", "/eternals", "/items", "/builds", "/guides", "/news", "/tools", "/wiki", "/resources", "/draft", "/privacy"
+    ];
 
     [HttpGet("/sitemap.xml")]
     public async Task<ContentResult> GetAsync(CancellationToken cancellationToken)

@@ -1,4 +1,6 @@
 import { Box, Typography } from '@mui/material';
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router';
 import { CreateButton } from '../../components/buttons/CreateButton';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
@@ -15,6 +17,7 @@ const pageSize = 9;
 
 // The category of a guide that isn't about one eternal.
 const generalCategory = 'General';
+const eternalCategory = 'Eternal';
 
 // TODO: Guide pagination and filtering should happen server side
 const filterConfig = {
@@ -24,7 +27,8 @@ const filterConfig = {
   },
   category: {
     initial: '',
-    match: (guide, category) => !category || getCategory(guide) === category,
+    match: (guide, category) => !category
+      || (category === eternalCategory ? Boolean(guide.eternal) : getCategory(guide) === category),
   },
   author: {
     initial: '',
@@ -35,6 +39,8 @@ const filterConfig = {
 export function GuidesPage() {
   const styles = getStyles();
   const [sort, setSort] = useSortParam(sortOptions);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const categoryParam = searchParams.get('category') ?? '';
   const { data, isLoading } = useApi(
     (signal) => api.guides.list({ sort, pageSize }, signal),
     sort,
@@ -42,8 +48,27 @@ export function GuidesPage() {
   const guides = data?.items;
   const { user } = useCurrentUser();
   const filters = useFilters(filterConfig);
+  const { setValue: setFilterValue } = filters;
   const categoryOptions = toOptions(guides?.map(getCategory));
   const authorOptions = toOptions(guides?.map((guide) => guide.author));
+
+  useEffect(() => {
+    setFilterValue('category', categoryParam);
+  }, [categoryParam, setFilterValue]);
+
+  function changeCategory(category) {
+    filters.setValue('category', category);
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      if (category) {
+        next.set('category', category);
+      }
+      else {
+        next.delete('category');
+      }
+      return next;
+    }, { replace: true });
+  }
 
   return (
     <Box component="section" aria-labelledby="guides-heading">
@@ -66,7 +91,16 @@ export function GuidesPage() {
         getKey={(guide) => guide.id}
         getCard={getGuideCard}
       >
-        <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
+        <SelectFilter
+          label="Category"
+          options={[
+            ...categoryOptions.filter((option) => option.value === generalCategory),
+            { value: eternalCategory, label: 'Eternal Guides' },
+            ...categoryOptions.filter((option) => option.value !== generalCategory),
+          ]}
+          {...filters.bind('category')}
+          onChange={changeCategory}
+        />
         <SelectFilter label="Author" options={authorOptions} {...filters.bind('author')} />
       </FilterGrid>
     </Box>

@@ -23,6 +23,7 @@ const colors = {
   textMuted: '#6c7690',
   border: 'rgba(70, 150, 150, 0.18)',
   borderStrong: 'rgba(60, 190, 180, 0.35)',
+  navigationActive: '#22d3ee',
 };
 
 const fonts = {
@@ -35,7 +36,8 @@ const fonts = {
 // MUI spacing units (1 = 8px). Responsive objects can be passed straight to sx.
 const layout = {
   maxWidth: 1400,
-  headerHeight: { xs: 56, sm: 60 },
+  headerHeight: 56,
+  headerShadowOffset: 8,
   gutter: { xs: 2, sm: 3 },
   pageY: { xs: 5, md: 8 },
   sectionGap: { xs: 4, md: 6 },

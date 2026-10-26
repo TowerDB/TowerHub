@@ -1,5 +1,6 @@
-import { Avatar, Box, Button, Link, Skeleton, SvgIcon } from '@mui/material';
+import { Avatar, Box, Button, Divider, Menu, MenuItem, Skeleton, SvgIcon, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
+import { useState } from 'react';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
@@ -8,27 +9,73 @@ export function AccountMenu() {
   const styles = getStyles(theme);
   const location = useLocation();
   const { user, isLoading, signOut } = useCurrentUser();
+  const [anchorEl, setAnchorEl] = useState(null);
   const signInUrl = `/api/auth/steam/login?returnUrl=${encodeURIComponent(location.pathname + location.search)}`;
   const name = user?.username;
+
+  function closeMenu() {
+    setAnchorEl(null);
+  }
+
+  async function handleSignOut() {
+    closeMenu();
+    await signOut();
+  }
 
   return (
     isLoading
       ? <Skeleton variant="circular" role="progressbar" aria-label="Loading your account" sx={styles.skeleton} />
       : user
         ? (
-            <Box sx={styles.root}>
-              <Link component={RouterLink} to="/profile" underline="none" sx={styles.profile}>
+            <>
+              <Button
+                aria-label={name ? `Account menu for ${name}` : 'Account menu'}
+                aria-haspopup="menu"
+                aria-expanded={Boolean(anchorEl)}
+                aria-controls={anchorEl ? 'account-menu' : undefined}
+                onClick={(event) => setAnchorEl(event.currentTarget)}
+                sx={styles.accountButton}
+              >
                 <Avatar
                   src={user.avatarUrl}
                   alt={name ?? 'Your avatar'}
                   slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
                   sx={styles.avatar}
                 />
-              </Link>
-              <Button variant="text" onClick={signOut} sx={styles.signOut}>Sign out</Button>
-            </Box>
+              </Button>
+              <Menu
+                id="account-menu"
+                anchorEl={anchorEl}
+                open={Boolean(anchorEl)}
+                onClose={closeMenu}
+                slotProps={{ paper: { sx: styles.menu } }}
+              >
+                <MenuItem component={RouterLink} to="/profile" onClick={closeMenu} sx={styles.menuItem}>
+                  Profile
+                </MenuItem>
+                <MenuItem disabled sx={styles.menuItem}>
+                  <Box sx={styles.plannedLabel}>
+                    <Typography variant="body2">Saved Builds</Typography>
+                    <Typography variant="caption" sx={styles.planned}>Planned</Typography>
+                  </Box>
+                </MenuItem>
+                <Divider />
+                <MenuItem onClick={handleSignOut} sx={styles.menuItem}>Sign out</MenuItem>
+              </Menu>
+            </>
           )
-        : <Button component="a" href={signInUrl} variant="text" startIcon={<SteamIcon />} sx={styles.signIn}>Sign in</Button>
+        : (
+            <Button
+              component="a"
+              href={signInUrl}
+              variant="text"
+              aria-label="Sign in"
+              startIcon={<SteamIcon />}
+              sx={styles.signIn}
+            >
+              <Box component="span" aria-hidden="true" sx={styles.signInText}>Sign in</Box>
+            </Button>
+          )
   );
 }
 
@@ -46,18 +93,11 @@ function getStyles(theme) {
       width: theme.spacing(4),
       height: theme.spacing(4),
     },
-    root: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 1,
-      minWidth: 0,
-    },
-    profile: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: 1,
-      minWidth: 0,
+    accountButton: {
+      minWidth: theme.spacing(5.5),
       minHeight: theme.spacing(5.5),
+      p: 0.5,
+      borderRadius: '50%',
       color: theme.palette.text.primary,
     },
     avatar: {
@@ -65,17 +105,34 @@ function getStyles(theme) {
       height: theme.spacing(4),
       border: `1px solid ${theme.tokens.colors.borderStrong}`,
     },
-    name: {
-      display: { xs: 'none', sm: 'block' },
-      maxWidth: theme.spacing(20),
-      fontWeight: theme.typography.fontWeightMedium,
-    },
-    signOut: {
-      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
+    menu: {
+      minWidth: theme.spacing(22),
+      border: `1px solid ${theme.palette.divider}`,
+      boxShadow: theme.tokens.shadows.panel,
     },
     signIn: {
-      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
-      px: 2,
+      'minWidth': theme.spacing(5.5),
+      'minHeight': theme.spacing(5.5),
+      'px': { xs: 0.5, lg: 1.5 },
+      '& .MuiButton-startIcon': {
+        mr: { xs: 0, lg: 1 },
+      },
+    },
+    signInText: {
+      display: { xs: 'none', lg: 'inline' },
+    },
+    menuItem: {
+      minHeight: theme.spacing(5.5),
+    },
+    plannedLabel: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 2,
+      width: '100%',
+    },
+    planned: {
+      color: theme.palette.text.secondary,
     },
   };
 }

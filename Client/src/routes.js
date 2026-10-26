@@ -50,6 +50,22 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/news/NewsPage')).NewsPage },
           },
           {
+            path: 'tools',
+            lazy: { Component: async () => (await import('./pages/hubs/SectionHubPage')).SectionHubPage },
+          },
+          {
+            path: 'wiki',
+            lazy: { Component: async () => (await import('./pages/hubs/SectionHubPage')).SectionHubPage },
+          },
+          {
+            path: 'resources',
+            lazy: { Component: async () => (await import('./pages/hubs/SectionHubPage')).SectionHubPage },
+          },
+          {
+            path: 'coming-soon/:slug',
+            lazy: { Component: async () => (await import('./pages/hubs/ComingSoonPage')).ComingSoonPage },
+          },
+          {
             path: 'news/:slug',
             lazy: { Component: async () => (await import('./pages/news/NewsArticlePage')).NewsArticlePage },
           },
