@@ -61,8 +61,8 @@ describe('AccountMenu', () => {
     expect(avatar).toHaveAttribute('src', ravah.avatarUrl);
     expect(avatar).toHaveAttribute('referrerpolicy', 'no-referrer');
     expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/profile');
-    expect(screen.getByRole('menuitem', { name: /Saved Builds.*Planned/ }))
-      .toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    expect(screen.queryByText('Saved Builds')).not.toBeInTheDocument();
   });
 
   it('shows just the avatar until the user has a username', async () => {

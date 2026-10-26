@@ -1,6 +1,7 @@
 import { Box, Card, CardActionArea, CardContent, Typography } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
 import { PageMeta } from '../../components/layout/PageMeta';
+import { NotFoundPage } from '../errors/NotFoundPage';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { sectionPages } from '../../components/layout/navigation';
 
@@ -10,41 +11,41 @@ export function SectionHubPage() {
   const { pathname } = useLocation();
   const section = sectionPages[pathname.slice(1)];
 
-  if (!section) {
-    throw new Response(null, { status: 404 });
-  }
-
   return (
-    <Box component="section" aria-labelledby="section-heading" sx={styles.root}>
-      <PageMeta title={section.title} description={section.description} />
-      <Box>
-        <Typography variant="h1" id="section-heading">{section.title}</Typography>
-        <Typography sx={styles.description}>{section.description}</Typography>
-      </Box>
-      <Box component="ul" sx={styles.items}>
-        {
-          section.items.map((item) => (
-            <Box component="li" key={item.label} sx={styles.item}>
-              <Card sx={styles.card}>
-                <CardActionArea
-                  component={item.href ? 'a' : RouterLink}
-                  href={item.href}
-                  to={item.to}
-                  target={item.href ? '_blank' : undefined}
-                  rel={item.href ? 'noopener noreferrer' : undefined}
-                  sx={styles.action}
-                >
-                  <CardContent>
-                    <Typography variant="h5">{item.label}</Typography>
-                    {item.status && <Typography variant="caption" sx={styles.status}>{item.status}</Typography>}
-                  </CardContent>
-                </CardActionArea>
-              </Card>
+    section
+      ? (
+          <Box component="section" aria-labelledby="section-heading" sx={styles.root}>
+            <PageMeta title={section.title} description={section.description} />
+            <Box>
+              <Typography variant="h1" id="section-heading">{section.title}</Typography>
+              <Typography sx={styles.description}>{section.description}</Typography>
             </Box>
-          ))
-        }
-      </Box>
-    </Box>
+            <Box component="ul" sx={styles.items}>
+              {
+                section.items.map((item) => (
+                  <Box component="li" key={item.label} sx={styles.item}>
+                    <Card sx={styles.card}>
+                      <CardActionArea
+                        component={item.href ? 'a' : RouterLink}
+                        href={item.href}
+                        to={item.to}
+                        target={item.href ? '_blank' : undefined}
+                        rel={item.href ? 'noopener noreferrer' : undefined}
+                        sx={styles.action}
+                      >
+                        <CardContent>
+                          <Typography variant="h5">{item.label}</Typography>
+                          {item.status && <Typography variant="caption" sx={styles.status}>{item.status}</Typography>}
+                        </CardContent>
+                      </CardActionArea>
+                    </Card>
+                  </Box>
+                ))
+              }
+            </Box>
+          </Box>
+        )
+      : <NotFoundPage />
   );
 }
 

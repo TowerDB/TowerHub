@@ -1,4 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFilters } from './useFilters';
 
@@ -15,8 +17,26 @@ const items = [
   { name: 'Forgefire Crown', slot: 'Crown' },
 ];
 
-function renderFilters() {
-  return renderHook(() => useFilters(config)).result;
+const queryConfig = {
+  category: { initial: '', searchParam: 'category' },
+};
+
+function createWrapper(path = '/') {
+  return function Wrapper({ children }) {
+    return createElement(MemoryRouter, { initialEntries: [path] }, children);
+  };
+}
+
+function useFiltersWithLocation(filterConfig) {
+  return {
+    filters: useFilters(filterConfig),
+    location: useLocation(),
+    navigate: useNavigate(),
+  };
+}
+
+function renderFilters(path) {
+  return renderHook(() => useFilters(config), { wrapper: createWrapper(path) }).result;
 }
 
 // The filters take up a change once the inputs have been still for 250ms.
@@ -90,7 +110,10 @@ describe('useFilters', () => {
 
   it('hands its values to a source, which loads the results from the server a page at a time', () => {
     const load = vi.fn(() => new Promise(() => {}));
-    const filters = renderHook(() => useFilters(config, { pageSize: 9, load })).result;
+    const filters = renderHook(
+      () => useFilters(config, { pageSize: 9, load }),
+      { wrapper: createWrapper() },
+    ).result;
 
     expect(load).toHaveBeenCalledWith(
       { search: '', slot: 'All', patch: null, page: 1, pageSize: 9 },
@@ -111,5 +134,33 @@ describe('useFilters', () => {
     settle();
 
     expect(filters.current.values).toBe(before);
+  });
+
+  it('initializes URL-backed filters from the query string and keeps other parameters', () => {
+    const result = renderHook(
+      () => useFiltersWithLocation(queryConfig),
+      { wrapper: createWrapper('/news?category=Patch&sort=Recent') },
+    );
+
+    expect(result.result.current.filters.bind('category').value).toBe('Patch');
+
+    act(() => result.result.current.filters.setValue('category', 'Event'));
+
+    expect(result.result.current.location.search).toBe('?category=Event&sort=Recent');
+
+    act(() => result.result.current.filters.reset());
+
+    expect(result.result.current.location.search).toBe('?sort=Recent');
+    expect(result.result.current.filters.bind('category').value).toBe('');
+  });
+
+  it('reads URL-backed filter changes when navigating between query strings', () => {
+    const result = renderHook(
+      () => useFiltersWithLocation(queryConfig),
+      { wrapper: createWrapper('/news?category=Patch') },
+    );
+
+    act(() => result.result.current.navigate('/news?category=Event'));
+    expect(result.result.current.filters.bind('category').value).toBe('Event');
   });
 });

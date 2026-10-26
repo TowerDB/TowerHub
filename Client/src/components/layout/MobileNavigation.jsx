@@ -52,7 +52,7 @@ export function MobileNavigation({ open, eternals = [], onNavigate }) {
               <Collapse in={expanded === section.key} unmountOnExit>
                 <Box sx={styles.sectionContent}>
                   <NavigationLinks
-                    groups={section.groups}
+                    sections={section.sections}
                     eternals={eternals}
                     onNavigate={onNavigate}
                   />

@@ -1,4 +1,4 @@
-import { Avatar, Box, Button, Divider, Menu, MenuItem, Skeleton, SvgIcon, Typography } from '@mui/material';
+import { Avatar, Box, Button, Divider, Menu, MenuItem, Skeleton, SvgIcon } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
 import { useState } from 'react';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
@@ -52,12 +52,6 @@ export function AccountMenu() {
               >
                 <MenuItem component={RouterLink} to="/profile" onClick={closeMenu} sx={styles.menuItem}>
                   Profile
-                </MenuItem>
-                <MenuItem disabled sx={styles.menuItem}>
-                  <Box sx={styles.plannedLabel}>
-                    <Typography variant="body2">Saved Builds</Typography>
-                    <Typography variant="caption" sx={styles.planned}>Planned</Typography>
-                  </Box>
                 </MenuItem>
                 <Divider />
                 <MenuItem onClick={handleSignOut} sx={styles.menuItem}>Sign out</MenuItem>
@@ -123,16 +117,6 @@ function getStyles(theme) {
     },
     menuItem: {
       minHeight: theme.spacing(5.5),
-    },
-    plannedLabel: {
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 2,
-      width: '100%',
-    },
-    planned: {
-      color: theme.palette.text.secondary,
     },
   };
 }
