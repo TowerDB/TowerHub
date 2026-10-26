@@ -1,72 +1,56 @@
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { Box, Button, ClickAwayListener, Link, Paper, Popper } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { useDelayedHover } from '../../utilities/hooks/useDelayedHover';
 import { navigationSections } from './navigation';
 import { NavigationLinks } from './NavigationLinks';
-
-const hoverOpenDelay = 150;
-const hoverCloseDelay = 300;
 
 export function DesktopNavigation({ eternals = [] }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { pathname } = useLocation();
   const [openMenu, setOpenMenu] = useState(null);
-  const panelRef = useRef(null);
-  const openTimer = useRef(null);
-  const closeTimer = useRef(null);
+  const anchorRefs = useRef(new Map());
+  const triggerRefs = useRef(new Map());
+  const menuItemRefs = useRef(new Map());
   const focusFirstOnOpen = useRef(false);
+  const openByPointer = useCallback((key, anchor) => {
+    focusFirstOnOpen.current = false;
+    setOpenMenu({ key, anchor });
+  }, []);
+  const closeByPointer = useCallback(() => setOpenMenu(null), []);
+  const hover = useDelayedHover(openByPointer, closeByPointer);
+  const setMenuItemRef = useCallback(
+    (key, element) => setElementRef(menuItemRefs, key, element),
+    [],
+  );
 
   useEffect(() => {
     if (openMenu && focusFirstOnOpen.current) {
-      panelRef.current?.querySelector('[role="menuitem"]')?.focus();
+      menuItemRefs.current.values().next().value?.focus();
       focusFirstOnOpen.current = false;
     }
   }, [openMenu]);
 
-  useEffect(() => () => {
-    window.clearTimeout(openTimer.current);
-    window.clearTimeout(closeTimer.current);
-  }, []);
-
-  function clearTimers() {
-    window.clearTimeout(openTimer.current);
-    window.clearTimeout(closeTimer.current);
-  }
-
   function closeMenu(restoreFocus = false) {
-    clearTimers();
+    hover.clear();
     if (restoreFocus) {
-      openMenu?.anchor?.querySelector('button')?.focus();
+      triggerRefs.current.get(openMenu?.key)?.focus();
     }
     setOpenMenu(null);
   }
 
-  function openByPointer(key, anchor) {
-    clearTimers();
-    openTimer.current = window.setTimeout(() => {
-      focusFirstOnOpen.current = false;
-      setOpenMenu({ key, anchor });
-    }, hoverOpenDelay);
-  }
-
-  function scheduleClose() {
-    window.clearTimeout(openTimer.current);
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setOpenMenu(null), hoverCloseDelay);
-  }
-
-  function toggleMenu(event, key, anchor) {
+  function toggleMenu(event, key) {
     event.preventDefault();
-    clearTimers();
+    hover.clear();
     if (openMenu?.key === key) {
       closeMenu();
     }
     else {
       focusFirstOnOpen.current = true;
-      setOpenMenu({ key, anchor });
+      setOpenMenu({ key, anchor: anchorRefs.current.get(key) });
     }
   }
 
@@ -76,7 +60,7 @@ export function DesktopNavigation({ eternals = [] }) {
       closeMenu(true);
     }
     else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      const links = [...(panelRef.current?.querySelectorAll('[role="menuitem"]') ?? [])];
+      const links = [...menuItemRefs.current.values()];
       const index = links.indexOf(document.activeElement);
       if (links.length > 0) {
         event.preventDefault();
@@ -109,8 +93,9 @@ export function DesktopNavigation({ eternals = [] }) {
                 <Box
                   key={section.key}
                   sx={styles.navItem}
-                  onMouseEnter={(event) => openByPointer(section.key, event.currentTarget)}
-                  onMouseLeave={scheduleClose}
+                  ref={(element) => setElementRef(anchorRefs, section.key, element)}
+                  onMouseEnter={(event) => hover.enter(section.key, event.currentTarget)}
+                  onMouseLeave={hover.leave}
                 >
                   <Link
                     component={RouterLink}
@@ -127,12 +112,11 @@ export function DesktopNavigation({ eternals = [] }) {
                     aria-haspopup="menu"
                     aria-expanded={expanded}
                     aria-controls={expanded ? 'primary-navigation-menu' : undefined}
-                    onClick={(event) => (
-                      toggleMenu(event, section.key, event.currentTarget.parentElement)
-                    )}
+                    ref={(element) => setElementRef(triggerRefs, section.key, element)}
+                    onClick={(event) => toggleMenu(event, section.key)}
                     onKeyDown={(event) => {
                       if (event.key === 'ArrowDown') {
-                        toggleMenu(event, section.key, event.currentTarget.parentElement);
+                        toggleMenu(event, section.key);
                       }
                     }}
                     sx={styles.caret}
@@ -152,11 +136,10 @@ export function DesktopNavigation({ eternals = [] }) {
               placement="bottom-start"
               disablePortal
               sx={styles.popper}
-              onMouseEnter={clearTimers}
-              onMouseLeave={scheduleClose}
+              onMouseEnter={hover.cancelClose}
+              onMouseLeave={hover.leave}
             >
               <Paper
-                ref={panelRef}
                 id="primary-navigation-menu"
                 role="menu"
                 aria-label={`${currentMenu.label} menu`}
@@ -164,9 +147,10 @@ export function DesktopNavigation({ eternals = [] }) {
                 sx={styles.panel}
               >
                 <NavigationLinks
-                  groups={currentMenu.groups}
+                  sections={currentMenu.sections}
                   eternals={eternals}
                   menu
+                  setMenuItemRef={setMenuItemRef}
                   onNavigate={() => closeMenu()}
                 />
                 <Link
@@ -174,6 +158,7 @@ export function DesktopNavigation({ eternals = [] }) {
                   to={currentMenu.to}
                   role="menuitem"
                   underline="none"
+                  ref={(element) => setElementRef(menuItemRefs, 'browse', element)}
                   onClick={() => closeMenu()}
                   sx={styles.allLink}
                 >
@@ -262,4 +247,13 @@ function getStyles(theme) {
       color: theme.tokens.colors.navigationActive,
     },
   };
+}
+
+function setElementRef(refs, key, element) {
+  if (element) {
+    refs.current.set(key, element);
+  }
+  else {
+    refs.current.delete(key);
+  }
 }

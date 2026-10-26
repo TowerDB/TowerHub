@@ -75,7 +75,14 @@ export function SearchBox({ inputRef, showShortcut = false, sx }) {
               endAdornment: showShortcut
                 ? (
                     <InputAdornment position="end" sx={styles.shortcutAdornment}>
-                      <Box component="kbd" sx={styles.shortcut}>/</Box>
+                      <Box
+                        component="kbd"
+                        aria-label="Press / to focus search"
+                        title="Press / to focus search"
+                        sx={styles.shortcut}
+                      >
+                        /
+                      </Box>
                     </InputAdornment>
                   )
                 : null,

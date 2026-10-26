@@ -1,65 +1,63 @@
-const comingSoonPages = {
-  'featured-builds': {
+export const comingSoonPagesByPath = {
+  '/builds/featured': {
     title: 'Featured Builds',
     section: 'Builds',
     description: 'Editor-selected featured builds are planned for TowerHub.',
   },
-  'build-tool': {
+  '/tools/build-tool': {
     title: 'Build Tool',
     section: 'Tools',
     description: 'The Build Tool is planned for TowerHub.',
     status: 'Planned',
   },
-  'monsters': {
+  '/wiki/monsters': {
     title: 'Monsters',
     section: 'Wiki',
     description: 'The Monsters wiki is planned for TowerHub.',
   },
-  'maps': {
+  '/wiki/maps': {
     title: 'Maps',
     section: 'Wiki',
     description: 'The Maps wiki is planned for TowerHub.',
   },
-  'mechanics': {
+  '/wiki/mechanics': {
     title: 'Mechanics',
     section: 'Wiki',
     description: 'The Mechanics wiki is planned for TowerHub.',
   },
-  'terminology': {
+  '/wiki/terminology': {
     title: 'Terminology',
     section: 'Wiki',
     description: 'The Terminology wiki is planned for TowerHub.',
   },
-  'creator-kit': {
+  '/resources/creator-kit': {
     title: 'Creator Kit',
     section: 'Resources',
     description: 'The Creator Kit is planned for TowerHub.',
   },
-  'servers': {
+  '/resources/servers': {
     title: 'Arkheron Servers',
     section: 'Resources',
     description: 'Arkheron server information is planned for TowerHub.',
   },
-  'socials': {
+  '/resources/socials': {
     title: 'Arkheron Socials',
     section: 'Resources',
     description: 'Arkheron social links are planned for TowerHub.',
   },
-  'community-creators': {
+  '/resources/community-creators': {
     title: 'Community Creators',
     section: 'Resources',
     description: 'Community creator resources are planned for TowerHub.',
   },
 };
 
-const comingSoonPath = (slug) => `/coming-soon/${slug}`;
-
 export const sectionPages = {
   tools: {
     title: 'Tools',
     description: 'Tools and utilities for planning your next run in Arkheron.',
     items: [
-      { label: 'Build Tool', to: comingSoonPath('build-tool'), status: 'Planned' },
+      { label: 'Build Tool', to: '/tools/build-tool', status: 'Planned' },
     ],
   },
   wiki: {
@@ -67,33 +65,31 @@ export const sectionPages = {
     description: 'Reference pages for the world, systems, and terminology of Arkheron.',
     items: [
       { label: 'Items', to: '/items' },
-      { label: 'Monsters', to: comingSoonPath('monsters'), status: 'Coming soon' },
-      { label: 'Maps', to: comingSoonPath('maps'), status: 'Coming soon' },
-      { label: 'Mechanics', to: comingSoonPath('mechanics'), status: 'Coming soon' },
-      { label: 'Terminology', to: comingSoonPath('terminology'), status: 'Coming soon' },
+      { label: 'Monsters', to: '/wiki/monsters', status: 'Coming soon' },
+      { label: 'Maps', to: '/wiki/maps', status: 'Coming soon' },
+      { label: 'Mechanics', to: '/wiki/mechanics', status: 'Coming soon' },
+      { label: 'Terminology', to: '/wiki/terminology', status: 'Coming soon' },
     ],
   },
   resources: {
     title: 'Resources',
     description: 'Useful links and community resources for Arkheron.',
     items: [
-      { label: 'Creator Kit', to: comingSoonPath('creator-kit'), status: 'Coming soon' },
-      { label: 'Arkheron Servers', to: comingSoonPath('servers'), status: 'Coming soon' },
-      { label: 'Arkheron Socials', to: comingSoonPath('socials'), status: 'Coming soon' },
+      { label: 'Creator Kit', to: '/resources/creator-kit', status: 'Coming soon' },
+      { label: 'Arkheron Servers', to: '/resources/servers', status: 'Coming soon' },
+      { label: 'Arkheron Socials', to: '/resources/socials', status: 'Coming soon' },
       { label: 'Community Resources', href: 'https://discord.gg/XxHMzADqUE' },
-      { label: 'Community Creators', to: comingSoonPath('community-creators'), status: 'Coming soon' },
+      { label: 'Community Creators', to: '/resources/community-creators', status: 'Coming soon' },
     ],
   },
 };
-
-export const comingSoonPagesBySlug = comingSoonPages;
 
 export const navigationSections = [
   {
     key: 'guides',
     label: 'Guides',
     to: '/guides',
-    groups: [
+    sections: [
       {
         title: 'Guide categories',
         items: [
@@ -107,12 +103,12 @@ export const navigationSections = [
     key: 'builds',
     label: 'Builds',
     to: '/builds',
-    groups: [
+    sections: [
       {
         title: 'Builds',
         items: [
           { label: 'All Builds', to: '/builds', description: 'Full directory' },
-          { label: 'Featured Builds', to: comingSoonPath('featured-builds'), status: 'Coming soon' },
+          { label: 'Featured Builds', to: '/builds/featured', status: 'Coming soon' },
         ],
       },
     ],
@@ -121,7 +117,7 @@ export const navigationSections = [
     key: 'eternals',
     label: 'Eternals',
     to: '/eternals',
-    groups: [
+    sections: [
       {
         title: 'Eternals',
         items: [{ label: 'All Eternals', to: '/eternals', description: 'Grid directory' }],
@@ -133,25 +129,25 @@ export const navigationSections = [
     key: 'tools',
     label: 'Tools',
     to: '/tools',
-    groups: [{ title: 'Tools', items: sectionPages.tools.items }],
+    sections: [{ title: 'Tools', items: sectionPages.tools.items }],
   },
   {
     key: 'wiki',
     label: 'Wiki',
     to: '/wiki',
-    groups: [{ title: 'Wiki', items: sectionPages.wiki.items }],
+    sections: [{ title: 'Wiki', items: sectionPages.wiki.items }],
   },
   {
     key: 'resources',
     label: 'Resources',
     to: '/resources',
-    groups: [{ title: 'Resources', items: sectionPages.resources.items }],
+    sections: [{ title: 'Resources', items: sectionPages.resources.items }],
   },
   {
     key: 'news',
     label: 'News',
     to: '/news',
-    groups: [
+    sections: [
       {
         title: 'News',
         items: [

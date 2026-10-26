@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { DesktopNavigation } from './DesktopNavigation';
 
@@ -13,6 +13,10 @@ function renderNavigation(path = '/') {
     </ThemeProvider>,
   );
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('DesktopNavigation', () => {
   it('omits Home from the primary navigation', () => {
@@ -46,5 +50,29 @@ describe('DesktopNavigation', () => {
     fireEvent.keyDown(secondItem, { key: 'Escape' });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(trigger).toHaveFocus();
+  });
+
+  it('delays hover opening and closing so the menu stays open when entering its panel', () => {
+    vi.useFakeTimers();
+    renderNavigation();
+
+    const guides = screen.getByRole('link', { name: 'Guides' }).parentElement;
+    fireEvent.mouseEnter(guides);
+    act(() => vi.advanceTimersByTime(149));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(1));
+    const menu = screen.getByRole('menu', { name: 'Guides menu' });
+    fireEvent.mouseLeave(guides);
+    act(() => vi.advanceTimersByTime(299));
+    expect(menu).toBeInTheDocument();
+
+    fireEvent.mouseEnter(menu);
+    act(() => vi.advanceTimersByTime(1));
+    expect(menu).toBeInTheDocument();
+
+    fireEvent.mouseLeave(menu);
+    act(() => vi.advanceTimersByTime(300));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 });

@@ -1,14 +1,14 @@
 import { Box, Button, Typography } from '@mui/material';
-import { Link as RouterLink, useParams } from 'react-router';
+import { Link as RouterLink, useLocation } from 'react-router';
 import { PageMeta } from '../../components/layout/PageMeta';
-import { comingSoonPagesBySlug } from '../../components/layout/navigation';
+import { comingSoonPagesByPath } from '../../components/layout/navigation';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function ComingSoonPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const { slug } = useParams();
-  const page = comingSoonPagesBySlug[slug];
+  const { pathname } = useLocation();
+  const page = comingSoonPagesByPath[pathname];
 
   if (!page) {
     throw new Response(null, { status: 404 });

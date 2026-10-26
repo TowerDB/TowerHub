@@ -2,24 +2,33 @@ import { Box, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { getEternalIcon } from '../../utilities/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { IconTile } from '../items/IconTile';
 
-export function NavigationLinks({ groups, eternals = [], onNavigate, menu = false }) {
+export function NavigationLinks({
+  sections,
+  eternals = [],
+  onNavigate,
+  menu = false,
+  setMenuItemRef,
+}) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
-    <Box sx={styles.groups}>
+    <Box sx={styles.sections}>
       {
-        groups.map((group) => (
-          <Box component="section" key={group.title} sx={styles.group}>
-            <Typography variant="overline" sx={styles.heading}>{group.title}</Typography>
+        sections.map((section) => (
+          <Box component="section" key={section.title} sx={styles.section}>
+            <Typography variant="overline" sx={styles.heading}>{section.title}</Typography>
             <Box component="ul" sx={styles.list}>
               {
-                group.items.map((item) => (
+                section.items.map((item) => (
                   <li key={item.label}>
                     <NavigationLink
                       item={item}
                       menu={menu}
+                      menuItemKey={`${section.title}:${item.label}`}
+                      setMenuItemRef={setMenuItemRef}
                       onNavigate={onNavigate}
                       styles={styles}
                     />
@@ -28,7 +37,7 @@ export function NavigationLinks({ groups, eternals = [], onNavigate, menu = fals
               }
             </Box>
             {
-              group.showEternals && eternals.length > 0 && (
+              section.showEternals && eternals.length > 0 && (
                 <>
                   <Typography variant="caption" sx={styles.portraitHeading}>Jump to an Eternal</Typography>
                   <Box sx={styles.portraits}>
@@ -44,13 +53,7 @@ export function NavigationLinks({ groups, eternals = [], onNavigate, menu = fals
                           title={eternal.name}
                           sx={styles.portrait}
                         >
-                          <Box
-                            component="img"
-                            src={getEternalIcon(eternal.slug)}
-                            alt=""
-                            loading="lazy"
-                            sx={styles.portraitImage}
-                          />
+                          <IconTile src={getEternalIcon(eternal.slug)} aspectRatio="1" size={4} />
                           <Typography variant="caption" noWrap sx={styles.portraitName}>{eternal.name}</Typography>
                         </Link>
                       ))
@@ -66,7 +69,7 @@ export function NavigationLinks({ groups, eternals = [], onNavigate, menu = fals
   );
 }
 
-function NavigationLink({ item, menu, onNavigate, styles }) {
+function NavigationLink({ item, menu, menuItemKey, setMenuItemRef, onNavigate, styles }) {
   const linkProps = item.href
     ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
     : { component: RouterLink, to: item.to };
@@ -75,6 +78,7 @@ function NavigationLink({ item, menu, onNavigate, styles }) {
     <Link
       {...linkProps}
       role={menu ? 'menuitem' : undefined}
+      ref={menu ? (element) => setMenuItemRef(menuItemKey, element) : undefined}
       onClick={onNavigate}
       underline="none"
       sx={styles.link}
@@ -90,13 +94,13 @@ function NavigationLink({ item, menu, onNavigate, styles }) {
 
 function getStyles(theme) {
   return {
-    groups: {
+    sections: {
       display: 'grid',
       gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(auto-fit, minmax(0, 1fr))' },
       gap: { xs: 2, sm: 3 },
       minWidth: 0,
     },
-    group: {
+    section: {
       minWidth: 0,
     },
     heading: {
@@ -170,12 +174,6 @@ function getStyles(theme) {
         outline: `2px solid ${theme.tokens.colors.navigationActive}`,
         outlineOffset: 1,
       },
-    },
-    portraitImage: {
-      width: theme.spacing(4),
-      height: theme.spacing(4),
-      objectFit: 'cover',
-      borderRadius: '50%',
     },
     portraitName: {
       maxWidth: '100%',
