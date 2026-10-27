@@ -12,7 +12,7 @@ const categoryOptions = Object.entries(categories).map(([value, label]) => ({ va
 // The server filters the news, so neither filter has a match of its own.
 const filterConfig = {
   search: { initial: '' },
-  category: { initial: '' },
+  category: { initial: '', searchParam: 'category' },
 };
 
 export function NewsPage() {
@@ -40,7 +40,11 @@ export function NewsPage() {
         getKey={(article) => article.slug}
         getCard={getNewsCard}
       >
-        <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
+        <SelectFilter
+          label="Category"
+          options={categoryOptions}
+          {...filters.bind('category')}
+        />
       </FilterGrid>
     </Box>
   );

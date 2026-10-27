@@ -98,6 +98,17 @@ describe('NewsPage', () => {
     ));
   });
 
+  it('uses the news category from the address when opening a category link', async () => {
+    renderPage({ path: '/news?category=PatchNotes' });
+
+    await screen.findByRole('heading', { name: 'Article 1' });
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      '/api/news?category=PatchNotes&sort=latest&page=1&pageSize=9',
+      expect.anything(),
+    ));
+    expect(screen.getByRole('combobox', { name: /Category/ })).toHaveTextContent('Patch notes');
+  });
+
   it('sorts by the address\'s sort, offering latest and trending but not top', async () => {
     renderPage({ path: '/news?sort=trending' });
 

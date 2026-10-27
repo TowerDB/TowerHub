@@ -18,7 +18,7 @@ const listPadding = 1;
 
 // The header's search: eternals, items, guides, builds and news by name. The request waits until
 // typing pauses.
-export function SearchBox() {
+export function SearchBox({ inputRef, showShortcut = false, sx }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const navigate = useNavigate();
@@ -46,6 +46,7 @@ export function SearchBox() {
 
   return (
     <Autocomplete
+      id="header-search"
       options={data ?? []}
       value={null}
       inputValue={text}
@@ -58,19 +59,33 @@ export function SearchBox() {
       loadingText="Searching…"
       noOptionsText={text.trim().length < minLength ? `Type at least ${minLength} characters` : 'No results'}
       blurOnSelect
-      sx={styles.root}
+      sx={[styles.root, sx]}
       slotProps={{ paper: { sx: styles.paper }, listbox: { sx: styles.listbox } }}
       renderInput={(params) => (
         <TextField
           {...params}
+          inputRef={inputRef}
           size="small"
-          placeholder="Search..."
+          placeholder="Search guides, builds, Eternals..."
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Search' },
             input: {
               ...params.slotProps.input,
-              endAdornment: null,
+              endAdornment: showShortcut
+                ? (
+                    <InputAdornment position="end" sx={styles.shortcutAdornment}>
+                      <Box
+                        component="kbd"
+                        aria-label="Press / to focus search"
+                        title="Press / to focus search"
+                        sx={styles.shortcut}
+                      >
+                        /
+                      </Box>
+                    </InputAdornment>
+                  )
+                : null,
               startAdornment: (
                 <InputAdornment position="start">
                   <SearchIcon fontSize="small" />
@@ -128,6 +143,22 @@ function getStyles(theme) {
       '& .MuiInputBase-root.MuiInputBase-sizeSmall': {
         height: theme.spacing(4.5),
         py: 0,
+      },
+      'shortcutAdornment': {
+        mr: 0.5,
+      },
+      'shortcut': {
+        display: { xs: 'none', lg: 'inline-flex' },
+        alignItems: 'center',
+        justifyContent: 'center',
+        minWidth: theme.spacing(2.75),
+        minHeight: theme.spacing(2.75),
+        border: `1px solid ${theme.palette.divider}`,
+        borderRadius: theme.tokens.radius.sm,
+        color: theme.palette.text.secondary,
+        fontFamily: theme.tokens.fonts.mono,
+        fontSize: theme.typography.caption.fontSize,
+        lineHeight: 1,
       },
     },
     paper: {

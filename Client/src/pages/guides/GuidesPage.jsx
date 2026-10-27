@@ -15,8 +15,8 @@ const pageSize = 9;
 
 // The category of a guide that isn't about one eternal.
 const generalCategory = 'General';
+const eternalCategory = 'Eternal';
 
-// TODO: Guide pagination and filtering should happen server side
 const filterConfig = {
   search: {
     initial: '',
@@ -24,7 +24,9 @@ const filterConfig = {
   },
   category: {
     initial: '',
-    match: (guide, category) => !category || getCategory(guide) === category,
+    searchParam: 'category',
+    match: (guide, category) => !category
+      || (category === eternalCategory ? Boolean(guide.eternal) : getCategory(guide) === category),
   },
   author: {
     initial: '',
@@ -66,7 +68,15 @@ export function GuidesPage() {
         getKey={(guide) => guide.id}
         getCard={getGuideCard}
       >
-        <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
+        <SelectFilter
+          label="Category"
+          options={[
+            ...categoryOptions.filter((option) => option.value === generalCategory),
+            { value: eternalCategory, label: 'Eternal Guides' },
+            ...categoryOptions.filter((option) => option.value !== generalCategory),
+          ]}
+          {...filters.bind('category')}
+        />
         <SelectFilter label="Author" options={authorOptions} {...filters.bind('author')} />
       </FilterGrid>
     </Box>

@@ -40,6 +40,7 @@ const allGuides = [newest, general, oldest];
 function renderPage({
   guides = Promise.resolve(Response.json({ items: allGuides, total: 3 })),
   me,
+  path = '/guides',
 } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => (
     url === '/api/users/me'
@@ -50,7 +51,7 @@ function renderPage({
     <ThemeProvider>
       <ToastProvider>
         <CurrentUserProvider>
-          <MemoryRouter initialEntries={['/guides']}>
+          <MemoryRouter initialEntries={[path]}>
             <Routes>
               <Route path="guides" element={<GuidesPage />} />
             </Routes>
@@ -108,10 +109,18 @@ describe('GuidesPage', () => {
     await screen.findByRole('heading', { name: 'Newest' });
 
     openFilter('Category');
-    expect(options()).toEqual(['All', 'General', 'Ravah', 'Vaton']);
+    expect(options()).toEqual(['All', 'General', 'Eternal Guides', 'Ravah', 'Vaton']);
     fireEvent.click(screen.getByRole('option', { name: 'General' }));
 
     await waitFor(() => expect(titles()).toEqual(['Ranked basics']));
+  });
+
+  it('filters to all Eternal Guides when the category is selected in the address', async () => {
+    renderPage({ path: '/guides?category=Eternal' });
+
+    await screen.findByRole('heading', { name: 'Newest' });
+    await waitFor(() => expect(titles()).toEqual(['Newest', 'Oldest']));
+    expect(screen.getByRole('combobox', { name: /Category/ })).toHaveTextContent('Eternal Guides');
   });
 
   it('filters by author, offering each author once', async () => {

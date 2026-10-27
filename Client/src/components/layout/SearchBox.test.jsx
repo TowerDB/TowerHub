@@ -11,13 +11,13 @@ const results = [
   { kind: 'News', name: 'Ravah patch notes', slug: 'ravah-patch-notes', id: null },
 ];
 
-function renderSearch() {
+function renderSearch(showShortcut = false) {
   const fetchMock = vi.fn(() => Promise.resolve(Response.json(results)));
   vi.stubGlobal('fetch', fetchMock);
   render(
     <ThemeProvider>
       <MemoryRouter>
-        <SearchBox />
+        <SearchBox showShortcut={showShortcut} />
       </MemoryRouter>
     </ThemeProvider>,
   );
@@ -66,5 +66,11 @@ describe('SearchBox', () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.getByText('Type at least 3 characters')).toBeInTheDocument();
+  });
+
+  it('explains the keyboard shortcut hint', () => {
+    renderSearch(true);
+
+    expect(screen.getByLabelText('Press / to focus search')).toBeInTheDocument();
   });
 });
