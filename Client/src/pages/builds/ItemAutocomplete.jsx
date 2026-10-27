@@ -37,9 +37,9 @@ export function ItemAutocomplete({
     return query.length < minimumCharacters
       ? []
       : available.filter((option) => (
-        option.name.toLowerCase().includes(query)
-        || eternalNames.get(option.eternalSlug)?.includes(query)
-      ));
+          option.name.toLowerCase().includes(query)
+          || eternalNames.get(option.eternalSlug)?.includes(query)
+        ));
   }
 
   return (
