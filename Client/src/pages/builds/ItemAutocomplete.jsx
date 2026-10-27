@@ -1,9 +1,10 @@
 import { Autocomplete, TextField } from '@mui/material';
 import { useMemo, useState } from 'react';
+import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useDebouncedValue } from '../../utilities/hooks/useDebouncedValue';
 import { ItemOption } from './ItemOption';
 
-const debounceMilliseconds = 250;
+const debounceMilliseconds = 200;
 const defaultMinimumCharacters = 3;
 
 export function ItemAutocomplete({
@@ -14,7 +15,12 @@ export function ItemAutocomplete({
   minimumCharacters = defaultMinimumCharacters,
   onChange,
 }) {
+  const { eternals } = useAppContext();
   const [inputValue, setInputValue] = useState('');
+  const eternalNames = useMemo(
+    () => new Map(eternals?.map((eternal) => [eternal.slug, eternal.name.toLowerCase()])),
+    [eternals],
+  );
   const query = useDebouncedValue(inputValue.trim().toLowerCase(), debounceMilliseconds);
   const chosen = options?.find((option) => option.slug === value);
   const isRemoved = Boolean(options && value && !chosen);
@@ -26,10 +32,14 @@ export function ItemAutocomplete({
   );
   const selected = chosen ?? removed;
 
+  // An eternal's gear also turns up under the eternal's name.
   function filterOptions(available) {
     return query.length < minimumCharacters
       ? []
-      : available.filter((option) => option.name.toLowerCase().includes(query));
+      : available.filter((option) => (
+          option.name.toLowerCase().includes(query)
+          || eternalNames.get(option.eternalSlug)?.includes(query)
+        ));
   }
 
   return (
