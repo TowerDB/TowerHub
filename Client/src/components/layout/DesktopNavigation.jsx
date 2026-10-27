@@ -149,7 +149,6 @@ export function DesktopNavigation({ eternals = [] }) {
                 <NavigationLinks
                   sections={currentMenu.sections}
                   eternals={eternals}
-                  menu
                   setMenuItemRef={setMenuItemRef}
                   onNavigate={() => closeMenu()}
                 />

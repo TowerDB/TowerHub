@@ -1,37 +1,59 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { MobileNavigation } from './MobileNavigation';
 
-function renderNavigation({ path = '/', onNavigate = vi.fn() } = {}) {
+function renderNavigation({ path = '/' } = {}) {
   render(
     <ThemeProvider>
       <MemoryRouter initialEntries={[path]}>
-        <MobileNavigation open eternals={[]} onNavigate={onNavigate} />
+        <MobileNavigation />
       </MemoryRouter>
     </ThemeProvider>,
   );
-  return onNavigate;
 }
 
 describe('MobileNavigation', () => {
-  it('omits Home and opens Builds by default', async () => {
+  it('opens the drawer and closes it with the close button', async () => {
     renderNavigation();
 
-    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
-    expect(await screen.findByRole('link', { name: /All Builds/ })).toHaveAttribute('href', '/builds');
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close navigation' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument());
   });
 
-  it('expands another section and closes navigation when a destination is chosen', async () => {
-    const onNavigate = renderNavigation();
+  it('expands one section at a time and leads with its page', async () => {
+    renderNavigation();
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Expand Guides' }));
-    const category = await screen.findByRole('link', { name: 'General Gameplay' });
-    expect(screen.queryByRole('link', { name: /Progression Guides|Featured guide/ }))
-      .not.toBeInTheDocument();
-    fireEvent.click(category);
+    fireEvent.click(screen.getByRole('button', { name: 'Guides' }));
+    expect(screen.getByRole('link', { name: 'Browse Guides' })).toHaveAttribute('href', '/guides');
+    expect(screen.getByRole('link', { name: 'General Gameplay' }))
+      .toHaveAttribute('href', '/guides?category=General');
 
-    expect(onNavigate).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'News' }));
+    expect(screen.getByRole('link', { name: 'All News' })).toHaveAttribute('href', '/news');
+    expect(screen.queryByRole('link', { name: 'Browse News' })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'General Gameplay' })).not.toBeInTheDocument());
+  });
+
+  it('opens with the current section expanded', () => {
+    renderNavigation({ path: '/items/sunder' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+
+    expect(screen.getByRole('link', { name: 'Items' })).toHaveAttribute('href', '/items');
+  });
+
+  it('closes when a link is chosen', async () => {
+    renderNavigation();
+    fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eternals' }));
+
+    fireEvent.click(screen.getByRole('link', { name: /^All Eternals/ }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument());
   });
 });

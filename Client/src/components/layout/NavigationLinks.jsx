@@ -8,7 +8,6 @@ export function NavigationLinks({
   sections,
   eternals = [],
   onNavigate,
-  menu = false,
   setMenuItemRef,
 }) {
   const theme = useTheme();
@@ -26,7 +25,6 @@ export function NavigationLinks({
                   <li key={item.label}>
                     <NavigationLink
                       item={item}
-                      menu={menu}
                       menuItemKey={`${section.title}:${item.label}`}
                       setMenuItemRef={setMenuItemRef}
                       onNavigate={onNavigate}
@@ -69,7 +67,7 @@ export function NavigationLinks({
   );
 }
 
-function NavigationLink({ item, menu, menuItemKey, setMenuItemRef, onNavigate, styles }) {
+function NavigationLink({ item, menuItemKey, setMenuItemRef, onNavigate, styles }) {
   const linkProps = item.href
     ? { href: item.href, target: '_blank', rel: 'noopener noreferrer' }
     : { component: RouterLink, to: item.to };
@@ -77,8 +75,8 @@ function NavigationLink({ item, menu, menuItemKey, setMenuItemRef, onNavigate, s
   return (
     <Link
       {...linkProps}
-      role={menu ? 'menuitem' : undefined}
-      ref={menu ? (element) => setMenuItemRef(menuItemKey, element) : undefined}
+      role="menuitem"
+      ref={(element) => setMenuItemRef(menuItemKey, element)}
       onClick={onNavigate}
       underline="none"
       sx={styles.link}

@@ -53,6 +53,8 @@ export function SearchBox({ inputRef, showShortcut = false, sx }) {
       onInputChange={handleInputChange}
       onChange={handleChange}
       filterOptions={(options) => options}
+      // The end adornment below replaces the popup icon, so its space isn't kept for it.
+      forcePopupIcon={false}
       getOptionLabel={(option) => option.name}
       getOptionKey={getKey}
       loading={isWaiting}
@@ -74,7 +76,7 @@ export function SearchBox({ inputRef, showShortcut = false, sx }) {
               ...params.slotProps.input,
               endAdornment: showShortcut
                 ? (
-                    <InputAdornment position="end" sx={styles.shortcutAdornment}>
+                    <InputAdornment position="end">
                       <Box
                         component="kbd"
                         aria-label="Press / to focus search"
@@ -144,22 +146,19 @@ function getStyles(theme) {
         height: theme.spacing(4.5),
         py: 0,
       },
-      'shortcutAdornment': {
-        mr: 0.5,
-      },
-      'shortcut': {
-        display: { xs: 'none', lg: 'inline-flex' },
-        alignItems: 'center',
-        justifyContent: 'center',
-        minWidth: theme.spacing(2.75),
-        minHeight: theme.spacing(2.75),
-        border: `1px solid ${theme.palette.divider}`,
-        borderRadius: theme.tokens.radius.sm,
-        color: theme.palette.text.secondary,
-        fontFamily: theme.tokens.fonts.mono,
-        fontSize: theme.typography.caption.fontSize,
-        lineHeight: 1,
-      },
+    },
+    shortcut: {
+      display: { xs: 'none', lg: 'inline-flex' },
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: theme.spacing(2.75),
+      minHeight: theme.spacing(2.75),
+      border: `1px solid ${theme.palette.divider}`,
+      borderRadius: theme.tokens.radius.sm,
+      color: theme.palette.text.secondary,
+      fontFamily: theme.tokens.fonts.mono,
+      fontSize: theme.typography.caption.fontSize,
+      lineHeight: 1,
     },
     paper: {
       mt: 1,

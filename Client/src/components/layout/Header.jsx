@@ -1,8 +1,6 @@
-import CloseIcon from '@mui/icons-material/Close';
-import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
 import { AppBar, Box, Container, IconButton, Link, Toolbar, Typography } from '@mui/material';
-import { Link as RouterLink, useLocation } from 'react-router';
+import { Link as RouterLink } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import logo from '../../assets/logo.webp';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
@@ -16,16 +14,10 @@ export function Header() {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { eternals } = useAppContext();
-  const { pathname } = useLocation();
-  const [mobileNavigationState, setMobileNavigationState] = useState({ pathname, open: false });
-  const [mobileSearchState, setMobileSearchState] = useState({ pathname, open: false });
-  const mobileNavigationOpen = mobileNavigationState.pathname === pathname
-    && mobileNavigationState.open;
-  const mobileSearchOpen = mobileSearchState.pathname === pathname
-    && mobileSearchState.open;
+  // On phones the search is an icon until its field has focus.
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const searchInputRef = useRef(null);
-  const menuButtonRef = useRef(null);
 
   useEffect(() => {
     function updateScrollState() {
@@ -38,25 +30,13 @@ export function Header() {
   }, [theme.tokens.layout.headerShadowOffset]);
 
   useEffect(() => {
-    if (mobileSearchOpen) {
-      searchInputRef.current?.focus();
-    }
-  }, [mobileSearchOpen]);
-
-  useEffect(() => {
     function handleShortcut(event) {
       const target = event.target;
       const isEditable = target instanceof HTMLElement
         && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
       if (event.key === 'Escape') {
-        if (mobileNavigationOpen) {
-          setMobileNavigationState({ pathname, open: false });
-          menuButtonRef.current?.focus();
-        }
-        else if (mobileSearchOpen) {
-          setMobileSearchState({ pathname, open: false });
-        }
+        searchInputRef.current?.blur();
         return;
       }
 
@@ -65,81 +45,63 @@ export function Header() {
       }
 
       event.preventDefault();
-      setMobileNavigationState({ pathname, open: false });
-      setMobileSearchState({ pathname, open: true });
+      searchInputRef.current?.focus();
     }
 
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [mobileNavigationOpen, mobileSearchOpen, pathname]);
+  }, []);
 
-  function toggleMobileNavigation() {
-    setMobileSearchState({ pathname, open: false });
-    setMobileNavigationState((current) => ({
-      pathname,
-      open: current.pathname === pathname ? !current.open : true,
-    }));
+  // Focuses during the tap itself, since iOS only raises the keyboard for focus a gesture gives.
+  function focusSearch() {
+    searchInputRef.current?.focus();
   }
 
-  function toggleMobileSearch() {
-    setMobileNavigationState({ pathname, open: false });
-    setMobileSearchState((current) => ({
-      pathname,
-      open: current.pathname === pathname ? !current.open : true,
-    }));
-  }
-
-  function closeMobileNavigation() {
-    setMobileNavigationState({ pathname, open: false });
+  function handleSearchBlur(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setIsSearchFocused(false);
+    }
   }
 
   return (
     <AppBar position="sticky" sx={[styles.root, isScrolled && styles.scrolled]}>
       <Container>
         <Toolbar disableGutters sx={styles.toolbar}>
-          <IconButton
-            ref={menuButtonRef}
-            aria-label={mobileNavigationOpen ? 'Close navigation' : 'Open navigation'}
-            aria-expanded={mobileNavigationOpen}
-            aria-controls="mobile-primary-navigation"
-            onClick={toggleMobileNavigation}
-            sx={styles.mobileButton}
-          >
-            {mobileNavigationOpen ? <CloseIcon /> : <MenuIcon />}
-          </IconButton>
+          <MobileNavigation />
           <Link component={RouterLink} to="/" underline="none" sx={styles.brandLink}>
             <Box component="img" src={logo} alt="" width={134} height={192} sx={styles.logo} />
-            <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
+            <Typography variant="brand">TowerHub</Typography>
           </Link>
           <DesktopNavigation eternals={eternals ?? []} />
-          <SearchBox
-            inputRef={searchInputRef}
-            showShortcut
-            sx={styles.search(mobileSearchOpen)}
-          />
-          <IconButton
-            aria-label={mobileSearchOpen ? 'Close search' : 'Open search'}
-            aria-expanded={mobileSearchOpen}
-            aria-controls="header-search"
-            onClick={toggleMobileSearch}
-            sx={styles.mobileSearchButton}
-          >
-            <SearchIcon />
-          </IconButton>
+          <Box sx={styles.searchSlot}>
+            <IconButton
+              aria-label="Open search"
+              onClick={focusSearch}
+              sx={[styles.searchButton, isSearchFocused && styles.hidden]}
+            >
+              <SearchIcon />
+            </IconButton>
+            <Box
+              onFocus={() => setIsSearchFocused(true)}
+              onBlur={handleSearchBlur}
+              sx={[styles.search, isSearchFocused && styles.searchExpanded]}
+            >
+              <SearchBox inputRef={searchInputRef} showShortcut />
+            </Box>
+          </Box>
           <Box sx={styles.account}><AccountMenu /></Box>
         </Toolbar>
-        <MobileNavigation
-          open={mobileNavigationOpen}
-          key={pathname}
-          eternals={eternals ?? []}
-          onNavigate={closeMobileNavigation}
-        />
       </Container>
     </AppBar>
   );
 }
 
 function getStyles(theme) {
+  const searchTransition = {
+    duration: theme.tokens.motion.duration.short,
+    easing: theme.tokens.motion.easing.enter,
+  };
+
   return {
     root: {
       background: theme.tokens.gradients.header,
@@ -156,54 +118,67 @@ function getStyles(theme) {
       position: 'relative',
       gap: { xs: 0.5, sm: 1, lg: 2 },
     },
+    // Below lg the menu button takes the logo's place.
     brandLink: {
-      display: 'flex',
+      display: { xs: 'none', lg: 'flex' },
       alignItems: 'center',
-      gap: { xs: 0.75, sm: 1.5 },
+      gap: 1.5,
       flexShrink: 0,
       color: theme.palette.text.primary,
-    },
-    brand: {
-      display: { xs: 'none', sm: 'block' },
     },
     logo: {
       height: theme.spacing(4),
       width: 'auto',
     },
-    mobileButton: {
-      'display': { xs: 'inline-flex', lg: 'none' },
-      'minWidth': theme.spacing(5.5),
-      'minHeight': theme.spacing(5.5),
-      'color': theme.palette.text.primary,
-      '&:focus-visible': {
-        outline: `2px solid ${theme.tokens.colors.navigationActive}`,
-        outlineOffset: 1,
-      },
-    },
-    search: (isOpen) => ({
-      flex: { lg: 1 },
-      display: { xs: isOpen ? 'block' : 'none', lg: 'block' },
-      position: { xs: 'absolute', lg: 'relative' },
-      top: { xs: '100%', lg: 'auto' },
-      left: { xs: 0, lg: 'auto' },
-      right: { xs: 0, lg: 'auto' },
-      zIndex: { xs: 1, lg: 'auto' },
+    // On phones, the space between the menu button and the account, which the field grows into.
+    searchSlot: {
+      position: 'relative',
+      display: 'flex',
+      alignItems: 'center',
+      flex: 1,
+      minWidth: 0,
       maxWidth: { lg: theme.spacing(38) },
-      p: { xs: 1.5, lg: 0 },
-      bgcolor: { xs: theme.palette.background.paper, lg: 'transparent' },
-      borderBottom: { xs: `1px solid ${theme.palette.divider}`, lg: 0 },
-    }),
-    mobileSearchButton: {
+    },
+    searchButton: {
       display: { xs: 'inline-flex', lg: 'none' },
       minWidth: theme.spacing(5.5),
       minHeight: theme.spacing(5.5),
       color: theme.palette.text.primary,
+      transition: theme.transitions.create('opacity', searchTransition),
+    },
+    hidden: {
+      opacity: 0,
+      pointerEvents: 'none',
+    },
+    // Sits over the icon at the icon's width, and stays focusable so tapping the icon can focus it.
+    // The phone values stay out of media queries, which would outrank searchExpanded.
+    search: {
+      display: 'flex',
+      alignItems: 'center',
+      position: 'absolute',
+      inset: '0 auto 0 0',
+      width: theme.spacing(5.5),
+      overflow: 'hidden',
+      opacity: 0,
+      pointerEvents: 'none',
+      transition: theme.transitions.create(['width', 'opacity'], searchTransition),
+      [theme.breakpoints.up('lg')]: {
+        position: 'static',
+        width: '100%',
+        overflow: 'visible',
+        opacity: 1,
+        pointerEvents: 'auto',
+      },
+    },
+    searchExpanded: {
+      width: '100%',
+      opacity: 1,
+      pointerEvents: 'auto',
     },
     account: {
       display: 'flex',
       alignItems: 'center',
       flexShrink: 0,
-      ml: { xs: 'auto', lg: 0 },
     },
   };
 }

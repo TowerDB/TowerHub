@@ -1,7 +1,7 @@
 import { Box, Container, Link, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import logo from '../../assets/logo.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { Brand } from './Brand';
 
 const sections = [
   {
@@ -37,13 +37,7 @@ export function Footer() {
       <Container sx={styles.content}>
         <Box sx={styles.top}>
           <Stack sx={styles.intro}>
-            <Box sx={styles.brandRow}>
-              <Box component="img" src={logo} alt="" width={134} height={192} sx={styles.logo} />
-              <Typography variant="brand" sx={styles.brand}>TowerHub</Typography>
-            </Box>
-            <Typography variant="body2" sx={styles.tagline}>
-              The Arkheron database and community hub.
-            </Typography>
+            <Brand isInlineOnDesktop />
             <Typography variant="caption" sx={styles.copyright}>
               © {new Date().getFullYear()} TowerHub. Not affiliated with Bonfire Studios or
               Arkheron.
@@ -107,22 +101,6 @@ function getStyles(theme) {
       gap: 1,
       alignItems: { xs: 'center', md: 'flex-start' },
       textAlign: { xs: 'center', md: 'left' },
-    },
-    brandRow: {
-      display: 'flex',
-      flexDirection: { xs: 'column', md: 'row' },
-      alignItems: 'center',
-      gap: { xs: 1.5, md: 1 },
-    },
-    logo: {
-      height: { xs: theme.spacing(12), md: theme.spacing(4) },
-      width: 'auto',
-    },
-    brand: {
-      fontSize: { xs: '1.5rem', md: '1rem' },
-    },
-    tagline: {
-      color: theme.palette.text.secondary,
     },
     // Equal columns; minmax(0, ...) keeps a long label from widening its column.
     sections: {

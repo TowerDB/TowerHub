@@ -86,7 +86,7 @@ function getStyles(theme) {
     root: {
       display: 'flex',
       flexDirection: 'column',
-      gap: { xs: 0, sm: 0.5 },
+      gap: { xs: 0.75, sm: 0.5 },
     },
     // The sorts go under the title on phones, and across from it on wider screens.
     header: {
