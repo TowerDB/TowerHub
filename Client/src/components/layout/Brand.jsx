@@ -36,7 +36,10 @@ function getStyles(theme, isInlineOnDesktop) {
       gap: { xs: 1.5, md: isInlineOnDesktop ? 1 : 1.5 },
     },
     logo: {
-      height: { xs: theme.spacing(12), md: isInlineOnDesktop ? theme.spacing(4) : theme.spacing(12) },
+      height: {
+        xs: theme.spacing(12),
+        md: isInlineOnDesktop ? theme.spacing(4) : theme.spacing(12),
+      },
       width: 'auto',
     },
     name: {

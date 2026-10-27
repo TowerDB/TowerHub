@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
@@ -85,7 +85,8 @@ describe('NewsArticlePage', () => {
     renderPage(Promise.resolve(Response.json(article)));
 
     expect(await screen.findByRole('region', { name: /^Comments/ })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith('/api/comments/news/3?page=1', expect.anything());
+    // The section asks for its comments after it renders, which can land after the check above.
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/comments/news/3?page=1', expect.anything()));
   });
 
   it('shows a skeleton while the article loads', () => {
