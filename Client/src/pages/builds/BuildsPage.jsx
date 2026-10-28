@@ -1,9 +1,7 @@
-import { Box, Typography } from '@mui/material';
 import { CreateButton } from '../../components/buttons/CreateButton';
 import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/layout/PageMeta';
 import { api } from '../../utilities/api';
 import { buildTags } from '../../utilities/builds';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
@@ -11,6 +9,7 @@ import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';
 import { sortOptions } from '../../utilities/sort';
+import { SectionHubPage } from '../hubs/SectionHubPage';
 
 // The server filters the builds, so no filter has a match of its own.
 const filterConfig = {
@@ -20,7 +19,6 @@ const filterConfig = {
 };
 
 export function BuildsPage() {
-  const styles = getStyles();
   const { eternals } = useAppContext();
   const { user } = useCurrentUser();
   const [sort, setSort] = useSortParam(sortOptions);
@@ -34,15 +32,13 @@ export function BuildsPage() {
   ));
 
   return (
-    <Box component="section" aria-labelledby="builds-heading">
-      <PageMeta
-        title="Builds"
-        description="Loadouts for Arkheron made by the community, with the items as they were in the patch each was made for."
-      />
-      <Box sx={styles.header}>
-        <Typography variant="h1" id="builds-heading">Builds</Typography>
-        {user && !user.isBanned && <CreateButton to="/builds/new" label="New build" usernameHint="publish a build" />}
-      </Box>
+    <SectionHubPage
+      title="Shattered Builds"
+      description="Custom builds created by members of the community."
+      actions={
+        user && !user.isBanned && <CreateButton to="/builds/new" label="New build" usernameHint="publish a build" />
+      }
+    >
       <FilterGrid
         variant="card"
         filters={filters}
@@ -56,19 +52,6 @@ export function BuildsPage() {
         <MultiSelectFilter label="Tags" options={buildTags} {...filters.bind('tags')} />
         <SelectFilter label="Eternal" options={eternalOptions} {...filters.bind('eternal')} />
       </FilterGrid>
-    </Box>
+    </SectionHubPage>
   );
-}
-
-function getStyles() {
-  return {
-    header: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 2,
-      mb: { xs: 2, md: 3 },
-    },
-  };
 }

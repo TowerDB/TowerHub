@@ -3,7 +3,6 @@ import { AppBar, Box, Container, IconButton, Link, Toolbar, Typography } from '@
 import { Link as RouterLink } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import logo from '../../assets/logo.webp';
-import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { AccountMenu } from './AccountMenu';
 import { DesktopNavigation } from './DesktopNavigation';
@@ -13,7 +12,6 @@ import { SearchBox } from './SearchBox';
 export function Header() {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const { eternals } = useAppContext();
   // On phones the search is an icon until its field has focus.
   const [isSearchFocused, setIsSearchFocused] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -72,7 +70,7 @@ export function Header() {
             <Box component="img" src={logo} alt="" width={134} height={192} sx={styles.logo} />
             <Typography variant="brand">TowerHub</Typography>
           </Link>
-          <DesktopNavigation eternals={eternals ?? []} />
+          <DesktopNavigation />
           <Box sx={styles.searchSlot}>
             <IconButton
               aria-label="Open search"

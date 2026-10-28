@@ -17,7 +17,7 @@ function renderFooter() {
 describe('Footer', () => {
   it.each([
     ['Eternals', '/eternals'],
-    ['Items', '/items'],
+    ['Items', '/explore/items'],
     ['Guides', '/guides'],
     ['Builds', '/builds'],
     ['News', '/news'],

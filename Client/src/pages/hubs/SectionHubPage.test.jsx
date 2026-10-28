@@ -5,15 +5,19 @@ import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { SectionHubPage } from './SectionHubPage';
 
 describe('SectionHubPage', () => {
-  it('renders the not found page when no section matches the route', () => {
+  it('renders its header and children', () => {
     render(
       <ThemeProvider>
-        <MemoryRouter initialEntries={['/tools/missing']}>
-          <SectionHubPage />
+        <MemoryRouter>
+          <SectionHubPage title="Explore" description="Look around.">
+            <p>Hub content</p>
+          </SectionHubPage>
         </MemoryRouter>
       </ThemeProvider>,
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Lost in the tower' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Explore' })).toBeInTheDocument();
+    expect(screen.getByText('Look around.')).toBeInTheDocument();
+    expect(screen.getByText('Hub content')).toBeInTheDocument();
   });
 });

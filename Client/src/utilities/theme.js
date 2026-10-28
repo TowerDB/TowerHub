@@ -197,6 +197,8 @@ const baseTheme = createTheme({
     display: { ...heading, fontSize: '3.5rem', lineHeight: 1.05, textTransform: 'uppercase' },
     overline: { fontWeight: 600, letterSpacing: '0.15em', lineHeight: 1.5 },
     button: { fontWeight: 600, textTransform: 'none' },
+    // The header's links.
+    nav: { ...heading, fontSize: '1.125rem', fontWeight: 600, letterSpacing: '0.06em' },
     // The wordmark in the header and footer.
     brand: {
       fontFamily: fonts.heading,

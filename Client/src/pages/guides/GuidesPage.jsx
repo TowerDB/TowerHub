@@ -1,8 +1,6 @@
-import { Box, Typography } from '@mui/material';
 import { CreateButton } from '../../components/buttons/CreateButton';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/layout/PageMeta';
 import { api } from '../../utilities/api';
 import { canWriteGuides, getGuideCard } from '../../utilities/guides';
 import { useApi } from '../../utilities/hooks/useApi';
@@ -10,6 +8,7 @@ import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';
 import { sortOptions } from '../../utilities/sort';
+import { SectionHubPage } from '../hubs/SectionHubPage';
 
 const pageSize = 9;
 
@@ -35,7 +34,6 @@ const filterConfig = {
 };
 
 export function GuidesPage() {
-  const styles = getStyles();
   const [sort, setSort] = useSortParam(sortOptions);
   const { data, isLoading } = useApi(
     (signal) => api.guides.list({ sort, pageSize }, signal),
@@ -48,15 +46,13 @@ export function GuidesPage() {
   const authorOptions = toOptions(guides?.map((guide) => guide.author));
 
   return (
-    <Box component="section" aria-labelledby="guides-heading">
-      <PageMeta
-        title="Guides"
-        description="Guides to Arkheron and its eternals, written by TowerHub's creators."
-      />
-      <Box sx={styles.header}>
-        <Typography variant="h1" id="guides-heading">Guides</Typography>
-        {canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />}
-      </Box>
+    <SectionHubPage
+      title="Guides"
+      description="Guides to Arkheron and its eternals, written by TowerHub's creators."
+      actions={
+        canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />
+      }
+    >
       <FilterGrid
         variant="card"
         items={guides}
@@ -79,7 +75,7 @@ export function GuidesPage() {
         />
         <SelectFilter label="Author" options={authorOptions} {...filters.bind('author')} />
       </FilterGrid>
-    </Box>
+    </SectionHubPage>
   );
 }
 
@@ -91,17 +87,4 @@ function getCategory(guide) {
 function toOptions(values = []) {
   const unique = [...new Set(values)].sort((first, second) => first.localeCompare(second));
   return unique.map((value) => ({ value, label: value }));
-}
-
-function getStyles() {
-  return {
-    header: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 2,
-      mb: { xs: 2, md: 3 },
-    },
-  };
 }

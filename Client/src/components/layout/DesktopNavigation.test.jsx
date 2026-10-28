@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { DesktopNavigation } from './DesktopNavigation';
 
@@ -14,65 +14,37 @@ function renderNavigation(path = '/') {
   );
 }
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
 describe('DesktopNavigation', () => {
-  it('omits Home from the primary navigation', () => {
+  it('links the five sections and omits Home', () => {
     renderNavigation();
 
-    expect(screen.queryByRole('link', { name: 'Home' })).not.toBeInTheDocument();
+    const names = screen.getAllByRole('link').map((link) => link.textContent);
+    expect(names).toEqual(['Eternals', 'Builds', 'Guides', 'Explore', 'News']);
+    expect(screen.getByRole('link', { name: 'Builds' })).toHaveAttribute('href', '/builds');
   });
 
-  it('marks the active section, including Items under Wiki', () => {
-    renderNavigation('/items');
-
-    expect(screen.getByRole('link', { name: 'Wiki' })).toHaveAttribute('aria-current', 'page');
-  });
-
-  it('opens a menu by click, moves through menu items with arrow keys, and restores focus on Escape', () => {
+  it('keeps one link in the Tab order and moves between links with the arrow keys', () => {
     renderNavigation();
+    const eternals = screen.getByRole('link', { name: 'Eternals' });
+    const builds = screen.getByRole('link', { name: 'Builds' });
+    const news = screen.getByRole('link', { name: 'News' });
 
-    const trigger = screen.getByRole('button', { name: 'Open Guides menu' });
-    fireEvent.click(trigger);
+    expect(eternals).toHaveAttribute('tabindex', '0');
+    expect(builds).toHaveAttribute('tabindex', '-1');
 
-    const menu = screen.getByRole('menu', { name: 'Guides menu' });
-    const firstItem = within(menu).getByRole('menuitem', { name: 'General Gameplay' });
-    const secondItem = within(menu).getByRole('menuitem', { name: 'Eternal Guides' });
-    expect(within(menu).queryByRole('menuitem', { name: /Progression Guides|Featured guide/ }))
-      .not.toBeInTheDocument();
-    expect(firstItem).toHaveFocus();
+    eternals.focus();
+    fireEvent.keyDown(eternals, { key: 'ArrowRight' });
+    expect(builds).toHaveFocus();
+    expect(builds).toHaveAttribute('tabindex', '0');
+    expect(eternals).toHaveAttribute('tabindex', '-1');
 
-    fireEvent.keyDown(firstItem, { key: 'ArrowDown' });
-    expect(secondItem).toHaveFocus();
+    fireEvent.keyDown(builds, { key: 'ArrowLeft' });
+    fireEvent.keyDown(eternals, { key: 'ArrowLeft' });
+    expect(news).toHaveFocus();
 
-    fireEvent.keyDown(secondItem, { key: 'Escape' });
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    expect(trigger).toHaveFocus();
-  });
-
-  it('delays hover opening and closing so the menu stays open when entering its panel', () => {
-    vi.useFakeTimers();
-    renderNavigation();
-
-    const guides = screen.getByRole('link', { name: 'Guides' }).parentElement;
-    fireEvent.mouseEnter(guides);
-    act(() => vi.advanceTimersByTime(149));
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-
-    act(() => vi.advanceTimersByTime(1));
-    const menu = screen.getByRole('menu', { name: 'Guides menu' });
-    fireEvent.mouseLeave(guides);
-    act(() => vi.advanceTimersByTime(299));
-    expect(menu).toBeInTheDocument();
-
-    fireEvent.mouseEnter(menu);
-    act(() => vi.advanceTimersByTime(1));
-    expect(menu).toBeInTheDocument();
-
-    fireEvent.mouseLeave(menu);
-    act(() => vi.advanceTimersByTime(300));
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    fireEvent.keyDown(news, { key: 'Home' });
+    expect(eternals).toHaveFocus();
+    fireEvent.keyDown(eternals, { key: 'End' });
+    expect(news).toHaveFocus();
   });
 });

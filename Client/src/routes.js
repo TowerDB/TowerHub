@@ -1,11 +1,5 @@
 import { Layout } from './components/layout/Layout';
-import { comingSoonPagesByPath } from './components/layout/navigation';
 import { ErrorPage } from './pages/errors/ErrorPage';
-
-const comingSoonRoutes = Object.keys(comingSoonPagesByPath).map((path) => ({
-  path: path.slice(1),
-  lazy: { Component: async () => (await import('./pages/hubs/ComingSoonPage')).ComingSoonPage },
-}));
 
 // Each page is its own chunk, which the router fetches before it shows the page. Layout is also
 // the fallback, so the header and footer are up while the first page's chunk loads.
@@ -19,7 +13,6 @@ export const routes = [
       {
         ErrorBoundary: ErrorPage,
         children: [
-          ...comingSoonRoutes,
           {
             index: true,
             lazy: { Component: async () => (await import('./pages/home/HomePage')).HomePage },
@@ -34,6 +27,14 @@ export const routes = [
           },
           {
             path: 'items',
+            lazy: { Component: async () => (await import('./pages/items/ItemsPage')).ItemsPage },
+          },
+          {
+            path: 'explore',
+            lazy: { Component: async () => (await import('./pages/explore/ExplorePage')).ExplorePage },
+          },
+          {
+            path: 'explore/items',
             lazy: { Component: async () => (await import('./pages/items/ItemsPage')).ItemsPage },
           },
           {
@@ -55,18 +56,6 @@ export const routes = [
           {
             path: 'news',
             lazy: { Component: async () => (await import('./pages/news/NewsPage')).NewsPage },
-          },
-          {
-            path: 'tools',
-            lazy: { Component: async () => (await import('./pages/hubs/SectionHubPage')).SectionHubPage },
-          },
-          {
-            path: 'wiki',
-            lazy: { Component: async () => (await import('./pages/hubs/SectionHubPage')).SectionHubPage },
-          },
-          {
-            path: 'resources',
-            lazy: { Component: async () => (await import('./pages/hubs/SectionHubPage')).SectionHubPage },
           },
           {
             path: 'news/:slug',

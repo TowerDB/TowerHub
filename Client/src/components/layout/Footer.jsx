@@ -8,7 +8,7 @@ const sections = [
     heading: 'Database',
     links: [
       { label: 'Eternals', to: '/eternals' },
-      { label: 'Items', to: '/items' },
+      { label: 'Items', to: '/explore/items' },
     ],
   },
   {
