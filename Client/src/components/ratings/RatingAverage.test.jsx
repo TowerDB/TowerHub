@@ -105,16 +105,16 @@ describe('RatingAverage', () => {
     expect(screen.getByRole('radio', { name: '5 Stars' })).toBeChecked();
   });
 
-  it('keeps the earlier rating and says why when a rating can\'t be saved', async () => {
+  it('keeps the earlier rating and says so when a rating can\'t be saved', async () => {
     renderRated({
       rating: summary({ average: 3, count: 1, mine: 3 }),
       me: member,
-      api: { [`PUT ${url}`]: ok({ detail: 'You can\'t rate while you\'re banned.' }, 403) },
+      api: { [`PUT ${url}`]: status(404) },
     });
 
     fireEvent.click(await screen.findByRole('radio', { name: '1 Star' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('You can\'t rate while you\'re banned.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again later.');
     expect(screen.getByRole('radio', { name: '3 Stars' })).toBeChecked();
   });
 

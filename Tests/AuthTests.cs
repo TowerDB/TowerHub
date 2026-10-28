@@ -203,6 +203,33 @@ public class AuthTests
     }
 
     [Test]
+    public async Task GetUser_ShowsAnyoneTheUsersUsernameAndAvatar()
+    {
+        int id = await AddUserAsync("Ravah");
+        using HttpClient client = CreateClient();
+
+        UserProfile? profile = await client.GetFromJsonAsync<UserProfile>($"/api/users/{id}", Json);
+
+        Assert.That(profile, Is.EqualTo(new UserProfile(id, "Ravah", "https://avatars.steamstatic.com/ravah_full.jpg")));
+    }
+
+    [Test]
+    public async Task GetUser_Returns404_ForAUserWithNoUsername_OrNoSuchUser()
+    {
+        int id = await AddUserAsync(null);
+        using HttpClient client = CreateClient();
+
+        using HttpResponseMessage unnamed = await client.GetAsync($"/api/users/{id}");
+        using HttpResponseMessage unknown = await client.GetAsync("/api/users/999999");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(unnamed.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(unknown.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+    }
+
+    [Test]
     public async Task SetUsername_Returns401_WhenNoOneIsSignedIn()
     {
         using HttpClient client = CreateClient();
@@ -253,6 +280,17 @@ public class AuthTests
         SteamAuthenticationOptions steam = _factory.Services.GetRequiredService<IOptionsMonitor<SteamAuthenticationOptions>>()
             .Get(SteamAuthenticationDefaults.AuthenticationScheme);
         return steam.StateDataFormat?.Unprotect(state);
+    }
+
+    // Saved straight to the database, as someone who signed in before.
+    private async Task<int> AddUserAsync(string? username)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        User user = new User { SteamId = 76561198000000001, Username = username, AvatarUrl = "https://avatars.steamstatic.com/ravah_full.jpg" };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user.Id;
     }
 
     // Steam's side of the sign-in can't run in a test, so this starts where Steam's handler hands over to ours.

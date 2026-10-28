@@ -18,13 +18,10 @@ public class SystemAccessor(GameDataCache cache)
     public async Task<List<SearchResult>> SearchAsync(string text, int take, CancellationToken cancellationToken)
     {
         GameData game = await cache.GetAsync(cancellationToken, bypassCheck: true);
-        HashSet<string> matchingEternalSlugs = game.Eternals
-            .Where(eternal => eternal.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
-            .Select(eternal => eternal.Slug)
-            .ToHashSet();
+        HashSet<string> matchingEternalSlugs = game.GetEternalSlugs(text).ToHashSet();
 
         List<SearchResult> results = game.Eternals
-            .Where(eternal => eternal.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
+            .Where(eternal => matchingEternalSlugs.Contains(eternal.Slug))
             .Take(take)
             .Select(eternal => new SearchResult(SearchResultKind.Eternal, eternal.Name, eternal.Slug, null))
             .ToList();

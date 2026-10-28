@@ -5,7 +5,7 @@ import { AppProvider } from '../../components/providers/AppProvider';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
-import { formatDate, toIsoDate } from '../../utilities/date';
+import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { BuildPage } from './BuildPage';
 
 function item(slug, name, slot, details = {}) {

@@ -1,11 +1,12 @@
-import { Box, Typography } from '@mui/material';
+import { CreateButton } from '../../components/buttons/CreateButton';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/layout/PageMeta';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
+import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';
-import { categories, getNewsCard, newsSorts } from '../../utilities/news';
+import { canPostNews, categories, getNewsCard, newsSorts } from '../../utilities/content/news';
+import { SectionHubPage } from '../hubs/SectionHubPage';
 
 const categoryOptions = Object.entries(categories).map(([value, label]) => ({ value, label }));
 
@@ -16,7 +17,7 @@ const filterConfig = {
 };
 
 export function NewsPage() {
-  const styles = getStyles();
+  const { user } = useCurrentUser();
   const [sort, setSort] = useSortParam(newsSorts);
   const filters = useFilters(filterConfig, {
     pageSize: 9,
@@ -25,12 +26,11 @@ export function NewsPage() {
   });
 
   return (
-    <Box component="section" aria-labelledby="news-heading">
-      <PageMeta
-        title="News"
-        description="Arkheron's latest patch notes and announcements, and news from TowerHub."
-      />
-      <Typography variant="h1" id="news-heading" sx={styles.heading}>News</Typography>
+    <SectionHubPage
+      title="News"
+      description="Arkheron's latest patch notes and announcements, and news from TowerHub."
+      actions={canPostNews(user) && <CreateButton to="/news/new" label="New post" />}
+    >
       <FilterGrid
         variant="card"
         filters={filters}
@@ -40,16 +40,12 @@ export function NewsPage() {
         getKey={(article) => article.slug}
         getCard={getNewsCard}
       >
-        <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
+        <SelectFilter
+          label="Category"
+          options={categoryOptions}
+          {...filters.bind('category')}
+        />
       </FilterGrid>
-    </Box>
+    </SectionHubPage>
   );
-}
-
-function getStyles() {
-  return {
-    heading: {
-      mb: { xs: 2, md: 3 },
-    },
-  };
 }

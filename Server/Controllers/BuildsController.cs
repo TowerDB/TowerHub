@@ -16,9 +16,6 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
-    private const string Banned = "You can't publish builds while you're banned.";
-    private const string NoUsername = "Choose a username before you publish a build.";
-    private const string CannotEdit = "Only the build's author or an admin can do this.";
     private const string UnknownItem = "That item doesn't exist.";
     private const string SameWeaponTwice = "A build can't have the same weapon twice.";
 
@@ -27,20 +24,34 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
     private sealed record LoadoutSlot(string Slug, ItemSlot Slot, string Description);
 
     /// <summary>
-    /// A page of the builds, newest first by default, narrowed by a search of the names, by tags (a build must have all of them)
-    /// and by the slug of an eternal one of its items belongs to. page counts from 1, and pageSize defaults to 10 and is capped at 50.
+    /// A page of the builds, newest first by default, narrowed by a search of the names, by tags (a build must have all of them),
+    /// by the slug of an eternal one of its items belongs to and by the author's username. page counts from 1, and pageSize
+    /// defaults to 10 and is capped at 50.
     /// </summary>
     [HttpGet]
-    public async Task<PagedResults<BuildSummary>> GetPageAsync(string? search, [FromQuery] List<Tag>? tags, string? eternal, Sort? sort, int? page, int? pageSize, CancellationToken cancellationToken)
+    public async Task<PagedResults<BuildSummary>> GetPageAsync(string? search, [FromQuery] List<Tag>? tags, string? eternal, string? author, Sort? sort, int? page, int? pageSize, CancellationToken cancellationToken)
     {
         string? text = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         string? eternalSlug = string.IsNullOrWhiteSpace(eternal) ? null : eternal.Trim();
+        string? username = string.IsNullOrWhiteSpace(author) ? null : author.Trim();
         int pageNumber = page > 0 ? page.Value : 1;
         int size = pageSize > 0 ? Math.Min(pageSize.Value, MaxPageSize) : DefaultPageSize;
-        return await builds.GetPageAsync(text, tags ?? [], eternalSlug, sort ?? Sort.Latest, pageNumber, size, cancellationToken);
+        BuildFilters filters = new(text, tags ?? [], eternalSlug, username);
+        return await builds.GetPageAsync(filters, sort ?? Sort.Latest, pageNumber, size, cancellationToken);
     }
 
     /// <summary>The build, with its items as they were in its patch and what has changed since.</summary>
+    /// <summary>
+    /// Up to 10 usernames of those who have published a build, in alphabetical order, narrowed by a search of the usernames, to
+    /// suggest as an author to filter by.
+    /// </summary>
+    [HttpGet("authors")]
+    public async Task<List<string>> GetAuthorsAsync(string? search, CancellationToken cancellationToken)
+    {
+        string? text = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        return await Users.GetBuildAuthorsAsync(text, 10, cancellationToken);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<BuildDetails>> GetAsync(int id, CancellationToken cancellationToken)
     {
@@ -64,13 +75,9 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         {
             return Unauthorized();
         }
-        else if (user.IsBanned)
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: Banned);
-        }
         else if (!user.CanPublishBuilds())
         {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: NoUsername);
+            return NotFound();
         }
 
         GameTimeline timeline = (await cache.GetAsync(cancellationToken)).Timeline;
@@ -98,13 +105,9 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         }
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null)
+        if (authorId is null || !user.CanEditBuild(authorId.Value))
         {
             return NotFound();
-        }
-        else if (!user.CanEditBuild(authorId.Value))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
         }
 
         GameTimeline timeline = (await cache.GetAsync(cancellationToken)).Timeline;
@@ -135,13 +138,9 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         }
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null)
+        if (authorId is null || !user.CanEditBuild(authorId.Value))
         {
             return NotFound();
-        }
-        else if (!user.CanEditBuild(authorId.Value))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
         }
 
         await builds.DeleteAsync(id, cancellationToken);

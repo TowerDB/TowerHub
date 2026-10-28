@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Box, Chip, ClickAwayListener, Tooltip } from '@mui/material';
-import { toNumeral } from '../../utilities/abilityLevels';
+import { toNumeral } from '../../utilities/game/abilityLevels';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // A mechanic's name, with its glossary definition in a tooltip that opens on hover, focus or tap.

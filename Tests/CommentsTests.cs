@@ -285,18 +285,18 @@ public class CommentsTests
     }
 
     [Test]
-    public async Task Create_Returns403_ForABannedUser()
+    public async Task Create_Returns404_ForABannedUser()
     {
         int guide = await AddTargetAsync(CommentTarget.Guides, await AddUserAsync("Ravah"));
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", isBanned: true));
 
         using HttpResponseMessage response = await client.PostAsJsonAsync(Url(CommentTarget.Guides, guide), new { body = "Hi" });
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     [Test]
-    public async Task Create_Returns403_UntilTheUserChoosesAUsername()
+    public async Task Create_Returns404_WithNoReason_UntilTheUserChoosesAUsername()
     {
         int guide = await AddTargetAsync(CommentTarget.Guides, await AddUserAsync("Ravah"));
         using HttpClient client = CreateClient(await AddUserAsync(null));
@@ -306,8 +306,8 @@ public class CommentsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.That(problem.GetProperty("detail").GetString(), Is.EqualTo("Choose a username before you comment."));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
         }
     }
 
@@ -535,7 +535,7 @@ public class CommentsTests
 
     [TestCase(Role.User)]
     [TestCase(Role.Admin)]
-    public async Task Update_Returns403_ForAnyoneButTheAuthor(Role role)
+    public async Task Update_Returns404_ForAnyoneButTheAuthor(Role role)
     {
         User author = await AddUserAsync("Ravah");
         int guide = await AddTargetAsync(CommentTarget.Guides, author);
@@ -544,11 +544,11 @@ public class CommentsTests
 
         using HttpResponseMessage response = await client.PutAsJsonAsync($"{Url(CommentTarget.Guides, guide)}/{comment}", new { body = "Bye" });
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     [Test]
-    public async Task Update_Returns403_ForABannedAuthor()
+    public async Task Update_Returns404_ForABannedAuthor()
     {
         User author = await AddUserAsync("Ravah", isBanned: true);
         int guide = await AddTargetAsync(CommentTarget.Guides, author);
@@ -557,7 +557,7 @@ public class CommentsTests
 
         using HttpResponseMessage response = await client.PutAsJsonAsync($"{Url(CommentTarget.Guides, guide)}/{comment}", new { body = "Bye" });
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     [Test]
@@ -662,7 +662,7 @@ public class CommentsTests
     }
 
     [Test]
-    public async Task Delete_Returns403_ForAStranger_AndForABannedAuthor()
+    public async Task Delete_Returns404_ForAStranger_AndForABannedAuthor()
     {
         User author = await AddUserAsync("Ravah", isBanned: true);
         int guide = await AddTargetAsync(CommentTarget.Guides, author);
@@ -675,8 +675,8 @@ public class CommentsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(byStranger.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.That(byBanned.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(byStranger.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(byBanned.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
         }
     }
 

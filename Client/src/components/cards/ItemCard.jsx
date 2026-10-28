@@ -1,5 +1,5 @@
 import { Typography } from '@mui/material';
-import { getItemIcon } from '../../utilities/gameArt';
+import { getItemIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { EternalLink } from '../links/EternalLink';
 import { ItemAbilities } from '../items/ItemAbilities';

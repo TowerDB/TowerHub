@@ -1,7 +1,7 @@
 import { Box, Button } from '@mui/material';
 import { usePagination } from '../../utilities/hooks/usePagination';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { cardKinds } from '../cards/cardKinds';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
 

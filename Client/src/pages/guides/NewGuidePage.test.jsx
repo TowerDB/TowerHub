@@ -254,7 +254,7 @@ describe('NewGuidePage', () => {
 
   it('keeps what was written and says why when the API refuses it', async () => {
     renderAt('/guides/new', {
-      'POST /api/guides': ok({ detail: 'Only creators can write guides.' }, 403),
+      'POST /api/guides': ok({ detail: 'That eternal doesn\'t exist.' }, 400),
     });
     await screen.findByRole('heading', { name: 'Write a guide' });
     fill('Title', 'Ranked basics');
@@ -263,7 +263,7 @@ describe('NewGuidePage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Only creators can write guides.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('That eternal doesn\'t exist.');
     expect(field('Title')).toHaveValue('Ranked basics');
     expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled();
   });

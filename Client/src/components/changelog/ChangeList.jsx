@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { ChangeLine } from './ChangeLine';
-import { groupByAbility } from '../../utilities/changes';
+import { groupByAbility } from '../../utilities/game/changes';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // A subject's changes, with an ability's under its name. isCompact tightens the spacing and stacks

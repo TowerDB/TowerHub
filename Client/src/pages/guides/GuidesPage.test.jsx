@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppProvider } from '../../components/providers/AppProvider';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
-import { formatDate } from '../../utilities/date';
+import { formatDate } from '../../utilities/content/date';
 import { GuidesPage } from './GuidesPage';
 
 function guide(overrides) {
@@ -36,26 +37,44 @@ function user(role) {
 
 const allGuides = [newest, general, oldest];
 
+const game = {
+  eternals: [{ slug: 'ravah', name: 'Ravah' }, { slug: 'vaton', name: 'Vaton' }],
+  items: [],
+};
+
 // Answers /api/users/me with `me`, which is signed out unless given, and the guides with `guides`.
 function renderPage({
   guides = Promise.resolve(Response.json({ items: allGuides, total: 3 })),
   me,
+  path = '/guides',
 } = {}) {
-  vi.stubGlobal('fetch', vi.fn((url) => (
-    url === '/api/users/me'
-      ? Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }))
-      : guides
-  )));
+  vi.stubGlobal('fetch', vi.fn((url) => {
+    if (url === '/api/users/me') {
+      return Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }));
+    }
+
+    if (url === '/api/system/gamedata') {
+      return Promise.resolve(Response.json(game));
+    }
+
+    if (url.startsWith('/api/guides/authors')) {
+      return Promise.resolve(Response.json(['Wanderer']));
+    }
+
+    return guides;
+  }));
   render(
     <ThemeProvider>
       <ToastProvider>
-        <CurrentUserProvider>
-          <MemoryRouter initialEntries={['/guides']}>
-            <Routes>
-              <Route path="guides" element={<GuidesPage />} />
-            </Routes>
-          </MemoryRouter>
-        </CurrentUserProvider>
+        <AppProvider>
+          <CurrentUserProvider>
+            <MemoryRouter initialEntries={[path]}>
+              <Routes>
+                <Route path="guides" element={<GuidesPage />} />
+              </Routes>
+            </MemoryRouter>
+          </CurrentUserProvider>
+        </AppProvider>
       </ToastProvider>
     </ThemeProvider>,
   );
@@ -90,7 +109,7 @@ describe('GuidesPage', () => {
 
     await screen.findByRole('heading', { name: 'Newest' });
     expect(titles()).toEqual(['Newest', 'Ranked basics', 'Oldest']);
-    expect(fetch).toHaveBeenCalledWith('/api/guides?sort=latest&pageSize=9', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/guides?sort=latest&page=1&pageSize=9', expect.anything());
   });
 
   it('asks the API for the guides in the sort chosen', async () => {
@@ -99,30 +118,71 @@ describe('GuidesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Top' }));
 
-    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/guides?sort=top&pageSize=9', expect.anything()));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/guides?sort=top&page=1&pageSize=9', expect.anything()));
     expect(screen.getByRole('button', { name: 'Top' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('filters by category, offering General and each eternal the guides are about', async () => {
+  it('asks the API for the guides of the category chosen, offering General, Eternal Guides and each eternal', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Newest' });
 
     openFilter('Category');
-    expect(options()).toEqual(['All', 'General', 'Ravah', 'Vaton']);
-    fireEvent.click(screen.getByRole('option', { name: 'General' }));
+    expect(options()).toEqual(['All', 'General', 'Eternal Guides', 'Ravah', 'Vaton']);
+    fireEvent.click(screen.getByRole('option', { name: 'Vaton' }));
 
-    await waitFor(() => expect(titles()).toEqual(['Ranked basics']));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      '/api/guides?category=vaton&sort=latest&page=1&pageSize=9',
+      expect.anything(),
+    ));
   });
 
-  it('filters by author, offering each author once', async () => {
+  it('asks the API for all Eternal Guides when the category is in the address', async () => {
+    renderPage({ path: '/guides?category=eternal' });
+
+    await screen.findByRole('heading', { name: 'Newest' });
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/guides?category=eternal&sort=latest&page=1&pageSize=9',
+      expect.anything(),
+    );
+    expect(screen.getByRole('combobox', { name: /Category/ })).toHaveTextContent('Eternal Guides');
+  });
+
+  it('asks the API for the guides a search finds', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Newest' });
 
-    openFilter('Author');
-    expect(options()).toEqual(['All', 'Ravah', 'Wanderer']);
-    fireEvent.click(screen.getByRole('option', { name: 'Wanderer' }));
+    fireEvent.change(screen.getByLabelText('Search guides'), { target: { value: ' combo ' } });
 
-    await waitFor(() => expect(titles()).toEqual(['Oldest']));
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      '/api/guides?search=combo&sort=latest&page=1&pageSize=9',
+      expect.anything(),
+    ));
+  });
+
+  it('asks the API for the guides of the author chosen from those the search finds', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Newest' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const author = screen.getByRole('combobox', { name: /Author/ });
+    fireEvent.focus(author);
+    fireEvent.change(author, { target: { value: 'Wan' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'Wanderer' }));
+
+    expect(fetch).toHaveBeenCalledWith('/api/guides/authors?search=Wan', expect.anything());
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      '/api/guides?author=Wanderer&sort=latest&page=1&pageSize=9',
+      expect.anything(),
+    ));
+  });
+
+  it('asks the API for the guides of the author in the address, as a user\'s page links to', async () => {
+    renderPage({ path: '/guides?author=Ravah' });
+
+    await screen.findByRole('heading', { name: 'Newest' });
+    expect(fetch).toHaveBeenCalledWith('/api/guides?author=Ravah&sort=latest&page=1&pageSize=9', expect.anything());
+    expect(fetch).not.toHaveBeenCalledWith('/api/guides?sort=latest&page=1&pageSize=9', expect.anything());
+    expect(screen.getByRole('combobox', { name: /Author/ })).toHaveValue('Ravah');
   });
 
   it('shows each guide\'s author, date and summary', async () => {

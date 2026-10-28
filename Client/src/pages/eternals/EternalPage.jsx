@@ -7,11 +7,11 @@ import { Loadout } from '../../components/loadout/Loadout';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { SetBonus } from '../../components/eternals/SetBonus';
 import { UnavailableChip } from '../../components/chips/UnavailableChip';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
-import { getItemEntry } from '../../utilities/loadout';
+import { getItemEntry } from '../../utilities/game/loadout';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
 import {
   getAbilityIcon,
@@ -19,7 +19,7 @@ import {
   getAura,
   getKeyart,
   getSmallKeyart,
-} from '../../utilities/gameArt';
+} from '../../utilities/game/gameArt';
 
 // How wide the key art shows, so phones can take the 1200px file. 1150px is 85% of the widest
 // content area.

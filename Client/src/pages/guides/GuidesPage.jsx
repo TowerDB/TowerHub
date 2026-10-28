@@ -1,97 +1,59 @@
-import { Box, Typography } from '@mui/material';
 import { CreateButton } from '../../components/buttons/CreateButton';
+import { AutocompleteFilter } from '../../components/filters/AutocompleteFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { PageMeta } from '../../components/layout/PageMeta';
-import { api } from '../../utilities/api';
-import { canWriteGuides, getGuideCard } from '../../utilities/guides';
-import { useApi } from '../../utilities/hooks/useApi';
+import { api } from '../../utilities/api/api';
+import { canWriteGuides, getGuideCard } from '../../utilities/content/guides';
+import { getEternalOptions } from '../../utilities/game/eternals';
+import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';
-import { sortOptions } from '../../utilities/sort';
+import { sortOptions } from '../../utilities/content/sort';
+import { SectionHubPage } from '../hubs/SectionHubPage';
 
-const pageSize = 9;
-
-// The category of a guide that isn't about one eternal.
-const generalCategory = 'General';
-
-// TODO: Guide pagination and filtering should happen server side
+// The server filters the guides, so no filter has a match of its own.
 const filterConfig = {
-  search: {
-    initial: '',
-    match: (guide, search) => guide.title.toLowerCase().includes(search.trim().toLowerCase()),
-  },
-  category: {
-    initial: '',
-    match: (guide, category) => !category || getCategory(guide) === category,
-  },
-  author: {
-    initial: '',
-    match: (guide, author) => !author || guide.author === author,
-  },
+  search: { initial: '' },
+  category: { initial: '' },
+  author: { initial: '' },
 };
 
 export function GuidesPage() {
-  const styles = getStyles();
-  const [sort, setSort] = useSortParam(sortOptions);
-  const { data, isLoading } = useApi(
-    (signal) => api.guides.list({ sort, pageSize }, signal),
-    sort,
-  );
-  const guides = data?.items;
+  const { eternals } = useAppContext();
   const { user } = useCurrentUser();
-  const filters = useFilters(filterConfig);
-  const categoryOptions = toOptions(guides?.map(getCategory));
-  const authorOptions = toOptions(guides?.map((guide) => guide.author));
+  const [sort, setSort] = useSortParam(sortOptions);
+  const filters = useFilters(filterConfig, {
+    pageSize: 9,
+    load: (query, signal) => api.guides.list({ ...query, sort }, signal),
+    key: sort,
+  });
+  const categoryOptions = [
+    { value: 'general', label: 'General' },
+    { value: 'eternal', label: 'Eternal Guides' },
+    ...getEternalOptions(eternals),
+  ];
 
   return (
-    <Box component="section" aria-labelledby="guides-heading">
-      <PageMeta
-        title="Guides"
-        description="Guides to Arkheron and its eternals, written by TowerHub's creators."
-      />
-      <Box sx={styles.header}>
-        <Typography variant="h1" id="guides-heading">Guides</Typography>
-        {canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />}
-      </Box>
+    <SectionHubPage
+      title="Guides"
+      description="Guides to Arkheron and its eternals, written by TowerHub's creators."
+      actions={
+        canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />
+      }
+    >
       <FilterGrid
         variant="card"
-        items={guides}
         filters={filters}
         search={{ label: 'Search guides', ...filters.bind('search') }}
         sort={{ options: sortOptions, value: sort, onChange: setSort }}
-        isLoading={isLoading}
         loadingLabel="Loading guides"
         getKey={(guide) => guide.id}
         getCard={getGuideCard}
       >
         <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
-        <SelectFilter label="Author" options={authorOptions} {...filters.bind('author')} />
+        <AutocompleteFilter label="Author" search={api.guides.authors} {...filters.bind('author')} />
       </FilterGrid>
-    </Box>
+    </SectionHubPage>
   );
-}
-
-function getCategory(guide) {
-  return guide.eternal?.name ?? generalCategory;
-}
-
-// Options for a SelectFilter: each value the guides have, once and in alphabetical order.
-function toOptions(values = []) {
-  const unique = [...new Set(values)].sort((first, second) => first.localeCompare(second));
-  return unique.map((value) => ({ value, label: value }));
-}
-
-function getStyles() {
-  return {
-    header: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 2,
-      mb: { xs: 2, md: 3 },
-    },
-  };
 }

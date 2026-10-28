@@ -6,6 +6,7 @@ namespace Tower.Server.Models.Responses;
 /// <param name="Author">The author's username.</param>
 /// <param name="ImageUrl">Cover art. Null when the article has none.</param>
 /// <param name="Body">Markdown.</param>
+/// <param name="CanEdit">Whether the signed-in user can edit and delete the article. Only TowerHub's own articles can be.</param>
 public record NewsArticleDetails(
     int Id,
     string Slug,
@@ -15,4 +16,5 @@ public record NewsArticleDetails(
     string Author,
     DateTimeOffset PublishedAt,
     string? ImageUrl,
-    string Body);
+    string Body,
+    bool CanEdit);

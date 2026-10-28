@@ -24,6 +24,20 @@ public class UsersController(UserAccessor userAccessor) : TowerController(userAc
         return user;
     }
 
+    /// <summary>Anyone's page, or 404 for a user with no username, who has nothing to show under one.</summary>
+    [AllowAnonymous]
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<UserProfile>> GetAsync(int id, CancellationToken cancellationToken)
+    {
+        UserProfile? profile = await Users.GetProfileAsync(id, cancellationToken);
+        if (profile is null)
+        {
+            return NotFound();
+        }
+
+        return profile;
+    }
+
     /// <summary>Sets the signed-in user's username, which they choose once, after their first sign-in.</summary>
     [HttpPut("me/username")]
     public async Task<ActionResult<CurrentUser>> SetUsernameAsync(SetUsernameRequest request, CancellationToken cancellationToken)

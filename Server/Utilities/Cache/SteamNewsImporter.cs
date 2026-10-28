@@ -35,7 +35,7 @@ public class SteamNewsImporter(TowerDbContext db, SteamNewsClient steam, ILogger
             .Where(article => article.SteamGid != null && gids.Contains(article.SteamGid))
             .ToDictionaryAsync(article => article.SteamGid!, cancellationToken);
         Dictionary<long, string> covers = await GetCoverImagesAsync(cancellationToken);
-        HashSet<string> slugs = (await db.NewsArticles.Select(article => article.Slug.ToLower()).ToListAsync(cancellationToken)).ToHashSet();
+        HashSet<string> slugs = await db.NewsArticles.GetTakenSlugsAsync(cancellationToken);
 
         // Oldest first, so of two announcements with the same title, the first keeps the plain slug.
         foreach (SteamNewsItem announcement in announcements.OrderBy(announcement => announcement.Date))

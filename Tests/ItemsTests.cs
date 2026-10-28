@@ -83,11 +83,78 @@ public class ItemsTests
     }
 
     [Test]
+    public async Task GetList_ListsTheItemsInTheGame_BySlotThenName_WithTheirEternalsNameAndMechanics()
+    {
+        using HttpClient client = await CreateSeededClientAsync();
+
+        PagedResults<ItemSummary> page = (await client.GetFromJsonAsync<PagedResults<ItemSummary>>("/api/items?pageSize=50", Json))!;
+        GameDataResponse game = (await client.GetFromJsonAsync<GameDataResponse>("/api/system/gamedata", Json))!;
+
+        ItemSummary ringblade = page.Items.Single(item => item.Slug == "ringblade");
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page.Total, Is.EqualTo(game.Items.Count));
+            Assert.That(page.Items.Select(item => item.Slug), Is.EqualTo(game.Items.Take(50).Select(item => item.Slug)));
+            Assert.That(ringblade.EternalName, Is.Not.Null.And.Not.Empty);
+            Assert.That(ringblade.Mechanics.Select(mechanic => mechanic.Name), Is.Ordered.Using<string>(StringComparer.OrdinalIgnoreCase).And.Unique);
+        }
+    }
+
+    [Test]
+    public async Task GetList_KeepsItems_BySearchSlotEternalAndMechanics()
+    {
+        using HttpClient client = await CreateSeededClientAsync();
+        GameDataResponse game = (await client.GetFromJsonAsync<GameDataResponse>("/api/system/gamedata", Json))!;
+        ItemDetails ringblade = game.Items.Single(item => item.Slug == "ringblade");
+        string mechanic = ringblade.Abilities.SelectMany(ability => ability.Mechanics).First().Name;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await SlugsOfAsync(client, "search=%20RINGBLA"), Is.EqualTo(new[] { "ringblade" }));
+            Assert.That(await SlugsOfAsync(client, $"slot={ringblade.Slot}"), Is.EqualTo(game.Items.Where(item => item.Slot == ringblade.Slot).Take(50).Select(item => item.Slug)));
+            Assert.That(await SlugsOfAsync(client, $"eternal={ringblade.EternalSlug}"), Is.EqualTo(game.Items.Where(item => item.EternalSlug == ringblade.EternalSlug).Take(50).Select(item => item.Slug)));
+            Assert.That(await SlugsOfAsync(client, $"mechanics={mechanic.ToUpperInvariant()}"), Does.Contain("ringblade"));
+            Assert.That(await SlugsOfAsync(client, $"mechanics={mechanic}&mechanics=No%20Such%20Mechanic"), Is.Empty);
+        }
+    }
+
+    [TestCase("", 10)]
+    [TestCase("?pageSize=2", 2)]
+    [TestCase("?pageSize=0", 10)]
+    [TestCase("?pageSize=100", 50)]
+    public async Task GetList_PagesTenByDefault_AndAtMostFifty(string query, int expected)
+    {
+        using HttpClient client = await CreateSeededClientAsync();
+
+        PagedResults<ItemSummary>? page = await client.GetFromJsonAsync<PagedResults<ItemSummary>>($"/api/items{query}", Json);
+
+        Assert.That(page!.Items, Has.Count.EqualTo(expected));
+    }
+
+    [Test]
     public async Task GetChangelog_ReturnsNotFound_ForAnUnknownSlug()
     {
         using HttpClient client = _factory.CreateClient();
         HttpResponseMessage response = await client.GetAsync("/api/items/nothing/changelog");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    private static async Task<List<string>> SlugsOfAsync(HttpClient client, string query)
+    {
+        PagedResults<ItemSummary>? page = await client.GetFromJsonAsync<PagedResults<ItemSummary>>($"/api/items?pageSize=50&{query}", Json);
+        return page!.Items.Select(item => item.Slug).ToList();
+    }
+
+    private async Task<HttpClient> CreateSeededClientAsync()
+    {
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            await db.Database.OpenConnectionAsync();
+            await TestDatabase.SeedAsync(db);
+        }
+
+        return _factory.CreateClient();
     }
 }

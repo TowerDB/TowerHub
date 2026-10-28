@@ -2,7 +2,7 @@ import { Link } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { isInternalHref } from '../../utilities/links';
+import { isInternalHref } from '../../utilities/content/links';
 
 // resolveLink has already turned any link it refuses into an empty href, which shows as plain
 // text rather than a dead link. Links elsewhere open in a new tab.

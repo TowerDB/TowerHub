@@ -1,7 +1,7 @@
 import { AbilityDetails } from '../abilities/AbilityDetails';
 import { Card } from './Card';
 import { CardSection } from './CardSection';
-import { getAbilityIcon } from '../../utilities/gameArt';
+import { getAbilityIcon } from '../../utilities/game/gameArt';
 
 export function EternalAbilityCard({ ability, eternalSlug }) {
   const iconUrl = getAbilityIcon(eternalSlug);

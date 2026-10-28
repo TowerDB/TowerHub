@@ -1,7 +1,7 @@
 import { Loadout } from '../../components/loadout/Loadout';
-import { consumableSlots, gearSlots } from '../../utilities/builds';
+import { consumableSlots, gearSlots } from '../../utilities/game/builds';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
-import { getItemEntry } from '../../utilities/loadout';
+import { getItemEntry } from '../../utilities/game/loadout';
 
 export function BuildLoadout({ loadout }) {
   const { items, eternals } = useAppContext();

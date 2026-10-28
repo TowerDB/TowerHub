@@ -1,13 +1,16 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
+using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class NewsController(NewsAccessor news) : ControllerBase
+public class NewsController(NewsAccessor news, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
@@ -28,12 +31,82 @@ public class NewsController(NewsAccessor news) : ControllerBase
     [HttpGet("{slug}")]
     public async Task<ActionResult<NewsArticleDetails>> GetAsync(string slug, CancellationToken cancellationToken)
     {
-        NewsArticleDetails? article = await news.GetAsync(slug, cancellationToken);
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        NewsArticleDetails? article = await news.GetAsync(slug, user, cancellationToken);
         if (article is null)
         {
             return NotFound();
         }
 
         return article;
+    }
+
+    /// <summary>Publishes TowerHub's own news under TowerHub Official, whichever admin writes it.</summary>
+    [Authorize]
+    [HttpPost]
+    public async Task<ActionResult<NewsArticleDetails>> CreateAsync(ArticleRequest request, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+        else if (!user.CanPostNews())
+        {
+            return NotFound();
+        }
+        // The title becomes the article's address.
+        else if (request.Title.ToSlug().Length == 0)
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: "A title needs a letter or a number.");
+        }
+
+        string slug = await news.CreateAsync(request, cancellationToken);
+        NewsArticleDetails? article = await news.GetAsync(slug, user, cancellationToken);
+        return Created($"/api/news/{slug}", article);
+    }
+
+    /// <summary>Replaces the contents of one of TowerHub's own articles. Its slug, author and publish date stay the same.</summary>
+    [Authorize]
+    [HttpPut("{id:int}")]
+    public async Task<ActionResult<NewsArticleDetails>> UpdateAsync(int id, ArticleRequest request, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+        else if (!user.CanPostNews() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        string? slug = await news.UpdateAsync(id, request, cancellationToken);
+        NewsArticleDetails? article = slug is null ? null : await news.GetAsync(slug, user, cancellationToken);
+        if (article is null)
+        {
+            return NotFound();
+        }
+
+        return article;
+    }
+
+    /// <summary>Deletes one of TowerHub's own articles, and its comments with it.</summary>
+    [Authorize]
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+        else if (!user.CanPostNews() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        await news.DeleteAsync(id, cancellationToken);
+        return NoContent();
     }
 }

@@ -1,6 +1,6 @@
 import { Box, Chip, Link, Tooltip, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import { getItemIcon, getSetBonusIcon } from '../../utilities/gameArt';
+import { getItemIcon, getSetBonusIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../items/IconTile';
 

@@ -1,25 +1,26 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Divider, Link, Skeleton, Stack, Typography } from '@mui/material';
-import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
+import { ArticleControls } from '../../components/articles/ArticleControls';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
-import { formatDate, toIsoDate } from '../../utilities/date';
-import { api } from '../../utilities/api';
+import { formatDate, toIsoDate } from '../../utilities/content/date';
+import { api } from '../../utilities/api/api';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useRating } from '../../utilities/hooks/useRating';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
-import { GuideControls } from './GuideControls';
 import { GuideForm } from './GuideForm';
 
 export function GuidePage() {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { id } = useParams();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: guide, error, isLoading, setData: setGuide } = useApi(
     (signal) => api.guides.get(id, signal),
@@ -43,6 +44,11 @@ export function GuidePage() {
     stopEditing();
   }
 
+  async function deleteGuide() {
+    await api.guides.remove(id);
+    navigate('/guides');
+  }
+
   return isMissing
     ? <NotFoundPage />
     : (
@@ -54,7 +60,12 @@ export function GuidePage() {
             </Button>
             {
               canEdit && !isEditing && (
-                <GuideControls id={id} title={guide.title} onEdit={startEditing} />
+                <ArticleControls
+                  title={guide.title}
+                  noun="guide"
+                  onEdit={startEditing}
+                  onDelete={deleteGuide}
+                />
               )
             }
           </Box>

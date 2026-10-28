@@ -4,8 +4,8 @@ import { useId, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
-import { sortOptions as defaultSortOptions, toSortedPath } from '../../utilities/sort';
+import { entrance } from '../../utilities/theme/motion';
+import { sortOptions as defaultSortOptions, toSortedPath } from '../../utilities/content/sort';
 import { cardKinds } from '../cards/cardKinds';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
 import { SortToggle } from '../filters/SortToggle';
@@ -40,7 +40,11 @@ export function Feed({
     <Box component="section" aria-labelledby={headingId} sx={styles.root}>
       <Box sx={styles.header}>
         <Typography variant="h2" id={headingId}>{title}</Typography>
-        <SortToggle options={sortOptions} value={sort} onChange={setSort} />
+        {
+          sortOptions.length > 1 && (
+            <SortToggle options={sortOptions} value={sort} onChange={setSort} />
+          )
+        }
       </Box>
       {
         isLoading
@@ -68,15 +72,19 @@ export function Feed({
                 )
               : null
       }
-      <Button
-        component={RouterLink}
-        to={toSortedPath(to, sort, sortOptions)}
-        variant="text"
-        endIcon={<ArrowForwardIcon />}
-        sx={styles.viewAll}
-      >
-        View all
-      </Button>
+      {
+        items?.length !== 0 && (
+          <Button
+            component={RouterLink}
+            to={toSortedPath(to, sort, sortOptions)}
+            variant="text"
+            endIcon={<ArrowForwardIcon />}
+            sx={styles.viewAll}
+          >
+            View all
+          </Button>
+        )
+      }
     </Box>
   );
 }
@@ -86,7 +94,7 @@ function getStyles(theme) {
     root: {
       display: 'flex',
       flexDirection: 'column',
-      gap: { xs: 0, sm: 0.5 },
+      gap: { xs: 0.75, sm: 0.5 },
     },
     // The sorts go under the title on phones, and across from it on wider screens.
     header: {

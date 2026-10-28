@@ -1,10 +1,10 @@
 import { Box, ButtonBase, Link, Rating, Skeleton, Typography } from '@mui/material';
 import { useState } from 'react';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { useToast } from '../../utilities/hooks/useToast';
-import { fade } from '../../utilities/motion';
+import { fade } from '../../utilities/theme/motion';
 
 export function RatingAverage({ rating, target, targetId, noun }) {
   const theme = useTheme();

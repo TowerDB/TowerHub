@@ -1,6 +1,7 @@
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Histories;
+using Tower.Server.Models.Items;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities.Changelogs;
 
@@ -8,6 +9,29 @@ namespace Tower.Server.Utilities.Extensions;
 
 public static class ItemExtensions
 {
+    /// <summary>The items that pass the filters, in their order.</summary>
+    public static IEnumerable<ItemDetails> Matching(this IEnumerable<ItemDetails> items, ItemFilters filters)
+    {
+        return items.Where(item =>
+            (filters.Search is null || item.Name.Contains(filters.Search, StringComparison.OrdinalIgnoreCase))
+            && (filters.Slot is null || item.Slot == filters.Slot)
+            && (filters.EternalSlug is null || item.EternalSlug == filters.EternalSlug)
+            && filters.Mechanics.All(name => item.Abilities.Any(ability => ability.Mechanics.Any(mechanic => string.Equals(mechanic.Name, name, StringComparison.OrdinalIgnoreCase)))));
+    }
+
+    /// <summary>The item as it's listed. The eternals give the name of the item's.</summary>
+    public static ItemSummary ToSummary(this ItemDetails item, IEnumerable<EternalDetails> eternals)
+    {
+        List<AbilityMechanicSummary> mechanics = item.Abilities
+            .SelectMany(ability => ability.Mechanics)
+            .GroupBy(mechanic => mechanic.Name)
+            .Select(group => group.First())
+            .OrderBy(mechanic => mechanic.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        string? eternalName = eternals.FirstOrDefault(eternal => eternal.Slug == item.EternalSlug)?.Name;
+        return new ItemSummary(item.Slug, item.Name, item.Slot, item.EternalSlug, eternalName, mechanics);
+    }
+
     /// <summary>Turns an item's history into a changelog subject, with the history of each of its abilities.</summary>
     public static Subject ToSubject(this ItemHistory item, Dictionary<int, List<IVersionSnapshot>> abilities)
     {

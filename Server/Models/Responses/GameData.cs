@@ -34,4 +34,13 @@ public class GameData
         ItemChangelogsBySlug = itemChangelogs;
         Timeline = timeline;
     }
+
+    /// <summary>The slugs of the eternals whose name starts with the text, ignoring case.</summary>
+    public List<string> GetEternalSlugs(string namePrefix)
+    {
+        return Eternals
+            .Where(eternal => eternal.Name.StartsWith(namePrefix, StringComparison.OrdinalIgnoreCase))
+            .Select(eternal => eternal.Slug)
+            .ToList();
+    }
 }

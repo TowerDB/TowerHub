@@ -1,4 +1,4 @@
-import { api } from '../api';
+import { api } from '../api/api';
 import { useApi } from './useApi';
 
 // Loads how a guide or build is rated, for the header's average and the box that rates it to

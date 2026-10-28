@@ -2,9 +2,9 @@ import { Box, Typography } from '@mui/material';
 import { ChangeList } from './ChangeList';
 import { IconTile } from '../items/IconTile';
 import { ItemLink } from '../links/ItemLink';
-import { formatDay } from '../../utilities/date';
+import { formatDay } from '../../utilities/content/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { getAbilityIcon, getEternalIcon, getItemIcon } from '../../utilities/gameArt';
+import { getAbilityIcon, getEternalIcon, getItemIcon } from '../../utilities/game/gameArt';
 
 const kindLabels = {
   Eternal: 'Eternal',

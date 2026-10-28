@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { ToastContext } from '../toastContext';
+import { ToastContext } from '../context/toastContext';
 
 // Returns showToast(message, severity = 'error'), which queues a toast.
 export function useToast() {

@@ -101,8 +101,10 @@ function FilterGridControls({ search, sort, count, isFiltered, onClear, children
           }
         </Box>
         {
-          Children.map(children, (child) => (
-            <Box sx={styles.filter(isOpen || Boolean(child?.props?.isActive))}>{child}</Box>
+          Children.toArray(children).map((child) => (
+            <Box key={child.key} sx={styles.filter(isOpen || Boolean(child.props.isActive))}>
+              {child}
+            </Box>
           ))
         }
         {

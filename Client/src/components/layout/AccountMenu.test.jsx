@@ -51,29 +51,35 @@ describe('AccountMenu', () => {
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
-  it('shows the signed-in user\'s Steam avatar and username without telling Steam which page it\'s on', async () => {
+  it('opens the account menu with the signed-in user\'s Steam avatar and profile link', async () => {
     renderMenu({ me: signedIn() });
 
-    const profile = await screen.findByRole('link', { name: /Ravah/ });
-    const avatar = within(profile).getByRole('img', { name: 'Ravah' });
+    const account = await screen.findByRole('button', { name: 'Account menu for Ravah' });
+    const avatar = within(account).getByRole('img', { name: 'Ravah' });
+    fireEvent.click(account);
 
-    expect(profile).toHaveAttribute('href', '/profile');
     expect(avatar).toHaveAttribute('src', ravah.avatarUrl);
     expect(avatar).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(screen.getByRole('menuitem', { name: 'Profile' })).toHaveAttribute('href', '/profile');
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    expect(screen.queryByText('Saved Builds')).not.toBeInTheDocument();
   });
 
   it('shows just the avatar until the user has a username', async () => {
     renderMenu({ me: Promise.resolve(Response.json({ ...ravah, username: null })) });
 
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Your avatar' })).toBeInTheDocument();
+    const account = await screen.findByRole('button', { name: 'Account menu' });
+    expect(within(account).getByRole('img', { name: 'Your avatar' })).toBeInTheDocument();
+    fireEvent.click(account);
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
     expect(screen.queryByText('Ravah')).not.toBeInTheDocument();
   });
 
   it('signs out and offers to sign in again', async () => {
     renderMenu({ me: signedIn() });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu for Ravah' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
 
     expect(await screen.findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' });
@@ -82,10 +88,12 @@ describe('AccountMenu', () => {
   it('stays signed in and shows a toast when signing out fails', async () => {
     renderMenu({ me: signedIn(), logout: Promise.resolve(new Response(null, { status: 500 })) });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu for Ravah' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
-    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Account menu for Ravah' }));
+    expect(screen.getByRole('menuitem', { name: 'Sign out' })).toBeInTheDocument();
   });
 
   it('shows a toast and offers to sign in when the account can\'t be loaded', async () => {

@@ -1,8 +1,8 @@
 import { Box, Skeleton, Typography } from '@mui/material';
 import { EternalLink } from '../../components/links/EternalLink';
-import { getItemIcon } from '../../utilities/gameArt';
+import { getItemIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 
 const nonEchoSlots = ['Anchor', 'Consumable'];
 

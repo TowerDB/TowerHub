@@ -5,7 +5,7 @@ import { CardSkeleton } from '../skeletons/CardSkeleton';
 import { useInView } from '../../utilities/hooks/useInView';
 import { usePreloadedVideos } from '../../utilities/hooks/usePreloadedVideos';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 
 export function Loadout({ groups, isLoading, skeletonCount = 5 }) {
   const theme = useTheme();

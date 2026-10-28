@@ -1,46 +1,85 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Divider, Skeleton, Stack, Typography } from '@mui/material';
-import { Link as RouterLink, useParams } from 'react-router';
-import fallbackImage from '../../assets/fallback.webp';
+import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
+import { ArticleControls } from '../../components/articles/ArticleControls';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/layout/PageMeta';
-import { api } from '../../utilities/api';
-import { formatDate, toIsoDate } from '../../utilities/date';
+import { api } from '../../utilities/api/api';
+import { formatDate, toIsoDate } from '../../utilities/content/date';
+import { getCoverImage } from '../../utilities/content/news';
 import { useApi } from '../../utilities/hooks/useApi';
+import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
+import { NewsArticleForm } from './NewsArticleForm';
 
 export function NewsArticlePage() {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { slug } = useParams();
-  const { data: article, error, isLoading } = useApi(
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { data: article, error, isLoading, setData: setArticle } = useApi(
     (signal) => api.news.get(slug, signal),
     slug,
   );
+  const { user } = useCurrentUser();
+  // The API says only an admin reading one of TowerHub's own articles can edit it.
+  const canEdit = Boolean(article?.canEdit && user);
+  const isEditing = canEdit && searchParams.has('edit');
+
+  function startEditing() {
+    setSearchParams({ edit: 'true' });
+  }
+
+  function stopEditing() {
+    setSearchParams({}, { replace: true });
+  }
+
+  function saved(savedArticle) {
+    setArticle(savedArticle);
+    stopEditing();
+  }
+
+  async function deleteArticle() {
+    await api.news.remove(article.id);
+    navigate('/news');
+  }
 
   return error?.status === 404
     ? <NotFoundPage />
     : (
-        <Stack sx={styles.root}>
+        <Stack sx={[styles.root, isEditing && styles.editing]}>
           <PageMeta title={article?.title} description={article?.summary} />
           <Box sx={styles.toolbar}>
             <Button component={RouterLink} to="/news" startIcon={<ArrowBackIcon />} sx={styles.button}>
               All news
             </Button>
+            {
+              canEdit && !isEditing && (
+                <ArticleControls
+                  title={article.title}
+                  noun="article"
+                  onEdit={startEditing}
+                  onDelete={deleteArticle}
+                />
+              )
+            }
           </Box>
           {
             isLoading
               ? <ArticleSkeleton />
               : article
-                ? (
-                    <>
-                      <Article article={article} />
-                      <CommentSection target="news" targetId={article.id} />
-                    </>
-                  )
+                ? isEditing
+                  ? <NewsArticleForm article={article} onSaved={saved} onCancel={stopEditing} />
+                  : (
+                      <>
+                        <Article article={article} />
+                        <CommentSection target="news" targetId={article.id} />
+                      </>
+                    )
                 : null
           }
         </Stack>
@@ -55,7 +94,7 @@ function Article({ article }) {
     <Box component="article" aria-labelledby="news-title">
       <Box
         component="img"
-        src={article.imageUrl || fallbackImage}
+        src={getCoverImage(article)}
         alt=""
         referrerPolicy="no-referrer"
         sx={styles.cover}
@@ -97,9 +136,15 @@ function getStyles(theme) {
       maxWidth: theme.tokens.layout.readingWidth,
       mx: 'auto',
     },
+    // The editor sets its own width, with room for the Markdown reference beside it.
+    editing: {
+      maxWidth: 'none',
+      mx: 0,
+    },
     toolbar: {
       display: 'flex',
       alignItems: 'center',
+      justifyContent: 'space-between',
       // Lines the back arrow up with the text below, past the button's own padding.
       ml: -1,
       ...entrance(theme, 0),

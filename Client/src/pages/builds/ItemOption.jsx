@@ -1,5 +1,5 @@
 import { Box } from '@mui/material';
-import { getItemIcon } from '../../utilities/gameArt';
+import { getItemIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // An item's name beside its icon, as shown in a picker's list.

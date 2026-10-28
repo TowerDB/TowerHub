@@ -5,7 +5,7 @@ import { AppProvider } from '../../components/providers/AppProvider';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
-import { formatDate, toIsoDate } from '../../utilities/date';
+import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { GuidePage } from './GuidePage';
 
 const ravah101 = {
@@ -286,14 +286,14 @@ describe('GuidePage', () => {
         guides: editable,
         me: creator,
         path: '/guides/7?edit=true',
-        api: { 'PUT /api/guides/7': ok({ detail: 'Only creators can write guides.' }, 403) },
+        api: { 'PUT /api/guides/7': ok({ detail: 'That eternal doesn\'t exist.' }, 400) },
       });
       await screen.findByRole('heading', { name: 'Edit your guide' });
       fill('Title', 'Ravah 201');
 
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('Only creators can write guides.');
+      expect(await screen.findByRole('alert')).toHaveTextContent('That eternal doesn\'t exist.');
       expect(field('Title')).toHaveValue('Ravah 201');
     });
 

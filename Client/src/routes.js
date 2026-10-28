@@ -30,6 +30,18 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/items/ItemsPage')).ItemsPage },
           },
           {
+            path: 'explore',
+            lazy: { Component: async () => (await import('./pages/explore/ExplorePage')).ExplorePage },
+          },
+          {
+            path: 'explore/items',
+            lazy: { Component: async () => (await import('./pages/items/ItemsPage')).ItemsPage },
+          },
+          {
+            path: 'explore/maps',
+            lazy: { Component: async () => (await import('./pages/explore/MapsPage')).MapsPage },
+          },
+          {
             path: 'items/:slug',
             lazy: { Component: async () => (await import('./pages/items/ItemPage')).ItemPage },
           },
@@ -50,6 +62,10 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/news/NewsPage')).NewsPage },
           },
           {
+            path: 'news/new',
+            lazy: { Component: async () => (await import('./pages/news/NewNewsArticlePage')).NewNewsArticlePage },
+          },
+          {
             path: 'news/:slug',
             lazy: { Component: async () => (await import('./pages/news/NewsArticlePage')).NewsArticlePage },
           },
@@ -67,7 +83,7 @@ export const routes = [
           },
           {
             path: 'profile',
-            lazy: { Component: async () => (await import('./pages/profile/ProfilePage')).ProfilePage },
+            lazy: { Component: async () => (await import('./pages/users/ProfilePage')).ProfilePage },
           },
           {
             path: 'users/:id',

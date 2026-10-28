@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatNumericDate } from '../../utilities/date';
+import { formatNumericDate } from '../../utilities/content/date';
 import { CurrentUserProvider } from '../providers/CurrentUserProvider';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { ToastProvider } from '../providers/ToastProvider';
@@ -342,13 +342,13 @@ describe('CommentSection', () => {
     renderSection({
       comments: [comment(1, { canDelete: true })],
       me: member,
-      api: { [`DELETE ${listUrl}/1`]: ok({ detail: 'Only a comment\'s author can delete it.' }, 403) },
+      api: { [`DELETE ${listUrl}/1`]: status(404) },
     });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Only a comment\'s author can delete it.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Try again later.');
     expect(screen.getByText('Comment 1')).toBeInTheDocument();
   });
 

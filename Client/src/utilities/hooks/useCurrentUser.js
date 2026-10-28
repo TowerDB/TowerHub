@@ -1,5 +1,5 @@
 import { useContext } from 'react';
-import { CurrentUserContext } from '../currentUserContext';
+import { CurrentUserContext } from '../context/currentUserContext';
 
 export function useCurrentUser() {
   const currentUser = useContext(CurrentUserContext);

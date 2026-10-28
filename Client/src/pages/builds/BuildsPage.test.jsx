@@ -24,7 +24,7 @@ const game = { eternals: [{ slug: 'ravah', name: 'Ravah' }], items: [] };
 
 // Answers each request for builds with its page of `builds`, or with `response` when given, and
 // /api/users/me with `me`, which is signed out unless given.
-function renderPage({ builds = allBuilds, response, me } = {}) {
+function renderPage({ builds = allBuilds, response, me, path = '/builds' } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => {
     if (url === '/api/users/me') {
       return Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }));
@@ -32,6 +32,10 @@ function renderPage({ builds = allBuilds, response, me } = {}) {
 
     if (url === '/api/system/gamedata') {
       return Promise.resolve(Response.json(game));
+    }
+
+    if (url.startsWith('/api/builds/authors')) {
+      return Promise.resolve(Response.json(['Vaton']));
     }
 
     const query = new URL(url, 'https://towerhub.io').searchParams;
@@ -45,7 +49,7 @@ function renderPage({ builds = allBuilds, response, me } = {}) {
       <ToastProvider>
         <AppProvider>
           <CurrentUserProvider>
-            <MemoryRouter>
+            <MemoryRouter initialEntries={[path]}>
               <BuildsPage />
             </MemoryRouter>
           </CurrentUserProvider>
@@ -123,6 +127,49 @@ describe('BuildsPage', () => {
       '/api/builds?search=Hunter&eternal=ravah&sort=latest&page=1&pageSize=9&tags=Mobile&tags=Nuker',
       expect.anything(),
     ));
+  });
+
+  it('asks the API for the builds of the author chosen from those the search finds', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Build 1' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const author = screen.getByRole('combobox', { name: /Author/ });
+    fireEvent.focus(author);
+    fireEvent.change(author, { target: { value: 'Vat' } });
+    fireEvent.click(await screen.findByRole('option', { name: 'Vaton' }));
+
+    expect(fetch).toHaveBeenCalledWith('/api/builds/authors?search=Vat', expect.anything());
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      '/api/builds?author=Vaton&sort=latest&page=1&pageSize=9',
+      expect.anything(),
+    ));
+  });
+
+  it('asks the API for the builds of the author in the address, until cleared', async () => {
+    renderPage({ path: '/builds?author=Ravah' });
+
+    await screen.findByRole('heading', { name: 'Build 1' });
+    expect(fetch).toHaveBeenCalledWith('/api/builds?author=Ravah&sort=latest&page=1&pageSize=9', expect.anything());
+    expect(screen.getByRole('combobox', { name: /Author/ })).toHaveValue('Ravah');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/builds?sort=latest&page=1&pageSize=9', expect.anything()));
+    // Phones show a filter that isn't set only once the filters are opened.
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    expect(screen.getByRole('combobox', { name: /Author/ })).toHaveValue('');
+  });
+
+  it('starts with the search, tags and eternal in the address', async () => {
+    renderPage({ path: '/builds?search=Hunter&tags=Mobile&tags=Nuker&eternal=ravah' });
+
+    await screen.findByRole('heading', { name: 'Build 1' });
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/builds?search=Hunter&eternal=ravah&sort=latest&page=1&pageSize=9&tags=Mobile&tags=Nuker',
+      expect.anything(),
+    );
+    expect(screen.getByRole('searchbox', { name: 'Search builds' })).toHaveValue('Hunter');
   });
 
   it('asks the API for the builds in the sort chosen, from the first page', async () => {

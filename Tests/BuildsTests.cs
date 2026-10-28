@@ -154,6 +154,57 @@ public class BuildsTests
     }
 
     [Test]
+    public async Task GetPage_KeepsTheAuthorsBuilds_IgnoringCase()
+    {
+        await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch, name: "Shadow Hunter");
+        await AddBuildAsync(await AddUserAsync("Vaton"), CurrentPatch, name: "Tank");
+        using HttpClient client = CreateClient();
+
+        PagedResults<BuildSummary>? results = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?author=%20RAVAH%20", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Shadow Hunter" }));
+            Assert.That(results.Total, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task GetAuthors_ListsEveryoneWhoPublishedABuild_OnceEach_Alphabetically_ContainingTheSearch()
+    {
+        User vaton = await AddUserAsync("Vaton");
+        await AddBuildAsync(vaton, CurrentPatch);
+        await AddBuildAsync(vaton, CurrentPatch);
+        await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch);
+        await AddUserAsync("Wanderer");
+        using HttpClient client = CreateClient();
+
+        List<string>? all = await client.GetFromJsonAsync<List<string>>("/api/builds/authors", Json);
+        List<string>? found = await client.GetFromJsonAsync<List<string>>("/api/builds/authors?search=%20AV%20", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(all, Is.EqualTo(new[] { "Ravah", "Vaton" }));
+            Assert.That(found, Is.EqualTo(new[] { "Ravah" }));
+        }
+    }
+
+    [Test]
+    public async Task GetAuthors_SuggestsAtMostTen()
+    {
+        for (int index = 0; index < 11; index++)
+        {
+            await AddBuildAsync(await AddUserAsync($"Author{index:D2}"), CurrentPatch);
+        }
+
+        using HttpClient client = CreateClient();
+
+        List<string>? authors = await client.GetFromJsonAsync<List<string>>("/api/builds/authors", Json);
+
+        Assert.That(authors, Is.EqualTo(Enumerable.Range(0, 10).Select(index => $"Author{index:D2}")));
+    }
+
+    [Test]
     public async Task GetPage_SortsByTrending_TheMostRatingsAndCommentsInTheLastWeekFirst_ThenTheNewest()
     {
         User author = await AddUserAsync("Ravah");
@@ -470,18 +521,19 @@ public class BuildsTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
-    [TestCase("Ravah", true, "You can't publish builds while you're banned.")]
-    [TestCase(null, false, "Choose a username before you publish a build.")]
-    public async Task Create_Returns403_ForABannedUser_OrOneWithNoUsername(string? username, bool isBanned, string detail)
+    [TestCase("Ravah", true)]
+    [TestCase(null, false)]
+    public async Task Create_Returns404_WithNoReason_ForABannedUser_OrOneWithNoUsername(string? username, bool isBanned)
     {
         using HttpClient client = CreateClient(await AddUserAsync(username, Role.User, isBanned));
 
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild());
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.That(await DetailOfAsync(response), Is.EqualTo(detail));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
         }
     }
 
@@ -612,7 +664,7 @@ public class BuildsTests
     }
 
     [Test]
-    public async Task Update_Returns403_ForSomeoneElsesBuild_AndChangesNothing()
+    public async Task Update_Returns404_ForSomeoneElsesBuild_AndChangesNothing()
     {
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), "0.19.0.2");
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", Role.Creator));
@@ -622,7 +674,7 @@ public class BuildsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(build?.Name, Is.EqualTo("Shadow Hunter"));
             Assert.That(build?.Patch, Is.EqualTo("0.19.0.2"));
         }
@@ -709,7 +761,7 @@ public class BuildsTests
         }
     }
 
-    [TestCase(Role.Creator, HttpStatusCode.Forbidden)]
+    [TestCase(Role.Creator, HttpStatusCode.NotFound)]
     [TestCase(Role.Admin, HttpStatusCode.NoContent)]
     public async Task Delete_LetsOnlyAnAdminDeleteSomeoneElsesBuild(Role role, HttpStatusCode expected)
     {

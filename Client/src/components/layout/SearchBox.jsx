@@ -2,11 +2,11 @@ import SearchIcon from '@mui/icons-material/Search';
 import { Autocomplete, Box, InputAdornment, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getEternalIcon, getItemIcon } from '../../utilities/gameArt';
+import { getEternalIcon, getItemIcon } from '../../utilities/game/gameArt';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useDebouncedValue } from '../../utilities/hooks/useDebouncedValue';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import { IconTile } from '../items/IconTile';
 
 const debounceMilliseconds = 250;
@@ -18,7 +18,7 @@ const listPadding = 1;
 
 // The header's search: eternals, items, guides, builds and news by name. The request waits until
 // typing pauses.
-export function SearchBox() {
+export function SearchBox({ inputRef, showShortcut = false, sx }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const navigate = useNavigate();
@@ -46,31 +46,48 @@ export function SearchBox() {
 
   return (
     <Autocomplete
+      id="header-search"
       options={data ?? []}
       value={null}
       inputValue={text}
       onInputChange={handleInputChange}
       onChange={handleChange}
       filterOptions={(options) => options}
+      // The end adornment below replaces the popup icon, so its space isn't kept for it.
+      forcePopupIcon={false}
       getOptionLabel={(option) => option.name}
       getOptionKey={getKey}
       loading={isWaiting}
       loadingText="Searching…"
       noOptionsText={text.trim().length < minLength ? `Type at least ${minLength} characters` : 'No results'}
       blurOnSelect
-      sx={styles.root}
+      sx={[styles.root, sx]}
       slotProps={{ paper: { sx: styles.paper }, listbox: { sx: styles.listbox } }}
       renderInput={(params) => (
         <TextField
           {...params}
+          inputRef={inputRef}
           size="small"
-          placeholder="Search..."
+          placeholder="Search guides, builds, Eternals..."
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Search' },
             input: {
               ...params.slotProps.input,
-              endAdornment: null,
+              endAdornment: showShortcut
+                ? (
+                    <InputAdornment position="end">
+                      <Box
+                        component="kbd"
+                        aria-label="Press / to focus search"
+                        title="Press / to focus search"
+                        sx={styles.shortcut}
+                      >
+                        /
+                      </Box>
+                    </InputAdornment>
+                  )
+                : null,
               startAdornment: (
                 <InputAdornment position="start">
                   <SearchIcon fontSize="small" />
@@ -129,6 +146,19 @@ function getStyles(theme) {
         height: theme.spacing(4.5),
         py: 0,
       },
+    },
+    shortcut: {
+      display: { xs: 'none', lg: 'inline-flex' },
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: theme.spacing(2.75),
+      minHeight: theme.spacing(2.75),
+      border: `1px solid ${theme.palette.divider}`,
+      borderRadius: theme.tokens.radius.sm,
+      color: theme.palette.text.secondary,
+      fontFamily: theme.tokens.fonts.mono,
+      fontSize: theme.typography.caption.fontSize,
+      lineHeight: 1,
     },
     paper: {
       mt: 1,

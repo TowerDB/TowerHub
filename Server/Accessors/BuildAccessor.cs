@@ -35,27 +35,30 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         return build.ToDetails(game.Timeline, user is not null && user.CanEditBuild(build.AuthorId));
     }
 
-    /// <summary>
-    /// One page of the builds, in the sort's order. The search keeps builds whose name contains it, ignoring case, the tags keep
-    /// builds that have every one of them, and the eternal keeps builds with an item that belongs to it. Each can be null or empty.
-    /// </summary>
-    public async Task<PagedResults<BuildSummary>> GetPageAsync(string? search, List<Tag> tags, string? eternalSlug, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
+    /// <summary>One page of the builds that pass the filters, in the sort's order.</summary>
+    public async Task<PagedResults<BuildSummary>> GetPageAsync(BuildFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
         IQueryable<Build> builds = db.Builds.AsNoTracking();
-        if (search is not null)
+        if (filters.Search is not null)
         {
-            string pattern = search.ToLikePattern();
+            string pattern = filters.Search.ToLikePattern();
             builds = builds.Where(build => EF.Functions.ILike(build.Name, pattern, StringExtensions.LikeEscape));
         }
 
-        foreach (Tag tag in tags.Distinct())
+        foreach (Tag tag in filters.Tags.Distinct())
         {
             builds = builds.Where(build => build.Tags.Any(buildTag => buildTag.Tag == tag));
         }
 
-        if (eternalSlug is not null)
+        if (filters.EternalSlug is not null)
         {
-            builds = builds.WhereUsesEternal(eternalSlug);
+            builds = builds.WhereUsesEternal(filters.EternalSlug);
+        }
+
+        if (filters.Author is not null)
+        {
+            string lowered = filters.Author.ToLowerInvariant();
+            builds = builds.Where(build => build.Author.Username!.ToLower() == lowered);
         }
 
         int total = await builds.CountAsync(cancellationToken);
