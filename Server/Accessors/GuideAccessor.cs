@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Guides;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
@@ -12,10 +13,39 @@ namespace Tower.Server.Accessors;
 
 public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCache gameCache, TimeProvider time) : RankedSortingAccessor<Guide>(time)
 {
-    /// <summary>One page of the guides, in the sort's order.</summary>
-    public async Task<PagedResults<GuideSummary>> GetPageAsync(Sort sort, int page, int pageSize, CancellationToken cancellationToken)
+    /// <summary>One page of the guides that pass the filters, in the sort's order.</summary>
+    public async Task<PagedResults<GuideSummary>> GetPageAsync(GuideFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
         IQueryable<Guide> guides = db.Guides.AsNoTracking();
+        if (filters.Search is not null)
+        {
+            string pattern = filters.Search.ToLikePattern();
+            guides = guides.Where(guide => EF.Functions.ILike(guide.Title, pattern, StringExtensions.LikeEscape));
+        }
+
+        if (filters.Category is not null)
+        {
+            string category = filters.Category.ToLowerInvariant();
+            if (category == GuideFilters.General)
+            {
+                guides = guides.Where(guide => guide.EternalId == null);
+            }
+            else if (category == GuideFilters.Eternal)
+            {
+                guides = guides.Where(guide => guide.EternalId != null);
+            }
+            else
+            {
+                guides = guides.Where(guide => guide.Eternal != null && guide.Eternal.Slug == category);
+            }
+        }
+
+        if (filters.Author is not null)
+        {
+            string lowered = filters.Author.ToLowerInvariant();
+            guides = guides.Where(guide => guide.Author.Username!.ToLower() == lowered);
+        }
+
         int total = await guides.CountAsync(cancellationToken);
         int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
         List<GuideSummary> items = await Sorted(guides, sort)
@@ -53,10 +83,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCac
         string pattern = text.ToLikePattern();
         // Eternal names are matched in memory, which spares the query a join through the latest versions.
         GameData game = await gameCache.GetAsync(cancellationToken, bypassCheck: true);
-        List<string> eternalSlugs = game.Eternals
-            .Where(eternal => eternal.Name.StartsWith(text, StringComparison.OrdinalIgnoreCase))
-            .Select(eternal => eternal.Slug)
-            .ToList();
+        List<string> eternalSlugs = game.GetEternalSlugs(text);
 
         return await db.Guides.AsNoTracking()
             .Where(guide => EF.Functions.ILike(guide.Title, pattern, StringExtensions.LikeEscape)

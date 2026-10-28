@@ -2,10 +2,10 @@ import ReplyIcon from '@mui/icons-material/ReplyOutlined';
 import { Avatar, Box, Button, ButtonBase, Collapse, Link, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { formatNumericDate, toIsoDate } from '../../utilities/date';
+import { formatNumericDate, toIsoDate } from '../../utilities/content/date';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { fade, highlight } from '../../utilities/motion';
+import { fade, highlight } from '../../utilities/theme/motion';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog';
 import { CommentForm } from './CommentForm';
 

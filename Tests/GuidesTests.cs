@@ -161,6 +161,102 @@ public class GuidesTests
     }
 
     [Test]
+    public async Task GetList_KeepsTheAuthorsGuides_IgnoringCase()
+    {
+        await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
+        await AddGuideAsync(await AddUserAsync("Vaton"), "Vaton 101", Morning.AddDays(1));
+        using HttpClient client = CreateClient();
+
+        PagedResults<GuideSummary>? page = await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?author=%20RAVAH%20", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page!.Items.Select(guide => guide.Title), Is.EqualTo(new[] { "Ravah 101" }));
+            Assert.That(page.Total, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task GetList_KeepsGuides_ByTitleOnly_IgnoringCase_AndTreatingWildcardsAsText()
+    {
+        User author = await AddUserAsync("Vaton");
+        await AddGuideAsync(author, "Opening moves", Morning.AddDays(3), eternalSlug: "ravah");
+        await AddGuideAsync(author, "RAVAH tips", Morning.AddDays(2));
+        await AddGuideAsync(author, "100% wins", Morning.AddDays(1));
+        await AddGuideAsync(author, "1000 ways", Morning);
+        using HttpClient client = CreateClient();
+
+        using (Assert.EnterMultipleScope())
+        {
+            // Neither a guide's eternal nor its summary ("Opening moves, in short.") is searched.
+            Assert.That(await TitlesOfAsync(client, "?search=ravah"), Is.EqualTo(new[] { "RAVAH tips" }));
+            Assert.That(await TitlesOfAsync(client, "?search=short"), Is.Empty);
+            Assert.That(await TitlesOfAsync(client, "?search=%20TIPS%20"), Is.EqualTo(new[] { "RAVAH tips" }));
+            Assert.That(await TitlesOfAsync(client, "?search=00%25"), Is.EqualTo(new[] { "100% wins" }));
+            Assert.That(await TitlesOfAsync(client, "?search=avah"), Is.EqualTo(new[] { "RAVAH tips" }));
+        }
+    }
+
+    [Test]
+    public async Task GetList_KeepsGuides_ByCategory_GeneralEternalOrAnEternalsSlug()
+    {
+        User author = await AddUserAsync("Vaton");
+        await AddGuideAsync(author, "Ravah 101", Morning.AddDays(2), eternalSlug: "ravah");
+        await AddGuideAsync(author, "Vaton 101", Morning.AddDays(1), eternalSlug: "vaton");
+        await AddGuideAsync(author, "Ranked basics", Morning);
+        using HttpClient client = CreateClient();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await TitlesOfAsync(client, "?category=general"), Is.EqualTo(new[] { "Ranked basics" }));
+            Assert.That(await TitlesOfAsync(client, "?category=Eternal"), Is.EqualTo(new[] { "Ravah 101", "Vaton 101" }));
+            Assert.That(await TitlesOfAsync(client, "?category=vaton"), Is.EqualTo(new[] { "Vaton 101" }));
+            Assert.That(await TitlesOfAsync(client, "?category=nobody"), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task GetList_CombinesFilters_AndCountsTheTotalAcrossPages()
+    {
+        User ravah = await AddUserAsync("Ravah");
+        User vaton = await AddUserAsync("Vaton");
+        await AddGuideAsync(ravah, "Combo one", Morning.AddDays(2), eternalSlug: "ravah");
+        await AddGuideAsync(ravah, "Combo two", Morning.AddDays(1), eternalSlug: "ravah");
+        await AddGuideAsync(vaton, "Combo three", Morning, eternalSlug: "ravah");
+        await AddGuideAsync(ravah, "Combo general", Morning);
+        using HttpClient client = CreateClient();
+
+        PagedResults<GuideSummary>? page = await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?search=combo&category=ravah&author=ravah&pageSize=1", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(page!.Items.Select(guide => guide.Title), Is.EqualTo(new[] { "Combo one" }));
+            Assert.That(page.Total, Is.EqualTo(2));
+        }
+    }
+
+    [Test]
+    public async Task GetAuthors_ListsThoseWhoHavePublished_OnceEach_Alphabetically_NarrowedBySearch()
+    {
+        User vaton = await AddUserAsync("Vaton");
+        User ravah = await AddUserAsync("Ravah");
+        await AddUserAsync("Quiet");
+        await AddGuideAsync(vaton, "One", Morning);
+        await AddGuideAsync(vaton, "Two", Morning);
+        await AddGuideAsync(ravah, "Three", Morning);
+        using HttpClient client = CreateClient();
+
+        List<string>? everyone = await client.GetFromJsonAsync<List<string>>("/api/guides/authors", Json);
+        List<string>? narrowed = await client.GetFromJsonAsync<List<string>>("/api/guides/authors?search=VAT", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(everyone, Is.EqualTo(new[] { "Ravah", "Vaton" }));
+            Assert.That(narrowed, Is.EqualTo(new[] { "Vaton" }));
+        }
+    }
+
+    [Test]
     public async Task GetList_SortsByTrending_TheMostRatingsAndCommentsInTheLastWeekFirst_ThenTheNewest()
     {
         User author = await AddUserAsync("Ravah");
@@ -533,6 +629,12 @@ public class GuidesTests
     private static string Words(int count)
     {
         return string.Join(' ', Enumerable.Repeat("word", count));
+    }
+
+    private static async Task<List<string>> TitlesOfAsync(HttpClient client, string query)
+    {
+        PagedResults<GuideSummary>? page = await client.GetFromJsonAsync<PagedResults<GuideSummary>>($"/api/guides{query}", Json);
+        return page!.Items.Select(guide => guide.Title).ToList();
     }
 
     private async Task<User> AddUserAsync(string? username, Role role = Role.Creator, bool isBanned = false)

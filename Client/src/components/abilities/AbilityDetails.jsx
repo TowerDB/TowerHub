@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { Fragment } from 'react';
-import { withUnits } from '../../utilities/abilityLevels';
+import { withUnits } from '../../utilities/game/abilityLevels';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { MechanicChip } from '../chips/MechanicChip';
 

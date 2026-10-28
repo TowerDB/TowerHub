@@ -3,9 +3,9 @@ import { Link as RouterLink } from 'react-router';
 import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { ShareButton } from '../../components/buttons/ShareButton';
-import { formatDate, toIsoDate } from '../../utilities/date';
+import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 
 // `rating` is what useRating returns.
 export function BuildHeader({ build, rating }) {

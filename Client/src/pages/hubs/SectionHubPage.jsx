@@ -38,6 +38,6 @@ function getStyles(theme) {
     description: {
       mt: 1,
       color: theme.palette.text.secondary,
-    }
+    },
   };
 }

@@ -18,7 +18,8 @@ const items = [
 ];
 
 const queryConfig = {
-  category: { initial: '', searchParam: 'category' },
+  category: { initial: '' },
+  tags: { initial: [] },
 };
 
 function createWrapper(path = '/') {
@@ -136,31 +137,69 @@ describe('useFilters', () => {
     expect(filters.current.values).toBe(before);
   });
 
-  it('initializes URL-backed filters from the query string and keeps other parameters', () => {
+  it('starts with the filters the address asks for, a list from its key repeated', () => {
     const result = renderHook(
       () => useFiltersWithLocation(queryConfig),
-      { wrapper: createWrapper('/news?category=Patch&sort=Recent') },
-    );
+      { wrapper: createWrapper('/news?category=Patch&tags=Mobile&tags=Nuker&sort=top') },
+    ).result;
 
-    expect(result.result.current.filters.bind('category').value).toBe('Patch');
+    expect(result.current.filters.values).toEqual({ category: 'Patch', tags: ['Mobile', 'Nuker'] });
+    expect(result.current.filters.bind('category').value).toBe('Patch');
+    expect(result.current.filters.isFiltered).toBe(true);
 
-    act(() => result.result.current.filters.setValue('category', 'Event'));
-
-    expect(result.result.current.location.search).toBe('?category=Event&sort=Recent');
-
-    act(() => result.result.current.filters.reset());
-
-    expect(result.result.current.location.search).toBe('?sort=Recent');
-    expect(result.result.current.filters.bind('category').value).toBe('');
+    settle();
+    expect(result.current.location.search).toBe('?category=Patch&tags=Mobile&tags=Nuker&sort=top');
   });
 
-  it('reads URL-backed filter changes when navigating between query strings', () => {
+  it('puts the filters in the address once they settle, keeping the rest, and leaves out initial values', () => {
+    const result = renderHook(
+      () => useFiltersWithLocation(queryConfig),
+      { wrapper: createWrapper('/news?category=Patch&sort=top') },
+    ).result;
+
+    act(() => result.current.filters.setValue('category', 'Event'));
+    expect(result.current.location.search).toBe('?category=Patch&sort=top');
+    settle();
+    expect(result.current.location.search).toBe('?category=Event&sort=top');
+    expect(result.current.filters.bind('category').value).toBe('Event');
+
+    act(() => result.current.filters.setValue('tags', ['Mobile', 'Nuker']));
+    settle();
+    expect(result.current.location.search).toBe('?category=Event&sort=top&tags=Mobile&tags=Nuker');
+
+    act(() => result.current.filters.reset());
+    settle();
+    expect(result.current.location.search).toBe('?sort=top');
+    expect(result.current.filters.values).toEqual({ category: '', tags: [] });
+  });
+
+  it('takes up the filters of an address it\'s led to, such as by a link', () => {
     const result = renderHook(
       () => useFiltersWithLocation(queryConfig),
       { wrapper: createWrapper('/news?category=Patch') },
-    );
+    ).result;
 
-    act(() => result.result.current.navigate('/news?category=Event'));
-    expect(result.result.current.filters.bind('category').value).toBe('Event');
+    act(() => result.current.navigate('/news?category=Event&tags=Mobile'));
+    expect(result.current.filters.bind('category').value).toBe('Event');
+    expect(result.current.filters.bind('tags').value).toEqual(['Mobile']);
+    settle();
+    expect(result.current.filters.values).toEqual({ category: 'Event', tags: ['Mobile'] });
+    expect(result.current.location.search).toBe('?category=Event&tags=Mobile');
+
+    act(() => result.current.navigate('/news'));
+    expect(result.current.filters.bind('category').value).toBe('');
+  });
+
+  it('keeps an unsettled input when only the rest of the address changes, such as the sort', () => {
+    const result = renderHook(
+      () => useFiltersWithLocation(queryConfig),
+      { wrapper: createWrapper('/news?category=Patch') },
+    ).result;
+
+    act(() => result.current.filters.setValue('category', 'Event'));
+    act(() => result.current.navigate('/news?category=Patch&sort=top', { replace: true }));
+    expect(result.current.filters.bind('category').value).toBe('Event');
+    settle();
+    expect(result.current.location.search).toBe('?category=Event&sort=top');
   });
 });

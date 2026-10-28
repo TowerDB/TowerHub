@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material';
-import { getUpgrades, toNumeral } from '../../utilities/abilityLevels';
+import { getUpgrades, toNumeral } from '../../utilities/game/abilityLevels';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // What each upgrade level adds to an item's abilities. Renders nothing when there are none.

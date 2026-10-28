@@ -1,4 +1,4 @@
-import { ItemCard } from '../components/cards/ItemCard';
+import { ItemCard } from '../../components/cards/ItemCard';
 import { getItemIcon, getItemVideo } from './gameArt';
 
 // An item as a Loadout entry. cardProps go to its ItemCard.

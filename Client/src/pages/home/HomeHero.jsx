@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import bannerSmall from '../../assets/hero-small.webp';
 import banner from '../../assets/hero.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 
 export function HomeHero() {
   const theme = useTheme();

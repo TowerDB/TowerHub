@@ -1,5 +1,5 @@
 import { Box, Chip, Typography } from '@mui/material';
-import { buildTags, maxTags } from '../../utilities/builds';
+import { buildTags, maxTags } from '../../utilities/game/builds';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function TagPicker({ value, onChange }) {

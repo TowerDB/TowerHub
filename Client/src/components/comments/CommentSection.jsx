@@ -1,7 +1,7 @@
 import { Box, Button, Link, Pagination, Skeleton, Stack, Typography } from '@mui/material';
 import { useRef, useState } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import {
   addComment,
   addReplies,
@@ -9,11 +9,11 @@ import {
   readPage,
   removeComment,
   replaceComment,
-} from '../../utilities/comments';
+} from '../../utilities/content/comments';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { CommentForm } from './CommentForm';
 import { CommentItem } from './CommentItem';
 

@@ -1,11 +1,49 @@
 import { Box } from '@mui/material';
+import { useParams } from 'react-router';
 import { PageMeta } from '../../components/layout/PageMeta';
+import { ProfileHeader, ProfileHeaderSkeleton } from '../../components/profile/ProfileHeader';
+import { UserFeeds } from '../../components/profile/UserFeeds';
+import { api } from '../../utilities/api/api';
+import { useApi } from '../../utilities/hooks/useApi';
+import { NotFoundPage } from '../errors/NotFoundPage';
 
-// Blank, and kept out of search results, until the user page is designed.
+// Kept out of search results, as robots.txt keeps crawlers off /users/.
 export function UserPage() {
-  return (
-    <Box component="section">
-      <PageMeta noIndex />
-    </Box>
-  );
+  const styles = getStyles();
+  const { id } = useParams();
+  const { data: profile, error, isLoading } = useApi((signal) => api.users.get(id, signal), id);
+
+  return error?.status === 404
+    ? <NotFoundPage />
+    : (
+        <Box component="section" sx={styles.root}>
+          <PageMeta
+            title={profile?.username}
+            description={profile ? `Guides and builds by ${profile.username} on TowerHub.` : undefined}
+            noIndex
+          />
+          {
+            isLoading
+              ? <ProfileHeaderSkeleton />
+              : profile
+                ? (
+                    <>
+                      <ProfileHeader user={profile} />
+                      <UserFeeds key={profile.id} username={profile.username} />
+                    </>
+                  )
+                : null
+          }
+        </Box>
+      );
+}
+
+function getStyles() {
+  return {
+    root: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 3,
+    },
+  };
 }

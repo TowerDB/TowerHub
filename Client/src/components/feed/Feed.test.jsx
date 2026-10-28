@@ -91,6 +91,14 @@ describe('Feed', () => {
     expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/posts');
   });
 
+  it('offers no sorts when it is given only one', () => {
+    const load = renderFeed({ sortOptions: [{ value: 'latest', label: 'Latest' }] });
+
+    expect(screen.queryByRole('group', { name: 'Sort' })).not.toBeInTheDocument();
+    expect(load).toHaveBeenCalledWith({ sort: 'latest', pageSize: 3 }, expect.any(AbortSignal));
+    expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/posts');
+  });
+
   it('starts in the sort it is given, and links to the whole list in it', () => {
     const load = renderFeed({ initialSort: 'trending' });
 
@@ -137,9 +145,16 @@ describe('Feed', () => {
     expect(screen.getByRole('progressbar', { name: 'Loading posts' })).toBeInTheDocument();
   });
 
-  it('says when there\'s nothing yet', async () => {
+  it('says when there\'s nothing yet, with no link to the whole list', async () => {
     renderFeed({ load: () => Promise.resolve({ items: [], total: 0 }) });
 
     expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'View all' })).not.toBeInTheDocument();
+  });
+
+  it('links to the whole list while it loads', () => {
+    renderFeed({ load: () => new Promise(() => {}) });
+
+    expect(screen.getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/posts');
   });
 });

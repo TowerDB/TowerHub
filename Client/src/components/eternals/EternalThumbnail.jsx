@@ -2,7 +2,7 @@ import { Box, Link, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { getThumbnail } from '../../utilities/gameArt';
+import { getThumbnail } from '../../utilities/game/gameArt';
 
 export function EternalThumbnail({ eternal }) {
   const theme = useTheme();

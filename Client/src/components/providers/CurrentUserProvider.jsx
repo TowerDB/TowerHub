@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { api, setSignedOutHandler } from '../../utilities/api';
-import { CurrentUserContext } from '../../utilities/currentUserContext';
+import { api, setSignedOutHandler } from '../../utilities/api/api';
+import { CurrentUserContext } from '../../utilities/context/currentUserContext';
 import { useApi } from '../../utilities/hooks/useApi';
 
 // Loads who's signed in once and shares it, so the header and the profile page agree.

@@ -75,6 +75,8 @@ const gradients = {
   ].join(', '),
   header: 'linear-gradient(180deg, rgba(8, 12, 22, 0.97), rgba(6, 9, 16, 0.95))',
   footer: 'linear-gradient(180deg, rgba(6, 9, 16, 0), rgba(6, 10, 20, 0.9))',
+  // A soft shadow along the bottom of a tab row, clear toward the top.
+  tabs: 'linear-gradient(0deg, rgba(0, 0, 0, 0.35), transparent)',
   accentBar: `linear-gradient(90deg, ${colors.teal}, ${colors.red})`,
   // Mask that fades the page backdrop in at the top and out toward the bottom.
   backdropMask: 'linear-gradient(180deg, transparent, black 20%, black 45%, transparent)',

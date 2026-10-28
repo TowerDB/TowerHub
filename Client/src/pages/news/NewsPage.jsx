@@ -1,9 +1,9 @@
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';
-import { categories, getNewsCard, newsSorts } from '../../utilities/news';
+import { categories, getNewsCard, newsSorts } from '../../utilities/content/news';
 import { SectionHubPage } from '../hubs/SectionHubPage';
 
 const categoryOptions = Object.entries(categories).map(([value, label]) => ({ value, label }));
@@ -11,7 +11,7 @@ const categoryOptions = Object.entries(categories).map(([value, label]) => ({ va
 // The server filters the news, so neither filter has a match of its own.
 const filterConfig = {
   search: { initial: '' },
-  category: { initial: '', searchParam: 'category' },
+  category: { initial: '' },
 };
 
 export function NewsPage() {

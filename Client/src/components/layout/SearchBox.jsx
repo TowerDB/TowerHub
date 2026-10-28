@@ -2,11 +2,11 @@ import SearchIcon from '@mui/icons-material/Search';
 import { Autocomplete, Box, InputAdornment, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { getEternalIcon, getItemIcon } from '../../utilities/gameArt';
+import { getEternalIcon, getItemIcon } from '../../utilities/game/gameArt';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useDebouncedValue } from '../../utilities/hooks/useDebouncedValue';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import { IconTile } from '../items/IconTile';
 
 const debounceMilliseconds = 250;

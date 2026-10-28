@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
@@ -9,10 +9,38 @@ import { ProfilePage } from './ProfilePage';
 const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://avatars.steamstatic.com/ravah_full.jpg', role: 'User' };
 const newUser = { ...ravah, username: null };
 
-// Answers /api/users/me with `me` (null for signed out), and the username save with `save`.
+const guide = {
+  id: 1,
+  title: 'Ravah 101',
+  summary: 'Getting started with Ravah.',
+  author: 'Ravah',
+  eternal: null,
+  publishedAt: '2026-10-01T09:00:00Z',
+  updatedAt: null,
+  readingMinutes: 4,
+};
+
+const build = {
+  id: 2,
+  name: 'Shadow Hunter',
+  author: 'Ravah',
+  tags: [],
+  publishedAt: '2026-10-15T09:00:00Z',
+  items: [],
+  setBonuses: [],
+};
+
+// Answers /api/users/me with `me` (null for signed out), the lists with one guide and one build,
+// and the username save with `save`.
 function renderPage({ me = ravah, save = null } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve(
-    url === '/api/users/me' ? me ? Response.json(me) : new Response(null, { status: 401 }) : save,
+    url === '/api/users/me'
+      ? me ? Response.json(me) : new Response(null, { status: 401 })
+      : url.startsWith('/api/guides')
+        ? Response.json({ items: [guide], total: 1 })
+        : url.startsWith('/api/builds')
+          ? Response.json({ items: [build], total: 1 })
+          : save,
   )));
   render(
     <ThemeProvider>
@@ -42,6 +70,27 @@ describe('ProfilePage', () => {
     expect(await screen.findByRole('heading', { name: 'Ravah' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Ravah' })).toHaveAttribute('referrerpolicy', 'no-referrer');
     expect(screen.queryByRole('textbox', { name: 'Username' })).not.toBeInTheDocument();
+  });
+
+  it('shows the user\'s newest guides and builds, with no sorts, each linking to all of theirs', async () => {
+    renderPage();
+
+    const guides = await screen.findByRole('region', { name: 'My Guides' });
+    expect(await within(guides).findByRole('heading', { name: 'Ravah 101' })).toBeInTheDocument();
+    expect(within(guides).getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/guides?author=Ravah');
+    const builds = screen.getByRole('region', { name: 'My Builds' });
+    expect(await within(builds).findByRole('heading', { name: 'Shadow Hunter' })).toBeInTheDocument();
+    expect(within(builds).getByRole('link', { name: 'View all' })).toHaveAttribute('href', '/builds?author=Ravah');
+    expect(screen.queryByRole('group', { name: 'Sort' })).not.toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/guides?author=Ravah&sort=latest&pageSize=3', expect.anything());
+    expect(fetch).toHaveBeenCalledWith('/api/builds?author=Ravah&sort=latest&pageSize=3', expect.anything());
+  });
+
+  it('shows no feeds to a user with no username, who can\'t have published anything', async () => {
+    renderPage({ me: newUser });
+
+    await screen.findByRole('textbox', { name: 'Username' });
+    expect(screen.queryByRole('region')).not.toBeInTheDocument();
   });
 
   it('asks a user with no username to choose one, and shows it once saved', async () => {

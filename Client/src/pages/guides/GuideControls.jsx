@@ -4,7 +4,7 @@ import { Box, Button } from '@mui/material';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function GuideControls({ id, title, onEdit }) {

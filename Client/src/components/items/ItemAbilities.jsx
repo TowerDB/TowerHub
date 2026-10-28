@@ -1,5 +1,5 @@
 import { Typography } from '@mui/material';
-import { getUpgrades } from '../../utilities/abilityLevels';
+import { getUpgrades } from '../../utilities/game/abilityLevels';
 import { AbilitySection } from '../abilities/AbilitySection';
 import { CardSection } from '../cards/CardSection';
 import { ItemUpgrades } from './ItemUpgrades';

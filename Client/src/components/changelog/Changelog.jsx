@@ -4,7 +4,7 @@ import { ChangelogPatch } from './ChangelogPatch';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useInView } from '../../utilities/hooks/useInView';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 
 const pageSize = 5;
 const skeletonCount = 2;

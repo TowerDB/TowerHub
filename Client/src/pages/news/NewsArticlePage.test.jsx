@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
-import { formatDate } from '../../utilities/date';
+import { formatDate } from '../../utilities/content/date';
 import { NewsArticlePage } from './NewsArticlePage';
 
 const article = {

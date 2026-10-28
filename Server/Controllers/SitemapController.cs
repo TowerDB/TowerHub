@@ -17,7 +17,7 @@ public class SitemapController(GameDataCache cache, GuideAccessor guides, BuildA
     // Every page with a fixed address, except private ones such as /profile.
     private static readonly string[] Pages =
     [
-        "/", "/eternals", "/items", "/builds", "/guides", "/news", "/explore", "/draft", "/privacy"
+        "/", "/eternals", "/items", "/builds", "/guides", "/news", "/explore", "/explore/maps", "/draft", "/privacy"
     ];
 
     [HttpGet("/sitemap.xml")]

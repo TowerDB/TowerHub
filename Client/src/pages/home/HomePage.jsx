@@ -1,10 +1,9 @@
 import { Box } from '@mui/material';
 import { Feed } from '../../components/feed/Feed';
 import { PageMeta } from '../../components/layout/PageMeta';
-import { api } from '../../utilities/api';
-import { getGuideCard } from '../../utilities/guides';
-import { getNewsCard, newsSorts } from '../../utilities/news';
-import { HomeExplore } from './HomeExplore';
+import { api } from '../../utilities/api/api';
+import { getGuideCard } from '../../utilities/content/guides';
+import { getNewsCard, newsSorts } from '../../utilities/content/news';
 import { HomeHero } from './HomeHero';
 
 const feedSize = 5;
@@ -50,7 +49,6 @@ export function HomePage() {
           getKey={(article) => article.slug}
           getCard={getNewsCard}
         />
-        <HomeExplore />
       </Box>
     </Box>
   );

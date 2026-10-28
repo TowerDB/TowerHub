@@ -1,6 +1,6 @@
 import { Box, Button, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
-import { maxCommentLength } from '../../utilities/comments';
+import { maxCommentLength } from '../../utilities/content/comments';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function CommentForm({ label, submitLabel, initialBody = '', onSubmit, onCancel, sx }) {

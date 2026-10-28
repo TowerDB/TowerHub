@@ -1,5 +1,5 @@
 import { formatDate } from './date';
-import { getCardArt } from './gameArt';
+import { getCardArt } from '../game/gameArt';
 
 export const maxTitleLength = 60;
 export const maxSummaryLength = 300;

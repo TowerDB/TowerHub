@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material';
 import { Fragment } from 'react';
-import { toNumeral, withUnits } from '../../utilities/abilityLevels';
+import { toNumeral, withUnits } from '../../utilities/game/abilityLevels';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function ChangeLine({ change, subjectKind, isCompact = false }) {

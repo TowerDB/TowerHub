@@ -15,7 +15,7 @@ import {
 import { NavLink } from 'react-router';
 import { useState } from 'react';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { Brand } from './Brand';
 import { navigationLinks } from './navigation';
 

@@ -5,11 +5,11 @@ import fallbackImage from '../../assets/fallback.webp';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/layout/PageMeta';
-import { api } from '../../utilities/api';
-import { formatDate, toIsoDate } from '../../utilities/date';
+import { api } from '../../utilities/api/api';
+import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
 
 export function NewsArticlePage() {

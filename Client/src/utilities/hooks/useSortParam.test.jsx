@@ -1,8 +1,8 @@
 import { act, renderHook } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { newsSorts } from '../news';
-import { sortOptions } from '../sort';
+import { newsSorts } from '../content/news';
+import { sortOptions } from '../content/sort';
 import { useSortParam } from './useSortParam';
 
 function renderSort(path, options = sortOptions) {

@@ -154,6 +154,57 @@ public class BuildsTests
     }
 
     [Test]
+    public async Task GetPage_KeepsTheAuthorsBuilds_IgnoringCase()
+    {
+        await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch, name: "Shadow Hunter");
+        await AddBuildAsync(await AddUserAsync("Vaton"), CurrentPatch, name: "Tank");
+        using HttpClient client = CreateClient();
+
+        PagedResults<BuildSummary>? results = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?author=%20RAVAH%20", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Shadow Hunter" }));
+            Assert.That(results.Total, Is.EqualTo(1));
+        }
+    }
+
+    [Test]
+    public async Task GetAuthors_ListsEveryoneWhoPublishedABuild_OnceEach_Alphabetically_ContainingTheSearch()
+    {
+        User vaton = await AddUserAsync("Vaton");
+        await AddBuildAsync(vaton, CurrentPatch);
+        await AddBuildAsync(vaton, CurrentPatch);
+        await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch);
+        await AddUserAsync("Wanderer");
+        using HttpClient client = CreateClient();
+
+        List<string>? all = await client.GetFromJsonAsync<List<string>>("/api/builds/authors", Json);
+        List<string>? found = await client.GetFromJsonAsync<List<string>>("/api/builds/authors?search=%20AV%20", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(all, Is.EqualTo(new[] { "Ravah", "Vaton" }));
+            Assert.That(found, Is.EqualTo(new[] { "Ravah" }));
+        }
+    }
+
+    [Test]
+    public async Task GetAuthors_SuggestsAtMostTen()
+    {
+        for (int index = 0; index < 11; index++)
+        {
+            await AddBuildAsync(await AddUserAsync($"Author{index:D2}"), CurrentPatch);
+        }
+
+        using HttpClient client = CreateClient();
+
+        List<string>? authors = await client.GetFromJsonAsync<List<string>>("/api/builds/authors", Json);
+
+        Assert.That(authors, Is.EqualTo(Enumerable.Range(0, 10).Select(index => $"Author{index:D2}")));
+    }
+
+    [Test]
     public async Task GetPage_SortsByTrending_TheMostRatingsAndCommentsInTheLastWeekFirst_ThenTheNewest()
     {
         User author = await AddUserAsync("Ravah");

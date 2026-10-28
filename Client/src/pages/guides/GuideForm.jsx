@@ -5,11 +5,11 @@ import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { ItemLinkCard } from '../../components/markdown/ItemLinkCard';
 import { MarkdownPreview } from '../../components/markdown/MarkdownPreview';
 import { MarkdownReference } from '../../components/markdown/MarkdownReference';
-import { api } from '../../utilities/api';
-import { maxSummaryLength, maxTitleLength } from '../../utilities/guides';
+import { api } from '../../utilities/api/api';
+import { maxSummaryLength, maxTitleLength } from '../../utilities/content/guides';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { findUnresolvedLinks } from '../../utilities/links';
+import { findUnresolvedLinks } from '../../utilities/content/links';
 
 const general = 'General';
 

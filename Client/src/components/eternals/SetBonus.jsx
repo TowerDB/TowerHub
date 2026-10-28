@@ -1,5 +1,5 @@
 import { Box, Typography } from '@mui/material';
-import { getSetBonusIcon } from '../../utilities/gameArt';
+import { getSetBonusIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function SetBonus({

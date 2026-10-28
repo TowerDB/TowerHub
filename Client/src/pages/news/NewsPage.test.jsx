@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
-import { formatDate } from '../../utilities/date';
+import { formatDate } from '../../utilities/content/date';
 import { NewsPage } from './NewsPage';
 
 // Twelve articles, newest first.

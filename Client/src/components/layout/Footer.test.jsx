@@ -18,6 +18,7 @@ describe('Footer', () => {
   it.each([
     ['Eternals', '/eternals'],
     ['Items', '/explore/items'],
+    ['Maps', '/explore/maps'],
     ['Guides', '/guides'],
     ['Builds', '/builds'],
     ['News', '/news'],

@@ -79,6 +79,18 @@ export const api = {
   },
 
   items: {
+    // A page of items, by slot then name, as { items, total }, where total counts every page. An
+    // item must have every mechanic chosen. Filters that aren't set are left out.
+    list: ({ search, slot, eternal, mechanics = [], page, pageSize }, signal) => {
+      const query = new URLSearchParams(
+        Object.entries({ search: search?.trim(), slot, eternal, page, pageSize })
+          .filter(([, value]) => value),
+      );
+      mechanics.forEach((mechanic) => query.append('mechanics', mechanic));
+      return request(`/api/items?${query}`, {
+        signal,
+      });
+    },
     changelog: (slug, signal) => request(`/api/items/${slug}/changelog`, {
       signal,
     }),
@@ -86,13 +98,22 @@ export const api = {
 
   guides: {
     // A page of guides in the sort's order, without their bodies, as { items, total }, where total
-    // counts every page.
-    list: ({ sort, page, pageSize }, signal) => {
-      const query = Object.entries({ sort, page, pageSize }).filter(([, value]) => value);
+    // counts every page. The category is general, eternal or an eternal's slug, and the author is a
+    // username. Filters that aren't set are left out.
+    list: ({ search, category, author, sort, page, pageSize }, signal) => {
+      const query = Object.entries(
+        { search: search?.trim(), category, author, sort, page, pageSize },
+      ).filter(([, value]) => value);
       return request(`/api/guides?${new URLSearchParams(query)}`, {
         signal,
       });
     },
+    // Up to 10 usernames of those who have published a guide, containing the search, in
+    // alphabetical order.
+    authors: (search, signal) => request(
+      `/api/guides/authors?${new URLSearchParams({ search: search.trim() })}`,
+      { signal },
+    ),
     get: (id, signal) => request(`/api/guides/${id}`, {
       signal,
       expected: [404],
@@ -113,10 +134,11 @@ export const api = {
 
   builds: {
     // A page of builds in the sort's order, as { items, total }, where total counts every page. A
-    // build must have every tag chosen. Filters that aren't set are left out.
-    list: ({ search, tags = [], eternal, sort, page, pageSize }, signal) => {
+    // build must have every tag chosen, and the author is a username. Filters that aren't set are
+    // left out.
+    list: ({ search, tags = [], eternal, author, sort, page, pageSize }, signal) => {
       const query = new URLSearchParams(
-        Object.entries({ search: search?.trim(), eternal, sort, page, pageSize })
+        Object.entries({ search: search?.trim(), eternal, author, sort, page, pageSize })
           .filter(([, value]) => value),
       );
       tags.forEach((tag) => query.append('tags', tag));
@@ -124,6 +146,12 @@ export const api = {
         signal,
       });
     },
+    // Up to 10 usernames of those who have published a build, containing the search, in
+    // alphabetical order.
+    authors: (search, signal) => request(
+      `/api/builds/authors?${new URLSearchParams({ search: search.trim() })}`,
+      { signal },
+    ),
     // The build with its items as of its patch, what has changed since, and the items no longer
     // in the game.
     get: (id, signal) => request(`/api/builds/${id}`, {
@@ -208,6 +236,12 @@ export const api = {
     me: (signal) => request('/api/users/me', {
       signal,
       expected: [401],
+    }),
+    // Anyone's username and avatar. Refuses with a 404 for a user who doesn't exist or has no
+    // username, which the page shows itself.
+    get: (id, signal) => request(`/api/users/${encodeURIComponent(id)}`, {
+      signal,
+      expected: [404],
     }),
     // Refuses with a 409 when someone already has the username, which the form shows itself.
     setUsername: (username) => request('/api/users/me/username', {

@@ -83,19 +83,7 @@ describe('HomePage', () => {
 
     expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('Master Arkheron. Build your strategy.');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
-      .toEqual(['Featured Guides', 'Featured Builds', 'Latest News', 'Explore more on TowerHub']);
-  });
-
-  it('ends with cards for what else TowerHub offers', () => {
-    renderPage();
-
-    const explore = screen.getByRole('region', { name: 'Explore more on TowerHub' });
-    const draft = within(explore).getByRole('heading', { name: 'Draft tool' }).closest('li');
-    expect(within(draft).getByText('Coming soon')).toBeInTheDocument();
-    expect(within(draft).queryByRole('link')).not.toBeInTheDocument();
-    const discord = within(explore).getByRole('link', { name: /Join our Discord/ });
-    expect(discord).toHaveAttribute('href', 'https://discord.gg/XxHMzADqUE');
-    expect(discord).toHaveAttribute('target', '_blank');
+      .toEqual(['Featured Guides', 'Featured Builds', 'Latest News']);
   });
 
   it.each([

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { formatNumericDate } from '../../utilities/date';
+import { formatNumericDate } from '../../utilities/content/date';
 import { CurrentUserProvider } from '../providers/CurrentUserProvider';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { ToastProvider } from '../providers/ToastProvider';

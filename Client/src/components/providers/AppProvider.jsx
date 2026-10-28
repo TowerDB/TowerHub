@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { api } from '../../utilities/api';
-import { AppContext } from '../../utilities/appContext';
+import { api } from '../../utilities/api/api';
+import { AppContext } from '../../utilities/context/appContext';
 import { useApi } from '../../utilities/hooks/useApi';
 
 export function AppProvider({ children }) {

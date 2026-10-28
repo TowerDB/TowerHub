@@ -5,15 +5,15 @@ import { Changelog } from '../../components/changelog/Changelog';
 import { ItemAbilities } from '../../components/items/ItemAbilities';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { ShowcaseRow } from '../../components/items/ShowcaseRow';
-import { api } from '../../utilities/api';
+import { api } from '../../utilities/api/api';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useInView } from '../../utilities/hooks/useInView';
 import { usePreloadedVideos } from '../../utilities/hooks/usePreloadedVideos';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { entrance } from '../../utilities/motion';
+import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
 import { ItemPageHeader } from './ItemPageHeader';
-import { getItemVideo } from '../../utilities/gameArt';
+import { getItemVideo } from '../../utilities/game/gameArt';
 
 export function ItemPage() {
   const theme = useTheme();

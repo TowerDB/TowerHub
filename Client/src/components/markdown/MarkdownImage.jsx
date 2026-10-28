@@ -1,6 +1,6 @@
 import { Box } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { isLoadableImage } from '../../utilities/links';
+import { isLoadableImage } from '../../utilities/content/links';
 
 // An image from another site loads from there, which sees the reader's IP address, as the privacy
 // policy says. no-referrer keeps that site from learning which page they're on. A src that isn't
