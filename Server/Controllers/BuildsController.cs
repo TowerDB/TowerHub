@@ -16,9 +16,6 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
-    private const string Banned = "You can't publish builds while you're banned.";
-    private const string NoUsername = "Choose a username before you publish a build.";
-    private const string CannotEdit = "Only the build's author or an admin can do this.";
     private const string UnknownItem = "That item doesn't exist.";
     private const string SameWeaponTwice = "A build can't have the same weapon twice.";
 
@@ -78,13 +75,9 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         {
             return Unauthorized();
         }
-        else if (user.IsBanned)
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: Banned);
-        }
         else if (!user.CanPublishBuilds())
         {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: NoUsername);
+            return NotFound();
         }
 
         GameTimeline timeline = (await cache.GetAsync(cancellationToken)).Timeline;
@@ -112,13 +105,9 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         }
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null)
+        if (authorId is null || !user.CanEditBuild(authorId.Value))
         {
             return NotFound();
-        }
-        else if (!user.CanEditBuild(authorId.Value))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
         }
 
         GameTimeline timeline = (await cache.GetAsync(cancellationToken)).Timeline;
@@ -149,13 +138,9 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         }
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null)
+        if (authorId is null || !user.CanEditBuild(authorId.Value))
         {
             return NotFound();
-        }
-        else if (!user.CanEditBuild(authorId.Value))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
         }
 
         await builds.DeleteAsync(id, cancellationToken);

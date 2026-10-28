@@ -521,18 +521,19 @@ public class BuildsTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
-    [TestCase("Ravah", true, "You can't publish builds while you're banned.")]
-    [TestCase(null, false, "Choose a username before you publish a build.")]
-    public async Task Create_Returns403_ForABannedUser_OrOneWithNoUsername(string? username, bool isBanned, string detail)
+    [TestCase("Ravah", true)]
+    [TestCase(null, false)]
+    public async Task Create_Returns404_WithNoReason_ForABannedUser_OrOneWithNoUsername(string? username, bool isBanned)
     {
         using HttpClient client = CreateClient(await AddUserAsync(username, Role.User, isBanned));
 
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild());
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.That(await DetailOfAsync(response), Is.EqualTo(detail));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
         }
     }
 
@@ -663,7 +664,7 @@ public class BuildsTests
     }
 
     [Test]
-    public async Task Update_Returns403_ForSomeoneElsesBuild_AndChangesNothing()
+    public async Task Update_Returns404_ForSomeoneElsesBuild_AndChangesNothing()
     {
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), "0.19.0.2");
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", Role.Creator));
@@ -673,7 +674,7 @@ public class BuildsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(build?.Name, Is.EqualTo("Shadow Hunter"));
             Assert.That(build?.Patch, Is.EqualTo("0.19.0.2"));
         }
@@ -760,7 +761,7 @@ public class BuildsTests
         }
     }
 
-    [TestCase(Role.Creator, HttpStatusCode.Forbidden)]
+    [TestCase(Role.Creator, HttpStatusCode.NotFound)]
     [TestCase(Role.Admin, HttpStatusCode.NoContent)]
     public async Task Delete_LetsOnlyAnAdminDeleteSomeoneElsesBuild(Role role, HttpStatusCode expected)
     {

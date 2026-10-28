@@ -62,6 +62,10 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/news/NewsPage')).NewsPage },
           },
           {
+            path: 'news/new',
+            lazy: { Component: async () => (await import('./pages/news/NewNewsArticlePage')).NewNewsArticlePage },
+          },
+          {
             path: 'news/:slug',
             lazy: { Component: async () => (await import('./pages/news/NewsArticlePage')).NewsArticlePage },
           },

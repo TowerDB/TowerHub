@@ -1,6 +1,7 @@
 import BuildIcon from '@mui/icons-material/Build';
 import DiamondIcon from '@mui/icons-material/Diamond';
 import MapIcon from '@mui/icons-material/Map';
+import PestControlIcon from '@mui/icons-material/PestControl';
 import { Box, Chip, Typography } from '@mui/material';
 import { useId } from 'react';
 import { Card } from '../../components/cards/Card';
@@ -34,6 +35,14 @@ export function ExplorePage() {
               Title="Maps"
               description="Explore the maps of Arkheron."
               to="/explore/maps"
+            />
+            <ExploreCard
+              id="explore-monsters"
+              order={2}
+              Icon={PestControlIcon}
+              Title="Monsters"
+              Tags={<Chip variant="label" label="Coming soon" size="small" />}
+              description="The monsters of Arkheron are coming soon."
             />
           </Box>
         </ExploreSection>

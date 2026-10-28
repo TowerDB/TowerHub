@@ -153,19 +153,19 @@ public class RatingsTests
     }
 
     [Test]
-    public async Task Put_Returns403_ForABannedUser()
+    public async Task Put_Returns404_ForABannedUser()
     {
         int guide = await AddTargetAsync(RatingTarget.Guides, await AddUserAsync("Ravah"));
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", isBanned: true));
 
         using HttpResponseMessage response = await client.PutAsJsonAsync(Url(RatingTarget.Guides, guide), new { value = 3 });
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     [TestCase(RatingTarget.Guides)]
     [TestCase(RatingTarget.Builds)]
-    public async Task Put_Returns403_ForTheAuthorsOwnWork(RatingTarget target)
+    public async Task Put_Returns404_ForTheAuthorsOwnWork(RatingTarget target)
     {
         User author = await AddUserAsync("Ravah");
         int targetId = await AddTargetAsync(target, author);
@@ -176,7 +176,7 @@ public class RatingsTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(summary?.CanRate, Is.False);
         }
     }

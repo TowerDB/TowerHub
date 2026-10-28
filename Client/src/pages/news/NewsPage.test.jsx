@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
 import { formatDate } from '../../utilities/content/date';
@@ -17,9 +18,18 @@ const allArticles = Array.from({ length: 12 }, (_, index) => ({
   imageUrl: index === 0 ? 'https://clan.akamai.steamstatic.com/images/1/cover.png' : null,
 }));
 
-// Answers each request for the news with its page of `articles`, or with `response` when given.
-function renderPage({ articles = allArticles, response, path = '/news' } = {}) {
+function user(role) {
+  return { id: 1, username: 'Ravah', avatarUrl: null, role };
+}
+
+// Answers /api/users/me with `me`, which is signed out unless given, and each request for the news
+// with its page of `articles`, or with `response` when given.
+function renderPage({ articles = allArticles, response, me, path = '/news' } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => {
+    if (url === '/api/users/me') {
+      return Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }));
+    }
+
     const query = new URL(url, 'https://towerhub.io').searchParams;
     const page = Number(query.get('page'));
     const pageSize = Number(query.get('pageSize'));
@@ -29,14 +39,20 @@ function renderPage({ articles = allArticles, response, path = '/news' } = {}) {
   render(
     <ThemeProvider>
       <ToastProvider>
-        <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="news" element={<NewsPage />} />
-          </Routes>
-        </MemoryRouter>
+        <CurrentUserProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <Routes>
+              <Route path="news" element={<NewsPage />} />
+            </Routes>
+          </MemoryRouter>
+        </CurrentUserProvider>
       </ToastProvider>
     </ThemeProvider>,
   );
+}
+
+async function settle() {
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 }
 
 function titles() {
@@ -150,5 +166,29 @@ describe('NewsPage', () => {
     renderPage({ articles: [] });
 
     expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument();
+  });
+
+  it('offers an admin a new post', async () => {
+    renderPage({ me: user('Admin') });
+
+    expect(await screen.findByRole('link', { name: 'New post' })).toHaveAttribute('href', '/news/new');
+  });
+
+  it('lets an admin with no username post, as it\'s published as TowerHub Official', async () => {
+    renderPage({ me: { ...user('Admin'), username: null } });
+
+    expect(await screen.findByRole('link', { name: 'New post' })).not.toHaveAttribute('aria-disabled');
+  });
+
+  it.each([
+    ['a creator', user('Creator')],
+    ['a reader', user('User')],
+    ['a visitor who isn\'t signed in', undefined],
+  ])('offers %s no posting', async (label, me) => {
+    renderPage({ me });
+
+    await screen.findByRole('heading', { name: 'Article 1' });
+    await settle();
+    expect(screen.queryByRole('link', { name: 'New post' })).not.toBeInTheDocument();
   });
 });

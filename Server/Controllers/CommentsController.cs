@@ -51,15 +51,7 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
         {
             return Unauthorized();
         }
-        else if (user.IsBanned)
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "You can't comment while you're banned.");
-        }
-        else if (!user.CanComment())
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "Choose a username before you comment.");
-        }
-        else if (!await comments.TargetExistsAsync(target, targetId, cancellationToken))
+        else if (!user.CanComment() || !await comments.TargetExistsAsync(target, targetId, cancellationToken))
         {
             return NotFound();
         }
@@ -96,13 +88,9 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
         }
 
         CommentLookup? comment = await comments.FindAsync(target, targetId, id, cancellationToken);
-        if (comment is null)
+        if (comment is null || !user.CanEditComment(comment.AuthorId))
         {
             return NotFound();
-        }
-        else if (!user.CanEditComment(comment.AuthorId))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "Only a comment's author can edit it.");
         }
 
         await comments.UpdateAsync(target, targetId, id, request.Body, cancellationToken);
@@ -127,13 +115,9 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
         }
 
         CommentLookup? comment = await comments.FindAsync(target, targetId, id, cancellationToken);
-        if (comment is null)
+        if (comment is null || !user.CanDeleteComment(comment.AuthorId))
         {
             return NotFound();
-        }
-        else if (!user.CanDeleteComment(comment.AuthorId))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "Only a comment's author or an admin can delete it.");
         }
 
         return new CommentRemoval(await comments.DeleteAsync(target, targetId, id, cancellationToken));

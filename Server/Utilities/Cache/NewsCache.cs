@@ -6,8 +6,8 @@ namespace Tower.Server.Utilities.Cache;
 /// Keeps the news in step with Arkheron's announcements on Steam, without a background job. A request for the news checks
 /// Steam once 30 minutes have passed since the last check, and imports anything new before it reads. Requests that arrive
 /// during a check wait for it rather than start another. It also holds the 10 most recently read articles, each for 24
-/// hours at most (see <see cref="LruCache{TKey, TValue}"/>, under <c>Cache:News</c>). An import that changes a cached
-/// article drops it.
+/// hours at most (see <see cref="LruCache{TKey, TValue}"/>, under <c>Cache:News</c>), with CanEdit false, as it depends
+/// on who is reading. An import or edit that changes a cached article drops it, as does deleting it.
 /// </summary>
 public class NewsCache(IServiceScopeFactory scopes, TimeProvider time, ILogger<NewsCache> logger, IConfiguration configuration)
 {
@@ -26,6 +26,11 @@ public class NewsCache(IServiceScopeFactory scopes, TimeProvider time, ILogger<N
     public void SetArticle(NewsArticleDetails article)
     {
         _articles.Set(article.Slug, article);
+    }
+
+    public void RemoveArticle(string slug)
+    {
+        _articles.Remove(slug);
     }
 
     /// <summary>Checks Steam if it's time, and waits for a check underway. When Steam can't be read, the news stays as it was until the next check.</summary>

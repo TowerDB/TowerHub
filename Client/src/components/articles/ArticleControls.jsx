@@ -2,23 +2,21 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import { Box, Button } from '@mui/material';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
-import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
-import { api } from '../../utilities/api/api';
+import { ConfirmDialog } from '../dialogs/ConfirmDialog';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-export function GuideControls({ id, title, onEdit }) {
+// Edit and Delete for a guide or news article, asking before it deletes. `onDelete` deletes it
+// and leaves the page; when it throws, the article stays.
+export function ArticleControls({ title, noun, onEdit, onDelete }) {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const navigate = useNavigate();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   async function confirmDelete() {
     setIsDeleting(true);
     try {
-      await api.guides.remove(id);
-      navigate('/guides');
+      await onDelete();
     }
     catch {
       setIsDeleting(false);
@@ -41,7 +39,7 @@ export function GuideControls({ id, title, onEdit }) {
       </Button>
       <ConfirmDialog
         open={isConfirmingDelete}
-        title="Delete guide"
+        title={`Delete ${noun}`}
         message={`Delete "${title}"? This can't be undone.`}
         isLoading={isDeleting}
         onConfirm={confirmDelete}

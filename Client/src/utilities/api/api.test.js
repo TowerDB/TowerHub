@@ -40,10 +40,10 @@ describe('api', () => {
   });
 
   it('throws the API\'s reason for refusing', async () => {
-    stubFetch(Promise.resolve(Response.json({ detail: 'Only creators can write guides.' }, { status: 403 })));
+    stubFetch(Promise.resolve(Response.json({ detail: 'That eternal doesn\'t exist.' }, { status: 400 })));
 
     await expect(api.guides.create({}))
-      .rejects.toMatchObject({ message: 'Only creators can write guides.', status: 403 });
+      .rejects.toMatchObject({ message: 'That eternal doesn\'t exist.', status: 400 });
   });
 
   it('throws the first validation error', async () => {

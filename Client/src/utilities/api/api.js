@@ -188,6 +188,19 @@ export const api = {
       signal,
       expected: [404],
     }),
+    // Each resolves to the saved article, published as TowerHub Official whichever admin wrote it.
+    // Only TowerHub's own articles can be updated or removed, never Steam's announcements.
+    create: (article) => request('/api/news', {
+      method: 'POST',
+      body: article,
+    }),
+    update: (id, article) => request(`/api/news/${id}`, {
+      method: 'PUT',
+      body: article,
+    }),
+    remove: (id) => request(`/api/news/${id}`, {
+      method: 'DELETE',
+    }),
   },
 
   // `target` is news, guides or builds, and `targetId` the article's, guide's or build's Id.

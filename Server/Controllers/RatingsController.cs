@@ -37,17 +37,14 @@ public class RatingsController(RatingAccessor ratings, UserAccessor userAccessor
         }
         else if (!user.CanRate())
         {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "You can't rate while you're banned.");
-        }
-
-        int? authorId = await ratings.GetAuthorIdAsync(target, targetId, cancellationToken);
-        if (authorId is null)
-        {
             return NotFound();
         }
-        else if (authorId == user.Id)
+
+        // Authors can't rate their own work.
+        int? authorId = await ratings.GetAuthorIdAsync(target, targetId, cancellationToken);
+        if (authorId is null || authorId == user.Id)
         {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "You can't rate your own work.");
+            return NotFound();
         }
 
         await ratings.SetAsync(target, targetId, user.Id, request.Value, cancellationToken);

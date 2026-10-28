@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
@@ -11,6 +12,9 @@ namespace Tower.Server.Accessors;
 
 public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider time) : SortingAccessor<NewsArticle>(time)
 {
+    /// <summary>The account V1__Initial.sql adds to publish TowerHub's own news.</summary>
+    public const string TowerHubOfficial = "TowerHub Official";
+
     /// <summary>
     /// One page of the news, in the sort's order, after bringing in Steam's new announcements when it's time to check. The search
     /// keeps articles whose title contains it, ignoring case, and the category keeps only that category. Either can be null.
@@ -55,26 +59,93 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
             .ToListAsync(cancellationToken);
     }
 
-    /// <summary>Null when there's no such article.</summary>
-    public async Task<NewsArticleDetails?> GetAsync(string slug, CancellationToken cancellationToken)
+    /// <summary>Null when there's no such article. The user is null when no one is signed in.</summary>
+    public async Task<NewsArticleDetails?> GetAsync(string slug, CurrentUser? user, CancellationToken cancellationToken)
     {
-        NewsArticleDetails? cached = newsCache.GetArticle(slug);
-        if (cached is not null)
+        NewsArticleDetails? details = newsCache.GetArticle(slug);
+        if (details is null)
         {
-            return cached;
-        }
+            string lowered = slug.ToLowerInvariant();
+            details = await db.NewsArticles.AsNoTracking()
+                .Where(article => article.Slug.ToLower() == lowered)
+                .Select(article => new NewsArticleDetails(article.Id, article.Slug, article.Category, article.Title, article.Summary, article.Author.Username!, article.PublishedAt, article.ImageUrl, article.Body, false))
+                .SingleOrDefaultAsync(cancellationToken);
+            if (details is null)
+            {
+                return null;
+            }
 
-        string lowered = slug.ToLowerInvariant();
-        NewsArticleDetails? details = await db.NewsArticles.AsNoTracking()
-            .Where(article => article.Slug.ToLower() == lowered)
-            .Select(article => new NewsArticleDetails(article.Id, article.Slug, article.Category, article.Title, article.Summary, article.Author.Username!, article.PublishedAt, article.ImageUrl, article.Body))
-            .SingleOrDefaultAsync(cancellationToken);
-        if (details is not null)
-        {
             newsCache.SetArticle(details);
         }
 
-        return details;
+        // IsTowerHubArticleAsync says the same.
+        bool isTowerHubArticle = details.Author == TowerHubOfficial;
+        return details with { CanEdit = user is not null && user.CanPostNews() && isTowerHubArticle };
+    }
+
+    /// <summary>
+    /// Whether the article exists and is TowerHub's own, which admins can edit and delete. Steam's announcements stay as Steam
+    /// has them, as the next import would undo an edit.
+    /// </summary>
+    public async Task<bool> IsTowerHubArticleAsync(int id, CancellationToken cancellationToken)
+    {
+        return await db.NewsArticles.AsNoTracking()
+            .AnyAsync(article => article.Id == id && article.Author.Username == TowerHubOfficial, cancellationToken);
+    }
+
+    /// <summary>Publishes the article now as TowerHub's own news, by TowerHub Official whoever wrote it, and returns its slug.</summary>
+    public async Task<string> CreateAsync(ArticleRequest request, CancellationToken cancellationToken)
+    {
+        string title = request.Title.Trim();
+        int authorId = await db.Users.Where(user => user.Username == TowerHubOfficial).Select(user => user.Id).SingleAsync(cancellationToken);
+        HashSet<string> slugs = await db.NewsArticles.GetTakenSlugsAsync(cancellationToken);
+        NewsArticle article = new()
+        {
+            Slug = Slugs.Claim(title, slugs),
+            Category = NewsCategory.News,
+            AuthorId = authorId,
+            Title = title,
+            Summary = request.Summary.Trim(),
+            Body = request.Body.Trim(),
+            PublishedAt = Time.GetUtcNow(),
+        };
+        db.NewsArticles.Add(article);
+        await db.SaveChangesAsync(cancellationToken);
+        return article.Slug;
+    }
+
+    /// <summary>
+    /// Replaces the article's contents and returns its slug, which stays the same so links to it keep working. Its author and
+    /// publish date stay the same too. Null when there's no such article.
+    /// </summary>
+    public async Task<string?> UpdateAsync(int id, ArticleRequest request, CancellationToken cancellationToken)
+    {
+        NewsArticle? article = await db.NewsArticles.SingleOrDefaultAsync(existing => existing.Id == id, cancellationToken);
+        if (article is null)
+        {
+            return null;
+        }
+
+        article.Title = request.Title.Trim();
+        article.Summary = request.Summary.Trim();
+        article.Body = request.Body.Trim();
+        await db.SaveChangesAsync(cancellationToken);
+        newsCache.RemoveArticle(article.Slug);
+        return article.Slug;
+    }
+
+    /// <summary>Deletes the article and, with it, its comments.</summary>
+    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
+    {
+        NewsArticle? article = await db.NewsArticles.SingleOrDefaultAsync(existing => existing.Id == id, cancellationToken);
+        if (article is null)
+        {
+            return;
+        }
+
+        db.NewsArticles.Remove(article);
+        await db.SaveChangesAsync(cancellationToken);
+        newsCache.RemoveArticle(article.Slug);
     }
 
     /// <summary>Used to feed the sitemap.</summary>

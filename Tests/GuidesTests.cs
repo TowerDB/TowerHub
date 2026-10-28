@@ -419,17 +419,17 @@ public class GuidesTests
     [TestCase(Role.User, false)]
     [TestCase(Role.Creator, true)]
     [TestCase(Role.Admin, true)]
-    public async Task Create_Returns403_ForAnyoneButACreatorOrAdminInGoodStanding(Role role, bool isBanned)
+    public async Task Create_Returns404_ForAnyoneButACreatorOrAdminInGoodStanding(Role role, bool isBanned)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", role, isBanned));
 
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide());
 
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     [Test]
-    public async Task Create_Returns403_UntilTheAuthorChoosesAUsername()
+    public async Task Create_Returns404_WithNoReason_UntilTheAuthorChoosesAUsername()
     {
         using HttpClient client = CreateClient(await AddUserAsync(null));
 
@@ -438,8 +438,8 @@ public class GuidesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-            Assert.That(problem.GetProperty("detail").GetString(), Is.EqualTo("Choose a username before you publish a guide."));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
         }
     }
 
@@ -528,7 +528,7 @@ public class GuidesTests
     }
 
     [Test]
-    public async Task Update_Returns403_ForAnotherCreatorsGuide_AndChangesNothing()
+    public async Task Update_Returns404_ForAnotherCreatorsGuide_AndChangesNothing()
     {
         int id = await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
         using HttpClient client = CreateClient(await AddUserAsync("Vaton"));
@@ -538,7 +538,7 @@ public class GuidesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
             Assert.That(guide?.Title, Is.EqualTo("Ravah 101"));
         }
     }
@@ -599,7 +599,7 @@ public class GuidesTests
         }
     }
 
-    [TestCase(Role.Creator, HttpStatusCode.Forbidden)]
+    [TestCase(Role.Creator, HttpStatusCode.NotFound)]
     [TestCase(Role.Admin, HttpStatusCode.NoContent)]
     public async Task Delete_LetsOnlyAnAdminDeleteSomeoneElsesGuide(Role role, HttpStatusCode expected)
     {

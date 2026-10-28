@@ -19,6 +19,12 @@ public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role
         return CanWrite() && (Role == Role.Admin || authorId == Id);
     }
 
+    /// <summary>Admins post TowerHub's own news, unless they're banned. It's published as TowerHub Official, so no username is needed.</summary>
+    public bool CanPostNews()
+    {
+        return !IsBanned && Role == Role.Admin;
+    }
+
     /// <summary>Anyone with a username publishes builds, unless they're banned. The username is the build's byline.</summary>
     public bool CanPublishBuilds()
     {

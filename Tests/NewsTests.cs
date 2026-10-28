@@ -1,9 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
@@ -16,6 +21,7 @@ namespace Tower.Server.Tests;
 public class NewsTests
 {
     private const string TowerHubOfficial = "TowerHub Official";
+    private const string ArkheronOfficial = "Arkheron Official";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -140,10 +146,11 @@ public class NewsTests
             NewsCategory.Announcement,
             "Crossplay Beta is Live!",
             "Spires is on.",
-            "Arkheron Official",
+            ArkheronOfficial,
             Morning,
             "https://clan.akamai.steamstatic.com/images/45783223/968f3a1574d26347d89fa01a07a33749143ae509.png",
-            "### Up First\n\nSpires is on.")));
+            "### Up First\n\nSpires is on.",
+            false)));
     }
 
     [Test]
@@ -455,6 +462,367 @@ public class NewsTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
+    [Test]
+    public async Task Create_PublishesTheArticleNow_AsNewsByTowerHubOfficial_Trimmed()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/news", new
+        {
+            title = "  Welcome to TowerHub!  ",
+            summary = " What's here. ",
+            body = "\n## Builds\nShare yours.\n\n",
+        });
+        NewsArticleDetails? created = await response.Content.ReadFromJsonAsync<NewsArticleDetails>(Json);
+        NewsArticleDetails? read = await client.GetFromJsonAsync<NewsArticleDetails>(response.Headers.Location!.ToString(), Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(response.Headers.Location!.ToString(), Is.EqualTo("/api/news/welcome-to-towerhub"));
+            Assert.That(created, Is.EqualTo(new NewsArticleDetails(
+                created!.Id,
+                "welcome-to-towerhub",
+                NewsCategory.News,
+                "Welcome to TowerHub!",
+                "What's here.",
+                TowerHubOfficial,
+                created.PublishedAt,
+                null,
+                "## Builds\nShare yours.",
+                true)));
+            Assert.That(created.PublishedAt, Is.EqualTo(_factory.Clock.GetUtcNow()).Within(TimeSpan.FromMinutes(1)));
+            Assert.That(read, Is.EqualTo(created));
+        }
+    }
+
+    [Test]
+    public async Task Create_ShowsTheArticleInTheNews()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+        await client.PostAsJsonAsync("/api/news", NewArticle());
+
+        PagedResults<NewsArticleSummary>? news = await client.GetFromJsonAsync<PagedResults<NewsArticleSummary>>("/api/news?category=News", Json);
+
+        Assert.That(news!.Items.Select(article => article.Title), Is.EqualTo(new[] { "Welcome to TowerHub" }));
+    }
+
+    [Test]
+    public async Task Create_NeedsNoUsername_AsTheArticleIsTowerHubOfficials()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync(null));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/news", NewArticle());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+    }
+
+    [Test]
+    public async Task Create_Returns401_WhenNoOneIsSignedIn()
+    {
+        using HttpClient client = CreateClient();
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/news", NewArticle());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
+    [TestCase(Role.User, false)]
+    [TestCase(Role.Creator, false)]
+    [TestCase(Role.Admin, true)]
+    public async Task Create_Returns404_WithNoReason_ForAnyoneButAnAdminInGoodStanding(Role role, bool isBanned)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role, isBanned));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/news", NewArticle());
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
+        }
+    }
+
+    [TestCase("", "What's here.", "Body")]
+    [TestCase("   ", "What's here.", "Body")]
+    [TestCase(null, "What's here.", "Body")]
+    [TestCase("Welcome", "", "Body")]
+    [TestCase("Welcome", "What's here.", " \n ")]
+    public async Task Create_Returns400_ForAMissingField(string? title, string summary, string body)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/news", new { title, summary, body });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [TestCase(61, 300, false)]
+    [TestCase(60, 301, false)]
+    [TestCase(60, 300, true)]
+    public async Task Create_CapsTheTitleAt60_AndTheSummaryAt300_LikeAGuide(int titleLength, int summaryLength, bool isCreated)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/news", new
+        {
+            title = new string('t', titleLength),
+            summary = new string('s', summaryLength),
+            body = "Body",
+        });
+
+        Assert.That(response.StatusCode, Is.EqualTo(isCreated ? HttpStatusCode.Created : HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task Create_Returns400_ForATitleWithNoLetterOrNumber_AsItWouldHaveNoAddress()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/news", new { title = "!!!", summary = "What's here.", body = "Body" });
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(problem.GetProperty("detail").GetString(), Is.EqualTo("A title needs a letter or a number."));
+        }
+    }
+
+    [Test]
+    public async Task Create_GivesTheArticleASlugOfItsOwn_AndNeverNew_WhichIsThePageForPostingNews()
+    {
+        await AddArticleAsync("Community Nights", Morning, NewsCategory.Announcement);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage taken = await client.PostAsJsonAsync("/api/news", new { title = "Community nights", summary = "Thursday.", body = "Body" });
+        using HttpResponseMessage reserved = await client.PostAsJsonAsync("/api/news", new { title = "New!", summary = "Something new.", body = "Body" });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(taken.Headers.Location!.ToString(), Is.EqualTo("/api/news/community-nights-2"));
+            Assert.That(reserved.Headers.Location!.ToString(), Is.EqualTo("/api/news/new-2"));
+        }
+    }
+
+    [Test]
+    public async Task Get_NeverGivesAnImportedAnnouncementTheSlugNew()
+    {
+        _factory.Steam.IsOnline = true;
+        _factory.Steam.Announcements.Add(Announcement("1", "New!", Morning, "[p]Something new.[/p]"));
+        using HttpClient client = _factory.CreateClient();
+
+        PagedResults<NewsArticleSummary>? news = await client.GetFromJsonAsync<PagedResults<NewsArticleSummary>>("/api/news", Json);
+
+        Assert.That(news!.Items[0].Slug, Is.EqualTo("new-2"));
+    }
+
+    [TestCase(Role.Admin, false, TowerHubOfficial, true)]
+    [TestCase(Role.Admin, true, TowerHubOfficial, false)]
+    [TestCase(Role.Creator, false, TowerHubOfficial, false)]
+    [TestCase(Role.Admin, false, ArkheronOfficial, false)]
+    public async Task GetArticle_SaysWhetherTheUserCanEditIt_OnlyAnAdmin_AndOnlyTowerHubsOwn(Role role, bool isBanned, string author, bool canEdit)
+    {
+        await AddArticleAsync("Welcome", Morning, NewsCategory.News, author);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role, isBanned));
+
+        NewsArticleDetails? article = await client.GetFromJsonAsync<NewsArticleDetails>("/api/news/welcome", Json);
+
+        Assert.That(article!.CanEdit, Is.EqualTo(canEdit));
+    }
+
+    [Test]
+    public async Task GetArticle_SaysNoOneSignedOutCanEditIt_EvenOnceAnAdminHasReadItIntoTheCache()
+    {
+        await AddArticleAsync("Welcome", Morning, NewsCategory.News);
+        using HttpClient admin = CreateClient(await AddUserAsync("Ravah"));
+        using HttpClient visitor = CreateClient();
+        await admin.GetStringAsync("/api/news/welcome");
+
+        NewsArticleDetails? article = await visitor.GetFromJsonAsync<NewsArticleDetails>("/api/news/welcome", Json);
+
+        Assert.That(article!.CanEdit, Is.False);
+    }
+
+    [Test]
+    public async Task Update_ReplacesTheContents_Trimmed_AndKeepsTheSlugAuthorAndPublishDate()
+    {
+        int id = await AddArticleAsync("Welcome", Morning, NewsCategory.News);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+        // Read first, so the edit has a cached article to replace.
+        await client.GetStringAsync("/api/news/welcome");
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/news/{id}", new { title = " Welcome back ", summary = " What's new. ", body = "\nMore builds.\n" });
+        NewsArticleDetails? updated = await response.Content.ReadFromJsonAsync<NewsArticleDetails>(Json);
+        NewsArticleDetails? read = await client.GetFromJsonAsync<NewsArticleDetails>("/api/news/welcome", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(updated, Is.EqualTo(new NewsArticleDetails(
+                id,
+                "welcome",
+                NewsCategory.News,
+                "Welcome back",
+                "What's new.",
+                TowerHubOfficial,
+                Morning,
+                null,
+                "More builds.",
+                true)));
+            Assert.That(read, Is.EqualTo(updated));
+        }
+    }
+
+    [Test]
+    public async Task Update_Returns404_WithNoReason_ForSteamsAnnouncements_AndChangesNothing()
+    {
+        int id = await AddArticleAsync("Patch Notes", Morning, NewsCategory.PatchNotes, ArkheronOfficial);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/news/{id}", NewArticle());
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
+            Assert.That(await BodyAsync("patch-notes"), Is.EqualTo("Body"));
+        }
+    }
+
+    [TestCase(Role.User, false)]
+    [TestCase(Role.Creator, false)]
+    [TestCase(Role.Admin, true)]
+    public async Task Update_Returns404_ForAnyoneButAnAdminInGoodStanding(Role role, bool isBanned)
+    {
+        int id = await AddArticleAsync("Welcome", Morning, NewsCategory.News);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role, isBanned));
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/news/{id}", NewArticle());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task Update_Returns401_WhenNoOneIsSignedIn()
+    {
+        int id = await AddArticleAsync("Welcome", Morning, NewsCategory.News);
+        using HttpClient client = CreateClient();
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/news/{id}", NewArticle());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
+    [Test]
+    public async Task Update_Returns404_ForAnUnknownArticle()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/news/999999", NewArticle());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task Update_ValidatesLikeCreate()
+    {
+        int id = await AddArticleAsync("Welcome", Morning, NewsCategory.News);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/news/{id}", new { title = new string('t', 61), summary = "What's here.", body = "Body" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task Delete_RemovesTheArticle_AndItsComments()
+    {
+        int id = await AddArticleAsync("Welcome", Morning, NewsCategory.News);
+        await AddCommentsAsync("welcome", Morning);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+        // Read first, so the delete has a cached article to drop.
+        await client.GetStringAsync("/api/news/welcome");
+
+        using HttpResponseMessage response = await client.DeleteAsync($"/api/news/{id}");
+        using HttpResponseMessage read = await client.GetAsync("/api/news/welcome");
+        using IServiceScope scope = _factory.Services.CreateScope();
+        int comments = await scope.ServiceProvider.GetRequiredService<TowerDbContext>().NewsComments.CountAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(comments, Is.Zero);
+        }
+    }
+
+    [TestCase(Role.Creator, TowerHubOfficial)]
+    [TestCase(Role.Admin, ArkheronOfficial)]
+    public async Task Delete_Returns404_ForAnyoneButAnAdmin_AndForSteamsAnnouncements(Role role, string author)
+    {
+        int id = await AddArticleAsync("Welcome", Morning, NewsCategory.News, author);
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role));
+
+        using HttpResponseMessage response = await client.DeleteAsync($"/api/news/{id}");
+        using HttpResponseMessage read = await client.GetAsync("/api/news/welcome");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+    }
+
+    [Test]
+    public async Task Delete_Returns404_ForAnUnknownArticle()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.DeleteAsync("/api/news/999999");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    private static object NewArticle()
+    {
+        return new { title = "Welcome to TowerHub", summary = "What's here.", body = "Builds, guides and news." };
+    }
+
+    private async Task<User> AddUserAsync(string? username, Role role = Role.Admin, bool isBanned = false)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        User user = new User
+        {
+            SteamId = 76561198000000000 + await db.Users.CountAsync() + 1,
+            Username = username,
+            UserRole = role,
+            IsBanned = isBanned,
+        };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return user;
+    }
+
+    // Signed in as the user, with the cookie the app would set for them, or signed out.
+    private HttpClient CreateClient(User? user = null)
+    {
+        HttpClient client = _factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        if (user is not null)
+        {
+            CookieAuthenticationOptions options = _factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+                .Get(CookieAuthenticationDefaults.AuthenticationScheme);
+            ClaimsIdentity identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme);
+            AuthenticationTicket ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), CookieAuthenticationDefaults.AuthenticationScheme);
+            client.DefaultRequestHeaders.Add("Cookie", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}");
+        }
+
+        return client;
+    }
+
     private static SteamNewsItem Announcement(string gid, string title, DateTimeOffset postedAt, string contents, List<string>? tags = null)
     {
         return new SteamNewsItem(gid, title, contents, postedAt.ToUnixTimeSeconds(), tags);
@@ -480,12 +848,14 @@ public class NewsTests
         return await scope.ServiceProvider.GetRequiredService<TowerDbContext>().NewsArticles.Where(article => article.Slug == slug).Select(article => article.Body).SingleAsync();
     }
 
-    private async Task AddArticleAsync(string title, DateTimeOffset publishedAt, NewsCategory category)
+    private async Task<int> AddArticleAsync(string title, DateTimeOffset publishedAt, NewsCategory category, string author = TowerHubOfficial)
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-        db.NewsArticles.Add(await NewArticleAsync(db, title, publishedAt, category));
+        NewsArticle article = await NewArticleAsync(db, title, publishedAt, category, author);
+        db.NewsArticles.Add(article);
         await db.SaveChangesAsync();
+        return article.Id;
     }
 
     // Each by TowerHub Official, one for each date.
@@ -512,13 +882,13 @@ public class NewsTests
         await db.SaveChangesAsync();
     }
 
-    private static async Task<NewsArticle> NewArticleAsync(TowerDbContext db, string title, DateTimeOffset publishedAt, NewsCategory category)
+    private static async Task<NewsArticle> NewArticleAsync(TowerDbContext db, string title, DateTimeOffset publishedAt, NewsCategory category, string author = TowerHubOfficial)
     {
         return new NewsArticle
         {
             Slug = title.ToSlug(),
             Category = category,
-            AuthorId = await db.Users.Where(user => user.Username == TowerHubOfficial).Select(user => user.Id).SingleAsync(),
+            AuthorId = await db.Users.Where(user => user.Username == author).Select(user => user.Id).SingleAsync(),
             Title = title,
             Summary = $"{title}, in short.",
             Body = "Body",

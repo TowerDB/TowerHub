@@ -14,8 +14,6 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
-    private const string CannotWrite = "Only creators can write guides.";
-    private const string CannotEdit = "Only the guide's author or an admin can do this.";
     private const string UnknownEternal = "That eternal doesn't exist.";
 
     /// <summary>
@@ -68,14 +66,10 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
         {
             return Unauthorized();
         }
-        else if (!user.CanWrite())
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotWrite);
-        }
         // The username is the guide's byline.
-        else if (user.Username is null)
+        else if (!user.CanWrite() || user.Username is null)
         {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "Choose a username before you publish a guide.");
+            return NotFound();
         }
 
         int? eternalId = request.EternalSlug is null ? null : await eternals.FindIdAsync(request.EternalSlug, cancellationToken);
@@ -101,13 +95,9 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
         }
 
         int? authorId = await guides.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null)
+        if (authorId is null || !user.CanEdit(authorId.Value))
         {
             return NotFound();
-        }
-        else if (!user.CanEdit(authorId.Value))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
         }
 
         int? eternalId = request.EternalSlug is null ? null : await eternals.FindIdAsync(request.EternalSlug, cancellationToken);
@@ -137,13 +127,9 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
         }
 
         int? authorId = await guides.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null)
+        if (authorId is null || !user.CanEdit(authorId.Value))
         {
             return NotFound();
-        }
-        else if (!user.CanEdit(authorId.Value))
-        {
-            return Problem(statusCode: StatusCodes.Status403Forbidden, detail: CannotEdit);
         }
 
         await guides.DeleteAsync(id, cancellationToken);
