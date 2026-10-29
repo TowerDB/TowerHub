@@ -1,11 +1,11 @@
-import { Avatar, Box, Skeleton, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Skeleton, Typography } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
 import { UsernameForm } from './UsernameForm';
 
 // A user page needs a username, so only the signed-in user can be without one, and they choose it
-// here in its place.
-export function ProfileHeader({ user }) {
+// here in its place. Children, such as an admin's controls, sit at the end.
+export function ProfileHeader({ user, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
@@ -18,11 +18,15 @@ export function ProfileHeader({ user }) {
         slotProps={{ img: { referrerPolicy: 'no-referrer' } }}
         sx={styles.avatar}
       />
-      {
-        user.username
-          ? <Typography variant="h1" sx={styles.username}>{user.username}</Typography>
-          : <UsernameForm />
-      }
+      <Box sx={styles.identity}>
+        {
+          user.username
+            ? <Typography variant="h1" sx={styles.username}>{user.username}</Typography>
+            : <UsernameForm />
+        }
+        {user.isBanned && <Alert severity="error" sx={styles.banned}>This user is banned.</Alert>}
+      </Box>
+      {children && <Box sx={styles.actions}>{children}</Box>}
     </Box>
   );
 }
@@ -53,8 +57,23 @@ function getStyles(theme) {
       height: theme.spacing(10),
       border: `1px solid ${theme.tokens.colors.borderStrong}`,
     },
+    identity: {
+      flex: 1,
+      minWidth: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 1,
+    },
     username: {
       overflowWrap: 'anywhere',
+    },
+    // Only as wide as its message.
+    banned: {
+      alignSelf: 'flex-start',
+    },
+    actions: {
+      flexShrink: 0,
+      ml: 'auto',
     },
     usernameSkeleton: {
       typography: 'h1',

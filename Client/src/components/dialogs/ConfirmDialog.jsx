@@ -1,7 +1,8 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-// Asks before something that can't be undone. While isLoading, both buttons are disabled.
+// Asks before something that can't be undone. While isLoading, both buttons are disabled. Children,
+// such as options for the action, go under the message.
 export function ConfirmDialog({
   open,
   title,
@@ -10,6 +11,7 @@ export function ConfirmDialog({
   isLoading = false,
   onConfirm,
   onCancel,
+  children,
 }) {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -19,6 +21,7 @@ export function ConfirmDialog({
       <DialogTitle>{title}</DialogTitle>
       <DialogContent>
         <DialogContentText>{message}</DialogContentText>
+        {children}
       </DialogContent>
       <DialogActions>
         <Button onClick={onCancel} disabled={isLoading} sx={styles.button}>Cancel</Button>

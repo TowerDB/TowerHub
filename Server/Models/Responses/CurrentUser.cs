@@ -60,4 +60,10 @@ public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role
     {
         return !IsBanned;
     }
+
+    /// <summary>Admins ban users, unless they're banned. UserAccessor decides who can be banned: never an admin.</summary>
+    public bool CanBan()
+    {
+        return !IsBanned && Role == Role.Admin;
+    }
 }

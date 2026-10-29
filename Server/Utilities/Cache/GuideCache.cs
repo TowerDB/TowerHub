@@ -5,7 +5,7 @@ namespace Tower.Server.Utilities.Cache;
 /// <summary>
 /// Holds the 10 most recently read guides, each for 8 hours at most (see <see cref="LruCache{TKey, TValue}"/>, under
 /// <c>Cache:Guides</c>). It holds them with CanEdit false, as it depends on who is reading. Saving or deleting a guide
-/// drops it.
+/// drops it, and banning a user along with their guides drops them all.
 /// </summary>
 public class GuideCache(TimeProvider time, IConfiguration configuration)
 {

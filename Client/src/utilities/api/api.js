@@ -262,6 +262,11 @@ export const api = {
       body: { username },
       expected: [409],
     }),
+    // Admins only. Deletes nothing but what's asked for, all at once with the ban.
+    ban: (id, { deleteCommentsAndRatings, deleteGuidesAndBuilds }) => request(`/api/users/${encodeURIComponent(id)}/ban`, {
+      method: 'POST',
+      body: { deleteCommentsAndRatings, deleteGuidesAndBuilds },
+    }),
   },
 
   auth: {
