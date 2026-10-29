@@ -8,6 +8,7 @@ export function getItemEntry(item, cardProps) {
     name: item.name,
     iconUrl: getItemIcon(item.slug),
     videoUrl: getItemVideo(item.slug),
+    hidesVideo: Boolean(cardProps?.isRemoved),
     Card: <ItemCard item={item} {...cardProps} />,
   };
 }

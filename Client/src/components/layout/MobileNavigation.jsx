@@ -19,6 +19,8 @@ import { entrance } from '../../utilities/theme/motion';
 import { Brand } from './Brand';
 import { navigationLinks } from './navigation';
 
+const mobileLinks = [{ label: 'Home', to: '/' }, ...navigationLinks];
+
 export function MobileNavigation() {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -45,11 +47,12 @@ export function MobileNavigation() {
         <Container component="nav" aria-label="Site navigation" sx={styles.nav}>
           <List component="div" disablePadding>
             {
-              navigationLinks.map((link, index) => (
+              mobileLinks.map((link, index) => (
                 <Box key={link.to} sx={styles.item(index + 1)}>
                   <ListItemButton
                     component={NavLink}
                     to={link.to}
+                    end={link.to === '/'}
                     onClick={closeDrawer}
                     sx={styles.link}
                   >
@@ -121,7 +124,7 @@ function getStyles(theme) {
       flexShrink: 0,
       mt: 'auto',
       mb: 3,
-      animation: `${keyframes.fade} ${duration.long}ms ${easing.enter} ${(navigationLinks.length + 1) * stagger}ms both`,
+      animation: `${keyframes.fade} ${duration.long}ms ${easing.enter} ${(mobileLinks.length + 1) * stagger}ms both`,
     },
     link: {
       'minHeight': theme.spacing(6),

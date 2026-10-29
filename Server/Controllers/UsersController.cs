@@ -29,13 +29,31 @@ public class UsersController(UserAccessor userAccessor) : TowerController(userAc
     [HttpGet("{id:int}")]
     public async Task<ActionResult<UserProfile>> GetAsync(int id, CancellationToken cancellationToken)
     {
-        UserProfile? profile = await Users.GetProfileAsync(id, cancellationToken);
+        CurrentUser? viewer = await GetCurrentUserAsync(cancellationToken);
+        UserProfile? profile = await Users.GetProfileAsync(id, viewer, cancellationToken);
         if (profile is null)
         {
             return NotFound();
         }
 
         return profile;
+    }
+
+    /// <summary>Bans the user, deleting what the request asks for with it. Only an admin bans, and never another admin.</summary>
+    [HttpPost("{id:int}/ban")]
+    public async Task<IActionResult> BanAsync(int id, BanRequest request, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+        else if (!user.CanBan() || !await Users.BanAsync(id, request, cancellationToken))
+        {
+            return NotFound();
+        }
+
+        return NoContent();
     }
 
     /// <summary>Sets the signed-in user's username, which they choose once, after their first sign-in.</summary>

@@ -1,6 +1,7 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
+import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
@@ -82,6 +83,7 @@ function BuildArticle({ build }) {
   return (
     <Stack component="article" aria-labelledby="build-name" sx={styles.article}>
       <BuildHeader build={build} rating={rating} />
+      <BuildWarnings build={build} sx={styles.warnings} />
       <BuildLoadout loadout={build.loadout} />
       <BuildSetBonuses setBonuses={build.setBonuses} />
       <Box component="section" aria-labelledby="summary-heading">
@@ -137,6 +139,10 @@ function getStyles(theme) {
     },
     article: {
       gap: theme.tokens.layout.sectionGap,
+    },
+    // Shrinks the article's gap above and below the alerts to a quarter.
+    warnings: {
+      my: { xs: -3, md: -4.5 },
     },
     heading: {
       mb: { xs: 2, md: 3 },

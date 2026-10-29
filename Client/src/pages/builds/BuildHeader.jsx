@@ -1,6 +1,5 @@
 import { Box, Chip, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { ShareButton } from '../../components/buttons/ShareButton';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
@@ -11,20 +10,10 @@ import { entrance } from '../../utilities/theme/motion';
 export function BuildHeader({ build, rating }) {
   const theme = useTheme();
   const styles = getStyles();
-  const hasStatus = build.changes.length > 0
-    || build.unavailableItems.length > 0
-    || build.outOfRotationItems.length > 0;
 
   return (
     <Box sx={styles.root}>
       <BuildDates build={build} sx={entrance(theme, 0)} />
-      {
-        hasStatus && (
-          <Box sx={[styles.chips, entrance(theme, 1)]}>
-            <BuildWarnings build={build} />
-          </Box>
-        )
-      }
       <Box sx={[styles.titleRow, entrance(theme, 2)]}>
         <Typography variant="h1" id="build-name" sx={styles.title}>{build.name}</Typography>
         <ShareButton title={build.name} url={`${window.location.origin}/builds/${build.id}`} label="Share build" />

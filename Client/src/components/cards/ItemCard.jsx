@@ -1,10 +1,10 @@
-import { Typography } from '@mui/material';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
+import { Box, Tooltip, Typography } from '@mui/material';
 import { getItemIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { EternalLink } from '../links/EternalLink';
 import { ItemAbilities } from '../items/ItemAbilities';
 import { ItemLink } from '../links/ItemLink';
-import { ObsoleteChip } from '../chips/ObsoleteChip';
 import { Card } from './Card';
 import { CardSection } from './CardSection';
 
@@ -19,7 +19,7 @@ export function ItemCard({ item, eternalName, isRemoved = false }) {
       iconUrl={iconUrl}
       subtitle={item.slot}
       accent={eternalName && item.eternalSlug && <EternalLink slug={item.eternalSlug} name={eternalName} color="inherit" />}
-      Tags={isRemoved && <ObsoleteChip Details="This item has been removed from the game." />}
+      Tags={isRemoved && <RemovedMark styles={styles} />}
       Title={<ItemLink slug={item.slug} name={item.name} isRemoved={isRemoved} />}
     >
       {
@@ -41,8 +41,27 @@ export function ItemCard({ item, eternalName, isRemoved = false }) {
   );
 }
 
+// A tap opens the tooltip too, so touch screens can read it.
+function RemovedMark({ styles }) {
+  return (
+    <Tooltip title="This item has been removed from the game" enterTouchDelay={0} leaveTouchDelay={3000} arrow>
+      <Box component="span" role="img" tabIndex={0} sx={styles.removed}>
+        <ErrorOutlineIcon color="error" />
+      </Box>
+    </Tooltip>
+  );
+}
+
 function getStyles(theme) {
   return {
+    removed: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
+      minWidth: theme.spacing(5.5),
+      minHeight: theme.spacing(5.5),
+      cursor: 'help',
+    },
     lore: {
       color: theme.palette.text.secondary,
       fontStyle: 'italic',

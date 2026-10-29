@@ -217,6 +217,7 @@ Game data is stored as history, not as a single current state:
 - **Guides:** creators and admins write them. An author edits and deletes their own; an admin can edit or delete anyone's.
 - **Builds:** any user with a username can publish. The same own/admin edit rules apply.
 - Banned users can't write either.
+- **Bans:** an admin bans from the user's page (`POST /api/users/{id}/ban`), optionally deleting their comments and ratings and/or their guides and builds, all in one transaction. Admins and TowerHub's own accounts can't be banned. There's no unban yet; clear `Users.IsBanned` by hand.
 - TowerHub Official and Arkheron Official are accounts created by `V1__Initial.sql` with made-up Steam IDs (1 and 2), so no one can sign in to them.
 
 ### Client structure

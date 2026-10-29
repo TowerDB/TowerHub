@@ -195,18 +195,17 @@ describe('BuildPage', () => {
     expect(within(card).getByRole('link', { name: 'Last Wish' })).toHaveAttribute('href', '/items/last-wish');
   });
 
-  it('shows neither chip for a build that\'s up to date', async () => {
+  it('shows no alert for a build that\'s up to date', async () => {
     renderPage();
 
     await screen.findByRole('heading', { level: 1, name: 'Shadow Hunter' });
-    expect(screen.queryByRole('button', { name: 'Outdated' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Obsolete' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('marks an outdated build, and lists what has changed in its tooltip', async () => {
+  it('warns of an outdated build, and lists what has changed in its tooltip', async () => {
     renderPage({ build: { ...shadowHunter, patch: '0.20b', changes: [potionChanges] } });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Outdated' }));
+    fireEvent.click(await screen.findByText('This build is out of date'));
 
     const tooltip = await screen.findByRole('tooltip');
     expect(tooltip).toHaveTextContent('Changed since patch 0.20b');
@@ -215,22 +214,16 @@ describe('BuildPage', () => {
     expect(within(tooltip).getByText('3').parentElement).toHaveTextContent('3→4');
   });
 
-  it('marks an obsolete build, and names the items no longer in the game in its tooltip', async () => {
+  it('marks a build with items no longer in the game as obsolete', async () => {
     renderPage({ build: { ...shadowHunter, unavailableItems: ['Healing Mist', 'Rescue'] } });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Obsolete' }));
-
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
-      'The following items are no longer available in the game: Healing Mist, Rescue',
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('This build uses items that are no longer in game');
   });
 
-  it('marks a build unavailable, and names the items of eternals out of rotation in its tooltip', async () => {
+  it('marks a build unavailable, and names the items of eternals out of rotation', async () => {
     renderPage({ build: { ...shadowHunter, outOfRotationItems: ['Eclipse Hammer', 'Glint Spear'] } });
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Unavailable' }));
-
-    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+    expect(await screen.findByRole('alert')).toHaveTextContent(
       'The following items belong to eternals that are out of rotation: Eclipse Hammer, Glint Spear',
     );
   });
@@ -247,10 +240,10 @@ describe('BuildPage', () => {
     const loadout = await screen.findByRole('region', { name: 'Loadout' });
     fireEvent.click(within(loadout).getByRole('button', { name: 'Healing Mist' }));
     const card = within(loadout).getByRole('article', { name: 'Healing Mist' });
-    fireEvent.click(within(card).getByRole('button', { name: 'Obsolete' }));
 
     expect(within(card).queryByRole('link')).not.toBeInTheDocument();
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('This item has been removed from the game.');
+    fireEvent.mouseOver(within(card).getByRole('img', { name: 'This item has been removed from the game' }));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('This item has been removed from the game');
   });
 
   it('copies the build\'s link to share it, where the device has no share sheet', async () => {
@@ -337,7 +330,7 @@ describe('BuildPage', () => {
 
     const notice = /created on patch 0.20b and is currently outdated/;
     expect(await screen.findByText(notice)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Outdated' })).toBeInTheDocument();
+    expect(screen.getByText('This build is out of date')).toBeInTheDocument();
   });
 
   it('asks the editor to replace an item that has been removed from the game', async () => {

@@ -1,6 +1,7 @@
 import { Box } from '@mui/material';
 import { useParams } from 'react-router';
 import { PageMeta } from '../../components/layout/PageMeta';
+import { BanButton } from '../../components/profile/BanButton';
 import { ProfileHeader, ProfileHeaderSkeleton } from '../../components/profile/ProfileHeader';
 import { UserFeeds } from '../../components/profile/UserFeeds';
 import { api } from '../../utilities/api/api';
@@ -11,7 +12,10 @@ import { NotFoundPage } from '../errors/NotFoundPage';
 export function UserPage() {
   const styles = getStyles();
   const { id } = useParams();
-  const { data: profile, error, isLoading } = useApi((signal) => api.users.get(id, signal), id);
+  const { data: profile, error, isLoading, setData } = useApi(
+    (signal) => api.users.get(id, signal),
+    id,
+  );
 
   return error?.status === 404
     ? <NotFoundPage />
@@ -28,7 +32,9 @@ export function UserPage() {
               : profile
                 ? (
                     <>
-                      <ProfileHeader user={profile} />
+                      <ProfileHeader user={profile}>
+                        {profile.canBan && <BanButton user={profile} onBanned={setData} />}
+                      </ProfileHeader>
                       <UserFeeds key={profile.id} username={profile.username} />
                     </>
                   )

@@ -1,4 +1,4 @@
-import { Box, Stack, Typography } from '@mui/material';
+import { Alert, Box, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { EternalAbilityCard } from '../../components/cards/EternalAbilityCard';
@@ -6,7 +6,6 @@ import { Changelog } from '../../components/changelog/Changelog';
 import { Loadout } from '../../components/loadout/Loadout';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { SetBonus } from '../../components/eternals/SetBonus';
-import { UnavailableChip } from '../../components/chips/UnavailableChip';
 import { api } from '../../utilities/api/api';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { getItemEntry } from '../../utilities/game/loadout';
@@ -68,13 +67,6 @@ export function EternalPage() {
             {
               eternal && (
                 <Box sx={styles.overlay}>
-                  {
-                    !eternal.isActive && (
-                      <Box sx={styles.status}>
-                        <UnavailableChip Details={`${eternal.name} is currently out of rotation.`} />
-                      </Box>
-                    )
-                  }
                   <Typography variant="h1" id="eternal-name" sx={styles.name}>{eternal.name}</Typography>
                   <Typography variant="h4" component="p" sx={styles.title}>{eternal.title}</Typography>
                   <Typography sx={styles.description}>{eternal.description}</Typography>
@@ -86,6 +78,15 @@ export function EternalPage() {
                     headingComponent="h2"
                     sx={styles.setBonus}
                   />
+                  {
+                    !eternal.isActive && (
+                      <Box sx={styles.status}>
+                        <Alert severity="warning">
+                          {eternal.name} is currently out of rotation.
+                        </Alert>
+                      </Box>
+                    )
+                  }
                 </Box>
               )
             }
@@ -194,7 +195,8 @@ function getStyles(theme) {
     // Shrinks to the chip's width instead of stretching across the column.
     status: {
       alignSelf: 'flex-start',
-      ...entrance(theme, 0),
+      mt: 1,
+      ...entrance(theme, 4),
     },
     name: entrance(theme, 0),
     title: {

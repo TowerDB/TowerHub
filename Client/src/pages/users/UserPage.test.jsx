@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
@@ -28,14 +28,16 @@ const build = {
   setBonuses: [],
 };
 
-// Answers /api/users/4 with `user`, and the lists with one guide and one build.
+// Answers /api/users/4 with `user`, a ban with 204, and the lists with one guide and one build.
 function renderPage({ user = Promise.resolve(Response.json(ravah)) } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => (
-    url.startsWith('/api/users/')
-      ? user
-      : Promise.resolve(Response.json(
-          url.startsWith('/api/guides') ? { items: [guide], total: 1 } : { items: [build], total: 1 },
-        ))
+    url.endsWith('/ban')
+      ? Promise.resolve(new Response(null, { status: 204 }))
+      : url.startsWith('/api/users/')
+        ? user
+        : Promise.resolve(Response.json(
+            url.startsWith('/api/guides') ? { items: [guide], total: 1 } : { items: [build], total: 1 },
+          ))
   )));
   render(
     <ThemeProvider>
@@ -75,6 +77,53 @@ describe('UserPage', () => {
     expect(screen.queryByRole('group', { name: 'Sort' })).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/api/guides?author=Ravah&sort=latest&pageSize=3', expect.anything());
     expect(fetch).toHaveBeenCalledWith('/api/builds?author=Ravah&sort=latest&pageSize=3', expect.anything());
+  });
+
+  it('shows Ban user only when the signed-in user can ban this user', async () => {
+    renderPage();
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Ravah' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Ban user' })).not.toBeInTheDocument();
+  });
+
+  it('bans the user once an admin confirms, deleting only what they checked', async () => {
+    renderPage({ user: Promise.resolve(Response.json({ ...ravah, canBan: true })) });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ban user' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Ban Ravah' });
+    const commentsAndRatings = within(dialog).getByRole('checkbox', { name: 'Delete their comments and ratings' });
+    const guidesAndBuilds = within(dialog).getByRole('checkbox', { name: 'Delete their guides and builds' });
+    expect(commentsAndRatings).not.toBeChecked();
+    expect(guidesAndBuilds).not.toBeChecked();
+    fireEvent.click(guidesAndBuilds);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ban' }));
+
+    expect(await screen.findByText('Ravah is banned.')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/users/4/ban', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ deleteCommentsAndRatings: false, deleteGuidesAndBuilds: true }),
+    }));
+    expect(screen.queryByRole('button', { name: 'Ban user' })).not.toBeInTheDocument();
+    expect(screen.getByText('This user is banned.')).toBeInTheDocument();
+  });
+
+  it('shows anyone that a banned user is banned, under their name', async () => {
+    renderPage({ user: Promise.resolve(Response.json({ ...ravah, isBanned: true })) });
+
+    expect(await screen.findByText('This user is banned.')).toBeInTheDocument();
+  });
+
+  it('starts the dialog unchecked each time it opens', async () => {
+    renderPage({ user: Promise.resolve(Response.json({ ...ravah, canBan: true })) });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ban user' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Delete their comments and ratings' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Ban user' }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Delete their comments and ratings' })).not.toBeChecked();
+    expect(fetch).not.toHaveBeenCalledWith('/api/users/4/ban', expect.anything());
   });
 
   it('shows a skeleton while the user loads', () => {

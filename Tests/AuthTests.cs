@@ -210,7 +210,7 @@ public class AuthTests
 
         UserProfile? profile = await client.GetFromJsonAsync<UserProfile>($"/api/users/{id}", Json);
 
-        Assert.That(profile, Is.EqualTo(new UserProfile(id, "Ravah", "https://avatars.steamstatic.com/ravah_full.jpg")));
+        Assert.That(profile, Is.EqualTo(new UserProfile(id, "Ravah", "https://avatars.steamstatic.com/ravah_full.jpg", false, false)));
     }
 
     [Test]

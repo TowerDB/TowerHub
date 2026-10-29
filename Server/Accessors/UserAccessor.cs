@@ -1,13 +1,18 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Auth;
+using Tower.Server.Utilities.Cache;
 using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class UserAccessor(TowerDbContext db)
+public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache buildCache)
 {
     private static readonly HashSet<string> ReservedUsernames =
     [
@@ -16,6 +21,9 @@ public class UserAccessor(TowerDbContext db)
         "towerhubofficial", "arkheronofficial",
         "anonymous", "deleted", "null", "undefined",
     ];
+
+    // No admin bans another, or themselves. TowerHub's own accounts have the made-up Steam IDs 1 and 2 and are never banned.
+    private static readonly Expression<Func<User, bool>> IsBannable = user => user.UserRole != Role.Admin && user.SteamId > 2;
 
     /// <summary>Null when there's no such user, such as an account deleted while its cookie was still valid.</summary>
     public async Task<CurrentUser?> GetCurrentAsync(int id, CancellationToken cancellationToken)
@@ -26,13 +34,67 @@ public class UserAccessor(TowerDbContext db)
             .SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>Null when there's no such user, or they have no username to show their page under.</summary>
-    public async Task<UserProfile?> GetProfileAsync(int id, CancellationToken cancellationToken)
+    /// <summary>
+    /// Null when there's no such user, or they have no username to show their page under. The viewer is null when no one is
+    /// signed in.
+    /// </summary>
+    public async Task<UserProfile?> GetProfileAsync(int id, CurrentUser? viewer, CancellationToken cancellationToken)
     {
-        return await db.Users.AsNoTracking()
+        UserProfile? profile = await db.Users.AsNoTracking()
             .Where(user => user.Id == id && user.Username != null)
-            .Select(user => new UserProfile(user.Id, user.Username!, user.AvatarUrl))
+            .Select(user => new UserProfile(user.Id, user.Username!, user.AvatarUrl, user.IsBanned, false))
             .SingleOrDefaultAsync(cancellationToken);
+        if (profile is null || profile.IsBanned || viewer is null || !viewer.CanBan())
+        {
+            return profile;
+        }
+
+        bool canBan = await db.Users.AsNoTracking()
+            .Where(user => user.Id == id)
+            .Where(IsBannable)
+            .AnyAsync(cancellationToken);
+        return profile with { CanBan = canBan };
+    }
+
+    /// <summary>
+    /// Bans the user and deletes what the request asks for, all or nothing. Returns false when there's no such user or they
+    /// can't be banned. Banning a user again only deletes.
+    /// </summary>
+    public async Task<bool> BanAsync(int id, BanRequest request, CancellationToken cancellationToken)
+    {
+        await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        int banned = await db.Users.Where(user => user.Id == id)
+            .Where(IsBannable)
+            .ExecuteUpdateAsync(set => set.SetProperty(user => user.IsBanned, true), cancellationToken);
+        if (banned == 0)
+        {
+            return false;
+        }
+
+        if (request.DeleteCommentsAndRatings)
+        {
+            await db.NewsComments.Where(comment => comment.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.GuideComments.Where(comment => comment.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.BuildComments.Where(comment => comment.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.GuideRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.BuildRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        if (request.DeleteGuidesAndBuilds)
+        {
+            await db.Guides.Where(guide => guide.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.Builds.Where(build => build.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
+        }
+
+        await transaction.CommitAsync(cancellationToken);
+        if (request.DeleteGuidesAndBuilds)
+        {
+            // Bans are rare, so dropping every cached guide and build beats finding which were theirs.
+            guideCache.Invalidate();
+            buildCache.Invalidate();
+        }
+
+        return true;
     }
 
     /// <summary>

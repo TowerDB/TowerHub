@@ -86,9 +86,7 @@ export function BuildForm({ build, onSaved, onCancel }) {
                 This build was created on patch {build.patch} and is currently outdated. Saving it
                 updates it to the current patch.
               </Typography>
-              <Box sx={styles.noticeChips}>
-                <BuildWarnings build={build} />
-              </Box>
+              <BuildWarnings build={build} />
             </Box>
           )
         }
@@ -204,8 +202,7 @@ function getStyles(theme) {
     },
     notice: {
       display: 'flex',
-      flexDirection: { xs: 'column', sm: 'row' },
-      alignItems: { xs: 'flex-start', sm: 'center' },
+      flexDirection: 'column',
       gap: 1.5,
       p: 2,
       bgcolor: theme.palette.background.paper,
@@ -214,11 +211,6 @@ function getStyles(theme) {
     },
     noticeText: {
       color: theme.palette.text.secondary,
-    },
-    noticeChips: {
-      display: 'flex',
-      flexShrink: 0,
-      gap: 1,
     },
     loadout: {
       display: 'flex',
