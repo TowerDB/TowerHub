@@ -62,6 +62,7 @@ export function Loadout({ groups, isLoading, skeletonCount = 5 }) {
             >
               <ShowcaseRow
                 videoUrl={playableUrl}
+                hidesVideo={selected.hidesVideo}
                 isLoading={Boolean(selected.videoUrl) && !playableUrl}
               >
                 {selected.Card}

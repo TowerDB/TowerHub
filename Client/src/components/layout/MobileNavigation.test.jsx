@@ -24,10 +24,11 @@ describe('MobileNavigation', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Close navigation' })).not.toBeInTheDocument());
   });
 
-  it('lists the five sections as links', () => {
+  it('lists home and the five sections as links', () => {
     renderNavigation();
     fireEvent.click(screen.getByRole('button', { name: 'Open navigation' }));
 
+    expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('link', { name: 'Eternals' })).toHaveAttribute('href', '/eternals');
     expect(screen.getByRole('link', { name: 'Builds' })).toHaveAttribute('href', '/builds');
     expect(screen.getByRole('link', { name: 'Guides' })).toHaveAttribute('href', '/guides');

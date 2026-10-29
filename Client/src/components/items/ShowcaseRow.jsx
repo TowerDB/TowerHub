@@ -2,23 +2,26 @@ import { Box, Skeleton, Typography } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // A card with its demonstration video to the right, or beneath it on phones. While isLoading, a
-// skeleton stands in for the video. Without a videoUrl, a placeholder does.
-export function ShowcaseRow({ children, isLoading, videoUrl }) {
+// skeleton stands in for the video. Without a videoUrl, a placeholder does, unless hidesVideo
+// leaves the card alone.
+export function ShowcaseRow({ children, isLoading, videoUrl, hidesVideo = false }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
     <Box sx={styles.root}>
       {children}
-      {isLoading
-        ? <Skeleton variant="rectangular" sx={styles.videoSkeleton} />
-        : videoUrl
-          ? <Box component="video" src={videoUrl} autoPlay loop muted playsInline sx={styles.video} />
-          : (
-              <Box sx={[styles.video, styles.placeholder]}>
-                <Typography variant="caption" sx={styles.videoLabel}>Video coming soon</Typography>
-              </Box>
-            )}
+      {hidesVideo
+        ? null
+        : isLoading
+          ? <Skeleton variant="rectangular" sx={styles.videoSkeleton} />
+          : videoUrl
+            ? <Box component="video" src={videoUrl} autoPlay loop muted playsInline sx={styles.video} />
+            : (
+                <Box sx={[styles.video, styles.placeholder]}>
+                  <Typography variant="caption" sx={styles.videoLabel}>Video coming soon</Typography>
+                </Box>
+              )}
     </Box>
   );
 }
