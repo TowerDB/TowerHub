@@ -5,7 +5,7 @@ import destroyerIcon from '../../assets/map/icons/Destroyer.webp';
 import portalIcon from '../../assets/map/icons/Portal_Unlocked.webp';
 import shrineIcon from '../../assets/map/icons/Shrine.webp';
 import { api } from '../../utilities/api/api';
-import { getEternalIcon, getItemIcon } from '../../utilities/game/gameArt';
+import { getItemIcon, getSetBonusIcon } from '../../utilities/game/gameArt';
 
 const trendingBuildCount = 3;
 // Marks a link that leaves the site. createElement, since this file has no JSX.
@@ -22,11 +22,6 @@ async function loadTrendingBuilds(signal) {
   }));
 }
 
-// App level navigation. Each section is a column of its header menu. A section with load(signal)
-// loads its links the first time its menu opens, with count skeleton rows until then. A link's
-// icon isPortrait when it's an eternal's full-body icon, which IconTile crops. A link may have a
-// startAdornment before its icon and an endAdornment after its label, each any React node. A link
-// with isComingSoon is disabled and marked with an info icon.
 export const navigationLinks = [
   {
     label: 'Eternals',
@@ -38,26 +33,26 @@ export const navigationLinks = [
           {
             label: 'Dahla',
             to: '/eternals/dahla',
-            icon: getEternalIcon('dahla'),
-            isPortrait: true,
+            icon: getSetBonusIcon('dahla'),
+            iconZoom: 1.5,
           },
           {
             label: 'Edani',
             to: '/eternals/edani',
-            icon: getEternalIcon('edani'),
-            isPortrait: true,
+            icon: getSetBonusIcon('edani'),
+            iconZoom: 1.5,
           },
           {
             label: 'Grimwold',
             to: '/eternals/grimwold',
-            icon: getEternalIcon('grimwold'),
-            isPortrait: true,
+            icon: getSetBonusIcon('grimwold'),
+            iconZoom: 1.5,
           },
           {
             label: 'Hollow',
             to: '/eternals/hollow',
-            icon: getEternalIcon('hollow'),
-            isPortrait: true,
+            icon: getSetBonusIcon('hollow'),
+            iconZoom: 1.5,
           },
         ],
       },
@@ -67,26 +62,26 @@ export const navigationLinks = [
           {
             label: 'Irenna',
             to: '/eternals/irenna',
-            icon: getEternalIcon('irenna'),
-            isPortrait: true,
+            icon: getSetBonusIcon('irenna'),
+            iconZoom: 1.5,
           },
           {
             label: 'Karriv',
             to: '/eternals/karriv',
-            icon: getEternalIcon('karriv'),
-            isPortrait: true,
+            icon: getSetBonusIcon('karriv'),
+            iconZoom: 1.5,
           },
           {
             label: 'Leodin',
             to: '/eternals/leodin',
-            icon: getEternalIcon('leodin'),
-            isPortrait: true,
+            icon: getSetBonusIcon('leodin'),
+            iconZoom: 1.5,
           },
           {
             label: 'Penelope',
             to: '/eternals/penelope',
-            icon: getEternalIcon('penelope'),
-            isPortrait: true,
+            icon: getSetBonusIcon('penelope'),
+            iconZoom: 1.5,
           },
         ],
       },
@@ -96,26 +91,26 @@ export const navigationLinks = [
           {
             label: 'Ravah',
             to: '/eternals/ravah',
-            icon: getEternalIcon('ravah'),
-            isPortrait: true,
+            icon: getSetBonusIcon('ravah'),
+            iconZoom: 1.5,
           },
           {
             label: 'Rynshi',
             to: '/eternals/rynshi',
-            icon: getEternalIcon('rynshi'),
-            isPortrait: true,
+            icon: getSetBonusIcon('rynshi'),
+            iconZoom: 1.5,
           },
           {
             label: 'Tsu\'bo',
             to: '/eternals/tsubo',
-            icon: getEternalIcon('tsubo'),
-            isPortrait: true,
+            icon: getSetBonusIcon('tsubo'),
+            iconZoom: 1.5,
           },
           {
             label: 'Vaton',
             to: '/eternals/vaton',
-            icon: getEternalIcon('vaton'),
-            isPortrait: true,
+            icon: getSetBonusIcon('vaton'),
+            iconZoom: 1.5,
           },
         ],
       },
@@ -186,22 +181,26 @@ export const navigationLinks = [
             label: 'Items',
             to: '/explore/items',
             icon: shrineIcon,
+            iconZoom: 0.7,
           },
           {
             label: 'Monsters',
             to: '/explore/monsters',
             icon: destroyerIcon,
+            iconZoom: 0.7,
             isComingSoon: true,
           },
           {
             label: 'Maps',
             to: '/explore/maps',
             icon: portalIcon,
+            iconZoom: 0.7,
           },
           {
             label: 'Terminology',
             to: '/explore/terminology',
             icon: beaconIcon,
+            iconZoom: 0.7,
             isComingSoon: true,
           },
         ],

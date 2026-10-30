@@ -150,7 +150,7 @@ function MenuLink({ link, linkRef, onNavigate }) {
             <Box component="span" sx={styles.startAdornment}>{link.startAdornment}</Box>
           )
         }
-        {link.icon && <IconTile src={link.icon} aspectRatio="1" size={6} isPortrait={link.isPortrait} />}
+        {link.icon && <IconTile src={link.icon} aspectRatio="1" zoom={link.iconZoom} />}
         <Box component="span" sx={styles.label}>{link.label}</Box>
         {link.isComingSoon && <InfoOutlinedIcon fontSize="inherit" sx={styles.comingSoon} />}
         {

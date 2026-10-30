@@ -4,7 +4,8 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 // Images load lazily unless isEager, which is for ones in view when the page opens.
 // The tile is `size` theme spacing units tall. An Icon (an MUI icon) stands in for the image.
 // A portrait, such as an eternal's full-body icon, fills the tile from the top and is cut off
-// below, so it doesn't shrink to a small figure.
+// below, so it doesn't shrink to a small figure. A zoom other than 1 scales the image within the
+// same tile, cropping what overflows.
 export function IconTile({
   src,
   Icon,
@@ -12,12 +13,13 @@ export function IconTile({
   size = 6,
   isPortrait = false,
   isEager = false,
+  zoom = 1,
 }) {
   const theme = useTheme();
-  const styles = getStyles(theme, aspectRatio, size);
+  const styles = getStyles(theme, aspectRatio, size, zoom);
 
   return (
-    <Box sx={[styles.root, isPortrait && styles.portraitRoot]}>
+    <Box sx={[styles.root, (isPortrait || zoom !== 1) && styles.portraitRoot]}>
       {Icon && <Icon aria-hidden fontSize="large" sx={styles.glyph} />}
       {
         src && (
@@ -26,7 +28,7 @@ export function IconTile({
             src={src}
             alt=""
             loading={isEager ? 'eager' : 'lazy'}
-            sx={[styles.icon, isPortrait && styles.portrait]}
+            sx={[styles.icon, isPortrait && styles.portrait, zoom !== 1 && styles.zoomed]}
           />
         )
       }
@@ -34,7 +36,7 @@ export function IconTile({
   );
 }
 
-function getStyles(theme, aspectRatio, size) {
+function getStyles(theme, aspectRatio, size, zoom) {
   return {
     root: {
       display: 'flex',
@@ -59,6 +61,9 @@ function getStyles(theme, aspectRatio, size) {
     portraitRoot: {
       p: 0,
       overflow: 'hidden',
+    },
+    zoomed: {
+      scale: String(zoom),
     },
     portrait: {
       width: '100%',
