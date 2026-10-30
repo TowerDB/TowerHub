@@ -134,11 +134,11 @@ export const api = {
 
   builds: {
     // A page of builds in the sort's order, as { items, total }, where total counts every page. A
-    // build must have every tag chosen, and the author is a username. Filters that aren't set are
-    // left out.
-    list: ({ search, tags = [], eternal, author, sort, page, pageSize }, signal) => {
+    // build must have every tag chosen, eternal and item are slugs, and the author is a username.
+    // Filters that aren't set are left out.
+    list: ({ search, tags = [], eternal, item, author, sort, page, pageSize }, signal) => {
       const query = new URLSearchParams(
-        Object.entries({ search: search?.trim(), eternal, author, sort, page, pageSize })
+        Object.entries({ search: search?.trim(), eternal, item, author, sort, page, pageSize })
           .filter(([, value]) => value),
       );
       tags.forEach((tag) => query.append('tags', tag));

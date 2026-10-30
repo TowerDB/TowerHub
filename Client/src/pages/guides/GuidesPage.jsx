@@ -48,8 +48,7 @@ export function GuidesPage() {
         search={{ label: 'Search guides', ...filters.bind('search') }}
         sort={{ options: sortOptions, value: sort, onChange: setSort }}
         loadingLabel="Loading guides"
-        getKey={(guide) => guide.id}
-        getCard={getGuideCard}
+        display={{ getKey: (guide) => guide.id, getCard: getGuideCard }}
       >
         <SelectFilter label="Category" options={categoryOptions} {...filters.bind('category')} />
         <AutocompleteFilter label="Author" search={api.guides.authors} {...filters.bind('author')} />

@@ -33,6 +33,17 @@ public static class BuildExtensions
             || build.Consumable.Eternal!.Slug == eternalSlug);
     }
 
+    /// <summary>Keeps builds that have the item in any slot.</summary>
+    public static IQueryable<Build> WhereUsesItem(this IQueryable<Build> builds, string itemSlug)
+    {
+        return builds.Where(build => build.Crown.Slug == itemSlug
+            || build.Amulet.Slug == itemSlug
+            || build.FirstWeapon.Slug == itemSlug
+            || build.SecondWeapon.Slug == itemSlug
+            || build.Anchor.Slug == itemSlug
+            || build.Consumable.Slug == itemSlug);
+    }
+
     /// <summary>Reads the build's items as of its patch.</summary>
     public static BuildSummary ToSummary(this BuildRow build, GameTimeline timeline)
     {

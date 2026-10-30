@@ -74,14 +74,14 @@ describe('HomePage', () => {
   it('opens with a hero headline', () => {
     renderPage();
 
-    const hero = screen.getByRole('region', { name: 'Master Arkheron. Build your strategy.' });
+    const hero = screen.getByRole('region', { name: 'What you build Is what defines you' });
     expect(within(hero).getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
   it('shows the guides, then the builds, then the news under the hero', () => {
     renderPage();
 
-    expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('Master Arkheron. Build your strategy.');
+    expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('What you build Is what defines you');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
       .toEqual(['Featured Guides', 'Featured Builds', 'Latest News']);
   });

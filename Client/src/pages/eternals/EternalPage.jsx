@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router';
 import { EternalAbilityCard } from '../../components/cards/EternalAbilityCard';
 import { Changelog } from '../../components/changelog/Changelog';
+import { Feed } from '../../components/feed/Feed';
 import { Loadout } from '../../components/loadout/Loadout';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { SetBonus } from '../../components/eternals/SetBonus';
@@ -24,6 +25,9 @@ import {
 // content area.
 const keyartSizes = '(min-width: 900px) min(85vw, 1150px), 94vw';
 const slotOrder = ['Crown', 'Amulet', 'Ability', 'Weapon'];
+const feedSize = 4;
+// Phones and tablets show fewer, so the feed stays short.
+const compactFeedSize = 3;
 
 export function EternalPage() {
   const theme = useTheme();
@@ -97,7 +101,22 @@ export function EternalPage() {
           />
           {
             eternal && (
-              <Changelog key={slug} load={(signal) => api.eternals.changelog(slug, signal)} />
+              <>
+                <Feed
+                  key={`builds-${slug}`}
+                  title="Builds"
+                  to={`/builds?eternal=${encodeURIComponent(slug)}`}
+                  count={feedSize}
+                  compactCount={compactFeedSize}
+                  initialSort="trending"
+                  loadingLabel="Loading builds"
+                  list={(query, signal) => api.builds.list({ ...query, eternal: slug }, signal)}
+                  getKey={(build) => build.id}
+                  getCard={(build) => ({ build })}
+                  kind="build"
+                />
+                <Changelog key={slug} load={(signal) => api.eternals.changelog(slug, signal)} />
+              </>
             )
           }
         </Stack>

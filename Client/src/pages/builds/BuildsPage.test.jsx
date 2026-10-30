@@ -20,7 +20,10 @@ const allBuilds = Array.from({ length: 12 }, (_, index) => ({
   setBonuses: [{ eternalSlug: 'ravah', eternalName: 'Ravah', name: 'Predator Instinct', description: 'More damage.' }],
 }));
 
-const game = { eternals: [{ slug: 'ravah', name: 'Ravah' }], items: [] };
+const game = {
+  eternals: [{ slug: 'ravah', name: 'Ravah' }],
+  items: [{ slug: 'ringblade', name: 'Ringblade' }],
+};
 
 // Answers each request for builds with its page of `builds`, or with `response` when given, and
 // /api/users/me with `me`, which is signed out unless given.
@@ -116,7 +119,7 @@ describe('BuildsPage', () => {
     await screen.findByRole('heading', { name: 'Build 1' });
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search builds' }), { target: { value: ' Hunter ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More filters' }));
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Tags/ }));
     fireEvent.click(screen.getByRole('option', { name: 'Mobile' }));
     fireEvent.click(screen.getByRole('option', { name: 'Nuker' }));
@@ -129,11 +132,23 @@ describe('BuildsPage', () => {
     ));
   });
 
+  it('asks the API for the builds that use the item chosen', async () => {
+    renderPage();
+    await screen.findByRole('heading', { name: 'Build 1' });
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /Item/ }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Ringblade' }));
+
+    await waitFor(() => expect(fetch).toHaveBeenCalledWith(
+      '/api/builds?item=ringblade&sort=latest&page=1&pageSize=9',
+      expect.anything(),
+    ));
+  });
+
   it('asks the API for the builds of the author chosen from those the search finds', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Build 1' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const author = screen.getByRole('combobox', { name: /Author/ });
     fireEvent.focus(author);
     fireEvent.change(author, { target: { value: 'Vat' } });
@@ -156,8 +171,6 @@ describe('BuildsPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
 
     await waitFor(() => expect(fetch).toHaveBeenCalledWith('/api/builds?sort=latest&page=1&pageSize=9', expect.anything()));
-    // Phones show a filter that isn't set only once the filters are opened.
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     expect(screen.getByRole('combobox', { name: /Author/ })).toHaveValue('');
   });
 

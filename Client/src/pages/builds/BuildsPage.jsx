@@ -6,6 +6,7 @@ import { FilterGrid } from '../../components/grids/FilterGrid';
 import { api } from '../../utilities/api/api';
 import { buildTags } from '../../utilities/game/builds';
 import { getEternalOptions } from '../../utilities/game/eternals';
+import { getItemOptions } from '../../utilities/game/items';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
@@ -18,11 +19,12 @@ const filterConfig = {
   search: { initial: '' },
   tags: { initial: [] },
   eternal: { initial: '' },
+  item: { initial: '' },
   author: { initial: '' },
 };
 
 export function BuildsPage() {
-  const { eternals } = useAppContext();
+  const { eternals, items } = useAppContext();
   const { user } = useCurrentUser();
   const [sort, setSort] = useSortParam(sortOptions);
   const filters = useFilters(filterConfig, {
@@ -45,11 +47,10 @@ export function BuildsPage() {
         search={{ label: 'Search builds', ...filters.bind('search') }}
         sort={{ options: sortOptions, value: sort, onChange: setSort }}
         loadingLabel="Loading builds"
-        getKey={(build) => build.id}
-        getCard={(build) => ({ build })}
-        kind="build"
+        display={{ getKey: (build) => build.id, getCard: (build) => ({ build }), kind: 'build' }}
       >
         <SelectFilter label="Eternal" options={getEternalOptions(eternals)} {...filters.bind('eternal')} />
+        <SelectFilter label="Item" options={getItemOptions(items)} {...filters.bind('item')} />
         <AutocompleteFilter label="Author" search={api.builds.authors} {...filters.bind('author')} />
         <MultiSelectFilter label="Tags" options={buildTags} {...filters.bind('tags')} />
       </FilterGrid>

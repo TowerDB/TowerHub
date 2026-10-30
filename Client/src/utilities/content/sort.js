@@ -8,5 +8,5 @@ export const sortOptions = [
 
 // A list page's address in the sort. The default is left out, as useSortParam reads it.
 export function toSortedPath(path, sort, options) {
-  return sort === options[0].value ? path : `${path}?sort=${sort}`;
+  return sort === options[0].value ? path : `${path}${path.includes('?') ? '&' : '?'}sort=${sort}`;
 }

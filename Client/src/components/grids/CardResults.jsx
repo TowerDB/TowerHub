@@ -1,82 +1,64 @@
 import { Box, Button } from '@mui/material';
-import { usePagination } from '../../utilities/hooks/usePagination';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
 import { cardKinds } from '../cards/cardKinds';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
 
-// FilterGrid's card variant. Given pages from the server, it shows every result they hold, and Load
-// more asks for the next page.
-export function CardResults({
-  results,
-  pages,
-  isLoading,
-  loadingLabel,
-  pageSize = 9,
-  resetKey,
-  getKey,
-  getCard,
-  kind = 'thumbnail',
-}) {
+// FilterGrid's card variant. It shows every result the pages hold, and Load more asks the server
+// for the next page.
+export function CardResults({ pages, loadingLabel, getKey, getCard, kind = 'thumbnail' }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { Card, Skeleton } = cardKinds[kind];
-  const local = usePagination(results?.length ?? 0, pageSize, resetKey);
-  const { page, pageCount } = pages ?? local;
+  const { results, pageSize, page, pageCount } = pages;
   const eagerCount = 9;
-  const isLoadingMore = Boolean(pages?.isLoading && results);
+  const isLoadingMore = pages.isLoading;
 
-  function handleLoadMore() {
-    if (pages) {
-      pages.loadMore();
-    }
-    else {
-      local.setPage(page + 1);
-    }
-  }
-
-  return isLoading
-    ? (
-        <LoadingRegion
-          label={loadingLabel}
-          count={pageSize}
-          Skeleton={Skeleton}
-          sx={styles.grid}
-        />
-      )
-    : results
-      ? (
-          <Box sx={styles.root}>
-            <Box component="ul" sx={styles.grid}>
-              {
-                results.slice(0, page * pageSize).map((result, index) => (
-                  <Box component="li" key={getKey(result)} sx={styles.card(index % pageSize)}>
-                    <Card {...getCard(result)} isEager={index < eagerCount} />
-                  </Box>
-                ))
-              }
-              {
-                isLoadingMore && (
-                  <LoadingRegion
-                    component="li"
-                    label={loadingLabel}
-                    count={Math.min(pageSize, pages.total - results.length)}
-                    Skeleton={Skeleton}
-                    sx={styles.more}
-                  />
-                )
-              }
+  return (
+    <Box sx={styles.root}>
+      <Box component="ul" sx={styles.grid}>
+        {
+          results.slice(0, page * pageSize).map((result, index) => (
+            <Box component="li" key={getKey(result)} sx={styles.card(index % pageSize)}>
+              <Card {...getCard(result)} isEager={index < eagerCount} />
             </Box>
-            {
-              page < pageCount && !isLoadingMore && (
-                <Button variant="outlined" onClick={handleLoadMore} sx={styles.loadMore}>
-                  Load more
-                </Button>
-              )
-            }
-          </Box>
+          ))
+        }
+        {
+          isLoadingMore && (
+            <LoadingRegion
+              component="li"
+              label={loadingLabel}
+              count={Math.min(pageSize, pages.total - results.length)}
+              Skeleton={Skeleton}
+              sx={styles.more}
+            />
+          )
+        }
+      </Box>
+      {
+        page < pageCount && !isLoadingMore && (
+          <Button variant="outlined" onClick={pages.loadMore} sx={styles.loadMore}>
+            Load more
+          </Button>
         )
-      : null;
+      }
+    </Box>
+  );
+}
+
+export function CardSkeleton({ count, label, kind = 'thumbnail' }) {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <LoadingRegion
+      label={label}
+      count={count}
+      Skeleton={cardKinds[kind].Skeleton}
+      sx={styles.grid}
+    />
+  );
 }
 
 function getStyles(theme) {

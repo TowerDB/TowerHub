@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider } from '../../components/providers/AppProvider';
@@ -57,11 +57,23 @@ const changelog = [
   },
 ];
 
+const build = {
+  id: 1,
+  name: 'Shadow Hunter',
+  author: 'Ravah',
+  tags: ['Nuker'],
+  publishedAt: '2026-10-15T09:00:00Z',
+  items: [],
+  setBonuses: [],
+};
+
 function renderPage(slug, items, patches = []) {
   vi.stubGlobal('fetch', vi.fn((url) => (
     url.endsWith('/changelog')
       ? Promise.resolve(Response.json(patches))
-      : Promise.resolve(Response.json({ eternals: [{ slug: 'ravah', name: 'Ravah' }], items }))
+      : url.startsWith('/api/builds')
+        ? Promise.resolve(Response.json({ items: [build], total: 1 }))
+        : Promise.resolve(Response.json({ eternals: [{ slug: 'ravah', name: 'Ravah' }], items }))
   )));
   render(
     <ThemeProvider>
@@ -154,6 +166,23 @@ describe('ItemPage', () => {
     expect(await screen.findByRole('heading', { level: 3, name: '0.21.0' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Changelog' })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/api/items/ringblade/changelog', expect.anything());
+  });
+
+  it('shows the builds that use the item, trending by default, above the changelog', async () => {
+    renderPage('ringblade', [ringblade], changelog);
+
+    const feed = await screen.findByRole('region', { name: 'Builds' });
+    expect(await within(feed).findByRole('heading', { name: 'Shadow Hunter' })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/builds?item=ringblade&sort=trending&pageSize=3',
+      expect.anything(),
+    );
+    expect(within(feed).getByRole('button', { name: 'Trending' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(feed).getByRole('link', { name: 'View all' }))
+      .toHaveAttribute('href', '/builds?item=ringblade&sort=trending');
+    const changelogSection = await screen.findByRole('region', { name: 'Changelog' });
+    const position = feed.compareDocumentPosition(changelogSection);
+    expect(position & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows the not-found page for an unknown item', async () => {

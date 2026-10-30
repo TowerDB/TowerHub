@@ -37,8 +37,7 @@ export function NewsPage() {
         search={{ label: 'Search news', ...filters.bind('search') }}
         sort={{ options: newsSorts, value: sort, onChange: setSort }}
         loadingLabel="Loading news"
-        getKey={(article) => article.slug}
-        getCard={getNewsCard}
+        display={{ getKey: (article) => article.slug, getCard: getNewsCard }}
       >
         <SelectFilter
           label="Category"

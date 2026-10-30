@@ -91,7 +91,6 @@ function titles() {
 }
 
 function openFilter(label) {
-  fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
   fireEvent.mouseDown(screen.getByRole('combobox', { name: new RegExp(label) }));
 }
 
@@ -163,7 +162,6 @@ describe('GuidesPage', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Newest' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     const author = screen.getByRole('combobox', { name: /Author/ });
     fireEvent.focus(author);
     fireEvent.change(author, { target: { value: 'Wan' } });

@@ -1,5 +1,4 @@
 import { Box, Typography } from '@mui/material';
-import { MechanicChip } from '../../components/chips/MechanicChip';
 import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
@@ -9,7 +8,7 @@ import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { getEternalOptions } from '../../utilities/game/eternals';
-import { getItemIcon } from '../../utilities/game/gameArt';
+import { getItemColumns, getItemRow } from '../../utilities/game/itemRows';
 import { getMechanics } from '../../utilities/game/mechanics';
 
 // The server filters the items, so no filter has a match of its own.
@@ -46,32 +45,12 @@ export function ItemsPage() {
         filters={filters}
         search={{ label: 'Search items', ...filters.bind('search') }}
         loadingLabel="Loading items"
-        titleLabel="Item"
-        getKey={(item) => item.slug}
-        getRow={
-          (item) => ({
-            to: `/items/${item.slug}`,
-            imageUrl: getItemIcon(item.slug),
-            title: item.name,
-          })
-        }
-        columns={[
-          { label: 'Slot', width: theme.spacing(13), getValue: (item) => item.slot },
-          { label: 'Eternal', width: theme.spacing(16), getValue: (item) => item.eternalName ?? 'None' },
-          {
-            label: 'Mechanics',
-            width: `minmax(${theme.spacing(20)}, 1fr)`,
-            getValue: (item) => (
-              <Box component="ul" sx={styles.mechanics}>
-                {
-                  item.mechanics.map((mechanic) => (
-                    <MechanicChip key={mechanic.name} mechanic={mechanic} />
-                  ))
-                }
-              </Box>
-            ),
-          },
-        ]}
+        display={{
+          titleLabel: 'Item',
+          getKey: (item) => item.slug,
+          getRow: getItemRow,
+          columns: getItemColumns(theme),
+        }}
       >
         <SelectFilter label="Slot" options={slotOptions} {...filters.bind('slot')} />
         <SelectFilter label="Eternal" options={getEternalOptions(eternals)} {...filters.bind('eternal')} />

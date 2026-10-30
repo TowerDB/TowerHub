@@ -3,6 +3,7 @@ import { Box, Button, Typography, useMediaQuery } from '@mui/material';
 import { useId, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { useApi } from '../../utilities/hooks/useApi';
+import { useInView } from '../../utilities/hooks/useInView';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
 import { sortOptions as defaultSortOptions, toSortedPath } from '../../utilities/content/sort';
@@ -24,7 +25,8 @@ export function Feed({
   kind = 'thumbnail',
 }) {
   const theme = useTheme();
-  const styles = getStyles(theme);
+  const [revealRef, isRevealed] = useInView();
+  const styles = getStyles(theme, isRevealed);
   const { Card, Skeleton } = cardKinds[kind];
   // Read on the first render, so a desktop doesn't load the compact count and then the full one.
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
@@ -37,8 +39,8 @@ export function Feed({
   );
 
   return (
-    <Box component="section" aria-labelledby={headingId} sx={styles.root}>
-      <Box sx={styles.header}>
+    <Box component="section" ref={revealRef} aria-labelledby={headingId} sx={styles.root}>
+      <Box sx={[styles.header, styles.reveal(0)]}>
         <Typography variant="h2" id={headingId}>{title}</Typography>
         {
           sortOptions.length > 1 && (
@@ -63,7 +65,7 @@ export function Feed({
                   <Box component="ul" sx={styles.grid(size)}>
                     {
                       items.map((item, index) => (
-                        <Box component="li" key={getKey(item)} sx={styles.card(index)}>
+                        <Box component="li" key={getKey(item)} sx={styles.reveal(index + 1)}>
                           <Card {...getCard(item)} isEager />
                         </Box>
                       ))
@@ -79,7 +81,7 @@ export function Feed({
             to={toSortedPath(to, sort, sortOptions)}
             variant="text"
             endIcon={<ArrowForwardIcon />}
-            sx={styles.viewAll}
+            sx={[styles.viewAll, styles.reveal(size + 1)]}
           >
             View all
           </Button>
@@ -89,8 +91,10 @@ export function Feed({
   );
 }
 
-function getStyles(theme) {
+function getStyles(theme, isRevealed) {
   return {
+    // Hidden until the feed scrolls into view, then each part rises in its turn.
+    reveal: (order) => (isRevealed ? entrance(theme, order) : { opacity: 0 }),
     root: {
       display: 'flex',
       flexDirection: 'column',
@@ -103,7 +107,7 @@ function getStyles(theme) {
       'alignItems': { xs: 'stretch', sm: 'center' },
       'justifyContent': 'space-between',
       'gap': { xs: 1.5, sm: 2 },
-      'mb': -1,
+      'mb': -0.25,
       // Raise the title and the sorts without moving the cards.
       '& > h2': {
         position: 'relative',
@@ -132,7 +136,6 @@ function getStyles(theme) {
       p: 0,
       listStyle: 'none',
     }),
-    card: (order) => entrance(theme, order),
     viewAll: {
       alignSelf: 'flex-end',
       px: 2,

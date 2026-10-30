@@ -25,18 +25,19 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
 
     /// <summary>
     /// A page of the builds, newest first by default, narrowed by a search of the names, by tags (a build must have all of them),
-    /// by the slug of an eternal one of its items belongs to and by the author's username. page counts from 1, and pageSize
-    /// defaults to 10 and is capped at 50.
+    /// by the slug of an eternal one of its items belongs to, by the slug of an item it uses and by the author's username.
+    /// page counts from 1, and pageSize defaults to 10 and is capped at 50.
     /// </summary>
     [HttpGet]
-    public async Task<PagedResults<BuildSummary>> GetPageAsync(string? search, [FromQuery] List<Tag>? tags, string? eternal, string? author, Sort? sort, int? page, int? pageSize, CancellationToken cancellationToken)
+    public async Task<PagedResults<BuildSummary>> GetPageAsync(string? search, [FromQuery] List<Tag>? tags, string? eternal, string? item, string? author, Sort? sort, int? page, int? pageSize, CancellationToken cancellationToken)
     {
         string? text = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         string? eternalSlug = string.IsNullOrWhiteSpace(eternal) ? null : eternal.Trim();
+        string? itemSlug = string.IsNullOrWhiteSpace(item) ? null : item.Trim();
         string? username = string.IsNullOrWhiteSpace(author) ? null : author.Trim();
         int pageNumber = page > 0 ? page.Value : 1;
         int size = pageSize > 0 ? Math.Min(pageSize.Value, MaxPageSize) : DefaultPageSize;
-        BuildFilters filters = new(text, tags ?? [], eternalSlug, username);
+        BuildFilters filters = new(text, tags ?? [], eternalSlug, itemSlug, username);
         return await builds.GetPageAsync(filters, sort ?? Sort.Latest, pageNumber, size, cancellationToken);
     }
 

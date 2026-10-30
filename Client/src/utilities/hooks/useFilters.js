@@ -65,11 +65,5 @@ export function useFilters(config, source) {
     };
   }
 
-  function apply(items) {
-    const tests = Object.entries(config).filter(([, filter]) => filter.match);
-
-    return items.filter((item) => tests.every(([key, filter]) => filter.match(item, values[key])));
-  }
-
-  return { values, isFiltered, setValue, reset, bind, apply, pages };
+  return { values, isFiltered, setValue, reset, bind, pages };
 }

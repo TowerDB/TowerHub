@@ -55,6 +55,11 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
             builds = builds.WhereUsesEternal(filters.EternalSlug);
         }
 
+        if (filters.ItemSlug is not null)
+        {
+            builds = builds.WhereUsesItem(filters.ItemSlug);
+        }
+
         if (filters.Author is not null)
         {
             string lowered = filters.Author.ToLowerInvariant();

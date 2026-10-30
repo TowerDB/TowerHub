@@ -1,7 +1,9 @@
-import { Box, Link } from '@mui/material';
+import { Box, Link, Popper } from '@mui/material';
 import { NavLink } from 'react-router';
 import { useRef, useState } from 'react';
+import { useHoverDelay } from '../../utilities/hooks/useHoverDelay';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { NavigationMenu } from './NavigationMenu';
 import { navigationLinks } from './navigation';
 
 export function DesktopNavigation() {
@@ -10,6 +12,8 @@ export function DesktopNavigation() {
   const linkRefs = useRef([]);
   // Only one link is in the Tab order; the arrow keys move between them.
   const [focusIndex, setFocusIndex] = useState(0);
+  // Keyed by each link's address, so only one menu is ever open.
+  const menu = useHoverDelay();
 
   function handleKeyDown(event) {
     const last = navigationLinks.length - 1;
@@ -32,24 +36,67 @@ export function DesktopNavigation() {
       <Box component="nav" aria-label="Primary navigation" sx={styles.nav} onKeyDown={handleKeyDown}>
         {
           navigationLinks.map((link, index) => (
-            <Link
+            <NavigationItem
               key={link.to}
-              ref={(element) => {
+              link={link}
+              linkRef={(element) => {
                 linkRefs.current[index] = element;
               }}
-              component={NavLink}
-              to={link.to}
-              variant="nav"
-              underline="none"
-              tabIndex={index === focusIndex ? 0 : -1}
+              isFocusable={index === focusIndex}
+              isOpen={menu.active === link.to}
               onFocus={() => setFocusIndex(index)}
-              sx={styles.navLink}
-            >
-              {link.label}
-            </Link>
+              onEnter={() => menu.enter(link.to)}
+              onLeave={menu.leave}
+              onNavigate={menu.close}
+            />
           ))
         }
       </Box>
+    </Box>
+  );
+}
+
+// The menu sits inside the item, so the pointer stays on the item while it moves into the menu.
+// It stays mounted once rendered, keeping what it has loaded.
+function NavigationItem({
+  link,
+  linkRef,
+  isFocusable,
+  isOpen,
+  onFocus,
+  onEnter,
+  onLeave,
+  onNavigate,
+}) {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+  const [anchorEl, setAnchorEl] = useState(null);
+
+  return (
+    <Box ref={setAnchorEl} onMouseEnter={onEnter} onMouseLeave={onLeave} sx={styles.item}>
+      <Link
+        ref={linkRef}
+        component={NavLink}
+        to={link.to}
+        variant="nav"
+        underline="none"
+        tabIndex={isFocusable ? 0 : -1}
+        onFocus={onFocus}
+        onClick={onNavigate}
+        sx={[styles.navLink, isOpen && styles.open]}
+      >
+        {link.label}
+      </Link>
+      <Popper
+        open={isOpen}
+        anchorEl={anchorEl}
+        placement="bottom-start"
+        disablePortal
+        keepMounted
+        sx={styles.popper}
+      >
+        <NavigationMenu sections={link.sections} isOpen={isOpen} onNavigate={onNavigate} />
+      </Popper>
     </Box>
   );
 }
@@ -70,6 +117,9 @@ function getStyles(theme) {
       gap: 2,
       minWidth: 0,
       height: '100%',
+    },
+    item: {
+      display: 'flex',
     },
     navLink: {
       'position': 'relative',
@@ -92,6 +142,14 @@ function getStyles(theme) {
         color: theme.tokens.colors.navigationActive,
         textShadow: theme.tokens.shadows.textGlow,
       },
+    },
+    open: {
+      color: theme.palette.text.primary,
+    },
+    // Padding rather than an offset, so the gap under the link still counts as the item.
+    popper: {
+      zIndex: theme.zIndex.appBar,
+      pt: 1,
     },
   };
 }

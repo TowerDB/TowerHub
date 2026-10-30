@@ -1,33 +1,19 @@
 import { Box, Link, Pagination, PaginationItem, Typography } from '@mui/material';
 import { useRef } from 'react';
 import { Link as RouterLink } from 'react-router';
-import { usePagination } from '../../utilities/hooks/usePagination';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../items/IconTile';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
 import { RowSkeleton } from '../skeletons/RowSkeleton';
 
-// FilterGrid's grid variant. Given pages from the server, it shows the one page they hold, and the
-// page controls ask for another.
-export function ListResults({
-  results,
-  pages,
-  isLoading,
-  loadingLabel,
-  pageSize = 20,
-  resetKey,
-  getKey,
-  getRow,
-  titleLabel,
-  columns = [],
-}) {
+// FilterGrid's list variant. It shows the one page the pages hold, and the page controls ask the
+// server for another.
+export function ListResults({ pages, getKey, getRow, titleLabel, columns = [] }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const frameRef = useRef(null);
-  const local = usePagination(results?.length ?? 0, pageSize, resetKey);
-  const { page, pageCount, setPage } = pages ?? local;
+  const { results, page, pageCount, setPage } = pages;
   const eagerCount = 10;
-  const pageResults = pages ? results : results?.slice((page - 1) * pageSize, page * pageSize);
 
   function handlePageChange(event, nextPage) {
     setPage(nextPage);
@@ -37,60 +23,49 @@ export function ListResults({
     }
   }
 
-  return isLoading
-    ? (
-        <ListResultsSkeleton
-          count={pageSize}
-          titleLabel={titleLabel}
-          columns={columns}
-          label={loadingLabel}
-        />
-      )
-    : results
-      ? (
-          <Box sx={styles.root}>
-            <RowCollection ref={frameRef} titleLabel={titleLabel} columns={columns} listKey={page}>
-              {
-                pageResults.map((result, index) => (
-                  <li key={getKey(result)}>
-                    <ResultRow {...getRow(result)} isEager={index < eagerCount}>
-                      {
-                        columns.map((column) => (
-                          <Typography key={column.label} variant="body2" component="div">
-                            {column.getValue(result)}
-                          </Typography>
-                        ))
-                      }
-                    </ResultRow>
-                  </li>
-                ))
-              }
-            </RowCollection>
-            {
-              pageCount > 1 && (
-                <Pagination
-                  count={pageCount}
-                  page={page}
-                  shape="rounded"
-                  showFirstButton
-                  showLastButton
-                  onChange={handlePageChange}
-                  renderItem={(item) => (
-                    <PaginationItem
-                      {...item}
-                      sx={[
-                        styles.pageItem,
-                        isFirstOrLast(item) && styles.phoneOnly,
-                        isOtherPage(item) && styles.wideOnly,
-                      ]}
-                    />
-                  )}
-                />
-              )
-            }
-          </Box>
+  return (
+    <Box sx={styles.root}>
+      <RowCollection ref={frameRef} titleLabel={titleLabel} columns={columns} listKey={page}>
+        {
+          results.map((result, index) => (
+            <li key={getKey(result)}>
+              <ResultRow {...getRow(result)} isEager={index < eagerCount}>
+                {
+                  columns.map((column) => (
+                    <Typography key={column.label} variant="body2" component="div">
+                      {column.getValue(result)}
+                    </Typography>
+                  ))
+                }
+              </ResultRow>
+            </li>
+          ))
+        }
+      </RowCollection>
+      {
+        pageCount > 1 && (
+          <Pagination
+            count={pageCount}
+            page={page}
+            shape="rounded"
+            showFirstButton
+            showLastButton
+            onChange={handlePageChange}
+            renderItem={(item) => (
+              <PaginationItem
+                {...item}
+                sx={[
+                  styles.pageItem,
+                  isFirstOrLast(item) && styles.phoneOnly,
+                  isOtherPage(item) && styles.wideOnly,
+                ]}
+              />
+            )}
+          />
         )
-      : null;
+      }
+    </Box>
+  );
 }
 
 function RowCollection({ ref, titleLabel, columns, listKey, children }) {
@@ -138,7 +113,7 @@ function ResultRow({ to, imageUrl, title, subtitle, isEager, children }) {
   );
 }
 
-function ListResultsSkeleton({ count, titleLabel, columns, label }) {
+export function ListSkeleton({ count, label, titleLabel, columns = [] }) {
   return (
     <LoadingRegion label={label}>
       <RowCollection titleLabel={titleLabel} columns={columns}>

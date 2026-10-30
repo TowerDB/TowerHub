@@ -39,15 +39,28 @@ function item(slug, name, slot) {
   };
 }
 
-// Videos download as they would from the server, the changelog request gets the changelog, and
-// the game data request gets the response, which holds the eternals.
+const build = {
+  id: 1,
+  name: 'Shadow Hunter',
+  author: 'Ravah',
+  tags: ['Nuker'],
+  publishedAt: '2026-10-15T09:00:00Z',
+  items: [],
+  setBonuses: [],
+};
+
+// Videos download as they would from the server, the changelog request gets the changelog, the
+// builds request gets one build, and the game data request gets the response, which holds the
+// eternals.
 function renderPage(slug, response, changelog = []) {
   vi.stubGlobal('fetch', vi.fn((url) => (
     url.includes('.mp4')
       ? Promise.resolve(new Response('video'))
       : url.endsWith('/changelog')
         ? Promise.resolve(Response.json(changelog))
-        : response
+        : url.startsWith('/api/builds')
+          ? Promise.resolve(Response.json({ items: [build], total: 1 }))
+          : response
   )));
   render(
     <ThemeProvider>
@@ -199,6 +212,23 @@ describe('EternalPage', () => {
     expect(within(changelog).getByRole('heading', { level: 3, name: '0.22.0' })).toBeInTheDocument();
     expect(within(changelog).getByText('Entered rotation')).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/api/eternals/ravah/changelog', expect.anything());
+  });
+
+  it('shows the eternal\'s builds, trending by default, above the changelog', async () => {
+    renderPage('ravah', game(ravah));
+
+    const feed = await screen.findByRole('region', { name: 'Builds' });
+    expect(await within(feed).findByRole('heading', { name: 'Shadow Hunter' })).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/builds?eternal=ravah&sort=trending&pageSize=3',
+      expect.anything(),
+    );
+    expect(within(feed).getByRole('button', { name: 'Trending' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(feed).getByRole('button', { name: 'Latest' })).toBeInTheDocument();
+    expect(within(feed).getByRole('link', { name: 'View all' }))
+      .toHaveAttribute('href', '/builds?eternal=ravah&sort=trending');
+    const changelog = await screen.findByRole('region', { name: 'Changelog' });
+    expect(feed.compareDocumentPosition(changelog) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows a placeholder loadout while it loads', () => {
