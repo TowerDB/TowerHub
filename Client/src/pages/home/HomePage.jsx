@@ -19,27 +19,6 @@ export function HomePage() {
       <HomeHero />
       <Box sx={styles.feeds}>
         <Feed
-          title="Featured Guides"
-          to="/guides"
-          count={feedSize}
-          compactCount={compactFeedSize}
-          initialSort="trending"
-          list={api.guides.list}
-          getKey={(guide) => guide.id}
-          getCard={getGuideCard}
-        />
-        <Feed
-          title="Featured Builds"
-          to="/builds"
-          count={feedSize}
-          compactCount={compactFeedSize}
-          initialSort="trending"
-          list={api.builds.list}
-          getKey={(build) => build.id}
-          getCard={(build) => ({ build })}
-          kind="build"
-        />
-        <Feed
           title="Latest News"
           to="/news"
           count={feedSize}
@@ -48,6 +27,25 @@ export function HomePage() {
           list={api.news.list}
           getKey={(article) => article.slug}
           getCard={getNewsCard}
+        />
+        <Feed
+          title="Latest Builds"
+          to="/builds"
+          count={feedSize}
+          compactCount={compactFeedSize}
+          list={api.builds.list}
+          getKey={(build) => build.id}
+          getCard={(build) => ({ build })}
+          kind="build"
+        />
+        <Feed
+          title="Latest Guides"
+          to="/guides"
+          count={feedSize}
+          compactCount={compactFeedSize}
+          list={api.guides.list}
+          getKey={(guide) => guide.id}
+          getCard={getGuideCard}
         />
       </Box>
     </Box>

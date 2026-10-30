@@ -78,33 +78,33 @@ describe('HomePage', () => {
     expect(within(hero).getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
-  it('shows the guides, then the builds, then the news under the hero', () => {
+  it('shows the news, then the builds, then the guides under the hero', () => {
     renderPage();
 
     expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('What you build Is what defines you');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
-      .toEqual(['Featured Guides', 'Featured Builds', 'Latest News']);
+      .toEqual(['Latest News', 'Latest Builds', 'Latest Guides']);
   });
 
   it.each([
-    ['Featured Guides', 'guides', 'trending', 'Ravah 101', '/guides?sort=trending'],
-    ['Featured Builds', 'builds', 'trending', 'Shadow Hunter', '/builds?sort=trending'],
-    ['Latest News', 'news', 'latest', 'Patch 0.23', '/news'],
-  ])('shows four in %s, from the %s sorted by %s', async (title, resource, sort, first, viewAll) => {
+    ['Latest News', 'news', 'Patch 0.23'],
+    ['Latest Builds', 'builds', 'Shadow Hunter'],
+    ['Latest Guides', 'guides', 'Ravah 101'],
+  ])('shows the four latest in %s, from the %s', async (title, resource, first) => {
     renderPage();
 
     const feed = screen.getByRole('region', { name: title });
     expect(await within(feed).findByRole('heading', { name: first })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(`/api/${resource}?sort=${sort}&pageSize=4`, expect.anything());
-    expect(within(feed).getByRole('link', { name: 'View all' })).toHaveAttribute('href', viewAll);
+    expect(fetch).toHaveBeenCalledWith(`/api/${resource}?sort=latest&pageSize=4`, expect.anything());
+    expect(within(feed).getByRole('link', { name: 'View all' })).toHaveAttribute('href', `/${resource}`);
   });
 
   it('asks for only three in each feed on a phone, which shows no more', () => {
     renderPage({ isDesktop: false });
 
     expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
-      '/api/builds?sort=trending&pageSize=3',
-      '/api/guides?sort=trending&pageSize=3',
+      '/api/builds?sort=latest&pageSize=3',
+      '/api/guides?sort=latest&pageSize=3',
       '/api/news?sort=latest&pageSize=3',
     ]);
   });
