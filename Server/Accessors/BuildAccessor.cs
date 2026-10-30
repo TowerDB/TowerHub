@@ -32,7 +32,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         }
 
         GameData game = await cache.GetAsync(cancellationToken);
-        return build.ToDetails(game.Timeline, user is not null && user.CanEditBuild(build.AuthorId));
+        return build.ToDetails(game.Timeline, user is not null && user.CanManage(build.AuthorId));
     }
 
     /// <summary>One page of the builds that pass the filters, in the sort's order.</summary>

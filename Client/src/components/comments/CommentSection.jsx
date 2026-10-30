@@ -10,6 +10,8 @@ import {
   removeComment,
   replaceComment,
 } from '../../utilities/content/comments';
+import { canPublish } from '../../utilities/content/permissions';
+import { commentReportTargets } from '../../utilities/content/reports';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
@@ -37,7 +39,7 @@ export function CommentSection({ target, targetId }) {
     async (signal) => readPage(await api.comments.list(target, targetId, pageNumber, signal)),
     `${target}/${targetId}/${pageNumber}`,
   );
-  const canComment = Boolean(user?.username && !user.isBanned);
+  const canComment = canPublish(user);
   const pageCount = page ? Math.ceil(page.total / commentPageSize) : 0;
 
   function goToPage(number) {
@@ -125,6 +127,7 @@ export function CommentSection({ target, targetId }) {
                         <CommentThread
                           key={thread.comment.id}
                           thread={thread}
+                          reportTarget={commentReportTargets[target]}
                           order={index}
                           canReply={canComment}
                           highlightedId={highlightedId}
@@ -161,6 +164,7 @@ export function CommentSection({ target, targetId }) {
 // top-level comment, so every reply here answers with the thread's own Id as the parent.
 function CommentThread({
   thread,
+  reportTarget,
   order,
   canReply,
   highlightedId,
@@ -191,6 +195,7 @@ function CommentThread({
     <Stack sx={styles.thread}>
       <CommentItem
         comment={thread.comment}
+        reportTarget={reportTarget}
         canReply={canReply}
         isHighlighted={highlightedId === thread.comment.id}
         onFocusReplyTo={onFocusReplyTo}
@@ -207,6 +212,7 @@ function CommentThread({
                 <CommentItem
                   key={reply.id}
                   comment={reply}
+                  reportTarget={reportTarget}
                   sx={styles.replyItem}
                   canReply={canReply}
                   isHighlighted={highlightedId === reply.id}

@@ -1,10 +1,6 @@
 import { formatDate } from './date';
 import { getCardArt } from '../game/gameArt';
 
-export function canWriteGuides(user) {
-  return user?.role === 'Creator' || user?.role === 'Admin';
-}
-
 // A ThumbnailCard's props for the guide, with its eternal's art.
 export function getGuideCard(guide) {
   return {

@@ -31,6 +31,7 @@ builder.Services.AddScoped<GuideAccessor>();
 builder.Services.AddScoped<ItemAccessor>();
 builder.Services.AddScoped<NewsAccessor>();
 builder.Services.AddScoped<RatingAccessor>();
+builder.Services.AddScoped<ReportAccessor>();
 builder.Services.AddScoped<SystemAccessor>();
 builder.Services.AddScoped<UserAccessor>();
 builder.Services.AddScoped<ArkheronImporter>();

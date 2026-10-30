@@ -76,7 +76,7 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         {
             return Unauthorized();
         }
-        else if (!user.CanPublishBuilds())
+        else if (!user.CanPublish())
         {
             return NotFound();
         }
@@ -106,7 +106,7 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         }
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null || !user.CanEditBuild(authorId.Value))
+        if (authorId is null || !user.CanManage(authorId.Value))
         {
             return NotFound();
         }
@@ -139,7 +139,7 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         }
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null || !user.CanEditBuild(authorId.Value))
+        if (authorId is null || !user.CanManage(authorId.Value))
         {
             return NotFound();
         }

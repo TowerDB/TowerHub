@@ -90,6 +90,10 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/users/UserPage')).UserPage },
           },
           {
+            path: 'reports',
+            lazy: { Component: async () => (await import('./pages/reports/ReportsPage')).ReportsPage },
+          },
+          {
             path: 'draft',
             lazy: { Component: async () => (await import('./pages/draft/DraftPage')).DraftPage },
           },

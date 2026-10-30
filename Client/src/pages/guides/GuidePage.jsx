@@ -2,11 +2,13 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Divider, Link, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArticleControls } from '../../components/articles/ArticleControls';
+import { ReportButton } from '../../components/buttons/ReportButton';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
+import { canReport } from '../../utilities/content/permissions';
 import { api } from '../../utilities/api/api';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
@@ -59,14 +61,18 @@ export function GuidePage() {
               All guides
             </Button>
             {
-              canEdit && !isEditing && (
-                <ArticleControls
-                  title={guide.title}
-                  noun="guide"
-                  onEdit={startEditing}
-                  onDelete={deleteGuide}
-                />
-              )
+              canEdit
+                ? !isEditing && (
+                    <ArticleControls
+                      title={guide.title}
+                      noun="guide"
+                      onEdit={startEditing}
+                      onDelete={deleteGuide}
+                    />
+                  )
+                : guide && canReport(user, guide.authorId) && (
+                  <ReportButton target="Guides" id={guide.id} noun="guide" sx={styles.button} />
+                )
             }
           </Box>
           {

@@ -93,6 +93,7 @@ function submit(name, label) {
 describe('CommentSection', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    localStorage.clear();
   });
 
   it('lists the comments with their authors and dates, and counts them', async () => {
@@ -267,6 +268,51 @@ describe('CommentSection', () => {
 
     expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+  });
+
+  it('reports someone else\'s comment after confirming, and remembers it in this browser', async () => {
+    renderSection({
+      comments: [comment(1)],
+      me: member,
+      api: { 'POST /api/reports/guidecomments/1': status(204) },
+    });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Report' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Report' }));
+
+    expect(await screen.findByText('Thanks. An admin will look at this comment.')).toBeInTheDocument();
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(screen.queryByRole('button', { name: 'Report' })).not.toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('towerhub.reports'))).toEqual(['2/GuideComments/1']);
+  });
+
+  it('offers no report on a comment this browser reported before, for the same user only', async () => {
+    localStorage.setItem('towerhub.reports', JSON.stringify(['2/GuideComments/1', '9/GuideComments/2']));
+    renderSection({ comments: [comment(1), comment(2)], me: member });
+
+    const reportButton = await screen.findByRole('button', { name: 'Report' });
+
+    expect(screen.getAllByRole('button', { name: 'Report' })).toHaveLength(1);
+    expect(within(reportButton.closest('article')).getByText('Comment 2')).toBeInTheDocument();
+  });
+
+  it('offers no report on the reader\'s own comment, or to an admin who can delete it', async () => {
+    renderSection({
+      comments: [comment(1, { authorId: 2, canDelete: true }), comment(2, { canDelete: true })],
+      me: { ...member, role: 'Admin' },
+    });
+
+    await screen.findByText('Comment 2');
+
+    expect(screen.queryByRole('button', { name: 'Report' })).not.toBeInTheDocument();
+  });
+
+  it('offers no report while the reader is banned', async () => {
+    renderSection({ comments: [comment(1)], me: { ...member, isBanned: true } });
+
+    await screen.findByText('Comment 1');
+
+    expect(screen.queryByRole('button', { name: 'Report' })).not.toBeInTheDocument();
   });
 
   it('edits a comment in place', async () => {

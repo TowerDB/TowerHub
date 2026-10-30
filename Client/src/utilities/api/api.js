@@ -244,6 +244,23 @@ export const api = {
     }),
   },
 
+  // `target` is the API's ReportTarget: Guides, Builds, NewsComments, GuideComments or
+  // BuildComments, and `id` the guide's, build's or comment's Id.
+  reports: {
+    // Admins only. A page of what users have reported, most reported first, as { items, total }.
+    list: (page, signal) => request(`/api/reports?page=${page}`, {
+      signal,
+    }),
+    // A user's report counts once, however often they send it.
+    create: (target, id) => request(`/api/reports/${target.toLowerCase()}/${id}`, {
+      method: 'POST',
+    }),
+    // Admins only. Deletes every report of it, and leaves it as it is.
+    dismiss: (target, id) => request(`/api/reports/${target.toLowerCase()}/${id}`, {
+      method: 'DELETE',
+    }),
+  },
+
   users: {
     // Refuses with a 401 for a visitor who isn't signed in.
     me: (signal) => request('/api/users/me', {

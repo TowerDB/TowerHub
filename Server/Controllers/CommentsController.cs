@@ -51,7 +51,7 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
         {
             return Unauthorized();
         }
-        else if (!user.CanComment() || !await comments.TargetExistsAsync(target, targetId, cancellationToken))
+        else if (!user.CanPublish() || !await comments.TargetExistsAsync(target, targetId, cancellationToken))
         {
             return NotFound();
         }
@@ -115,7 +115,7 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
         }
 
         CommentLookup? comment = await comments.FindAsync(target, targetId, id, cancellationToken);
-        if (comment is null || !user.CanDeleteComment(comment.AuthorId))
+        if (comment is null || !user.CanManage(comment.AuthorId))
         {
             return NotFound();
         }

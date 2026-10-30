@@ -1,6 +1,7 @@
 import { Avatar, Box, Button, Divider, Menu, MenuItem, Skeleton, SvgIcon } from '@mui/material';
 import { Link as RouterLink, useLocation } from 'react-router';
 import { useState } from 'react';
+import { isAdmin } from '../../utilities/content/permissions';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
@@ -53,6 +54,13 @@ export function AccountMenu() {
                 <MenuItem component={RouterLink} to="/profile" onClick={closeMenu} sx={styles.menuItem}>
                   Profile
                 </MenuItem>
+                {
+                  isAdmin(user) && (
+                    <MenuItem component={RouterLink} to="/reports" onClick={closeMenu} sx={styles.menuItem}>
+                      Reports
+                    </MenuItem>
+                  )
+                }
                 <Divider />
                 <MenuItem onClick={handleSignOut} sx={styles.menuItem}>Sign out</MenuItem>
               </Menu>

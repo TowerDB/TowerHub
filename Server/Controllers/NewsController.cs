@@ -51,7 +51,7 @@ public class NewsController(NewsAccessor news, UserAccessor userAccessor) : Towe
         {
             return Unauthorized();
         }
-        else if (!user.CanPostNews())
+        else if (!user.IsAdmin())
         {
             return NotFound();
         }
@@ -76,7 +76,7 @@ public class NewsController(NewsAccessor news, UserAccessor userAccessor) : Towe
         {
             return Unauthorized();
         }
-        else if (!user.CanPostNews() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
+        else if (!user.IsAdmin() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
         {
             return NotFound();
         }
@@ -101,7 +101,7 @@ public class NewsController(NewsAccessor news, UserAccessor userAccessor) : Towe
         {
             return Unauthorized();
         }
-        else if (!user.CanPostNews() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
+        else if (!user.IsAdmin() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
         {
             return NotFound();
         }

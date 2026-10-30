@@ -3,7 +3,8 @@ import { AutocompleteFilter } from '../../components/filters/AutocompleteFilter'
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
 import { api } from '../../utilities/api/api';
-import { canWriteGuides, getGuideCard } from '../../utilities/content/guides';
+import { getGuideCard } from '../../utilities/content/guides';
+import { canWriteGuides } from '../../utilities/content/permissions';
 import { getEternalOptions } from '../../utilities/game/eternals';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';

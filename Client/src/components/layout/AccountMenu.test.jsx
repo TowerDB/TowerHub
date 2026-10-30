@@ -65,6 +65,14 @@ describe('AccountMenu', () => {
     expect(screen.queryByText('Saved Builds')).not.toBeInTheDocument();
   });
 
+  it('offers an admin the reports', async () => {
+    renderMenu({ me: Promise.resolve(Response.json({ ...ravah, role: 'Admin' })) });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Account menu for Ravah' }));
+
+    expect(screen.getByRole('menuitem', { name: 'Reports' })).toHaveAttribute('href', '/reports');
+  });
+
   it('shows just the avatar until the user has a username', async () => {
     renderMenu({ me: Promise.resolve(Response.json({ ...ravah, username: null })) });
 
