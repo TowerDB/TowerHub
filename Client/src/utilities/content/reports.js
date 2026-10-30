@@ -1,0 +1,79 @@
+import { api } from '../api/api';
+
+// What this browser has reported, as `${userId}/${target}/${id}`.
+const storageKey = 'towerhub.reports';
+
+// As many as the API puts on a page of the feed.
+export const reportPageSize = 20;
+
+// The reports API's target for a comment, by the comments API's target.
+export const commentReportTargets = {
+  news: 'NewsComments',
+  guides: 'GuideComments',
+  builds: 'BuildComments',
+};
+
+// How the admins' feed shows each kind of report, by the API's ReportTarget. Guides and builds
+// link to their page. `remove` deletes the guide, build or comment itself.
+export const reportKinds = {
+  Guides: {
+    label: 'Guide',
+    noun: 'guide',
+    getPath: (item) => `/guides/${item.id}`,
+    remove: (item) => api.guides.remove(item.id),
+  },
+  Builds: {
+    label: 'Build',
+    noun: 'build',
+    getPath: (item) => `/builds/${item.id}`,
+    remove: (item) => api.builds.remove(item.id),
+  },
+  NewsComments: {
+    label: 'Comment on news',
+    noun: 'comment',
+    getPath: null,
+    remove: (item) => api.comments.remove('news', item.commentTargetId, item.id),
+  },
+  GuideComments: {
+    label: 'Comment on a guide',
+    noun: 'comment',
+    getPath: null,
+    remove: (item) => api.comments.remove('guides', item.commentTargetId, item.id),
+  },
+  BuildComments: {
+    label: 'Comment on a build',
+    noun: 'comment',
+    getPath: null,
+    remove: (item) => api.comments.remove('builds', item.commentTargetId, item.id),
+  },
+};
+
+// Whether this browser has sent the user's report already, so the button isn't offered again.
+export function hasReported(user, target, id) {
+  return Boolean(user) && readReported().includes(toEntry(user, target, id));
+}
+
+export function markReported(user, target, id) {
+  try {
+    const entries = [...readReported(), toEntry(user, target, id)];
+    localStorage.setItem(storageKey, JSON.stringify(entries));
+  }
+  catch {
+    // Storage is full or turned off, so the button comes back after a reload. The API still
+    // counts the report once.
+  }
+}
+
+function readReported() {
+  try {
+    const entries = JSON.parse(localStorage.getItem(storageKey));
+    return Array.isArray(entries) ? entries : [];
+  }
+  catch {
+    return [];
+  }
+}
+
+function toEntry(user, target, id) {
+  return `${user.id}/${target}/${id}`;
+}

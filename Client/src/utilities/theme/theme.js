@@ -141,6 +141,8 @@ const motion = {
     slide: keyframes`from { opacity: 0; translate: var(--slide-from) 0; }`,
     // Grows down from a top transform origin.
     draw: keyframes`from { scale: 1 0; }`,
+    // Drops into place from just above, like a menu opening under its button.
+    drop: keyframes`from { opacity: 0; translate: 0 -8px; }`,
     // Spreads out and fades away, to acknowledge a choice.
     ping: keyframes`from { opacity: 1; } to { opacity: 0; scale: 1.3; }`,
     // A wash of glow that fades, to point at something.

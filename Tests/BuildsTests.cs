@@ -154,6 +154,23 @@ public class BuildsTests
     }
 
     [Test]
+    public async Task GetPage_KeepsBuildsThatUseTheItem()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddBuildAsync(author, CurrentPatch);
+        using HttpClient client = CreateClient();
+
+        PagedResults<BuildSummary>? ringblade = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?item=ringblade", Json);
+        PagedResults<BuildSummary>? unknown = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?item=nobody", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(ringblade!.Total, Is.EqualTo(1));
+            Assert.That(unknown!.Total, Is.Zero);
+        }
+    }
+
+    [Test]
     public async Task GetPage_KeepsTheAuthorsBuilds_IgnoringCase()
     {
         await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch, name: "Shadow Hunter");

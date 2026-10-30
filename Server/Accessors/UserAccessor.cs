@@ -44,7 +44,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
             .Where(user => user.Id == id && user.Username != null)
             .Select(user => new UserProfile(user.Id, user.Username!, user.AvatarUrl, user.IsBanned, false))
             .SingleOrDefaultAsync(cancellationToken);
-        if (profile is null || profile.IsBanned || viewer is null || !viewer.CanBan())
+        if (profile is null || profile.IsBanned || viewer is null || !viewer.IsAdmin())
         {
             return profile;
         }

@@ -102,7 +102,6 @@ describe('ItemsPage', () => {
   it('asks the API for the items of the slot and eternal chosen', async () => {
     renderPage();
     await screen.findAllByRole('link');
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
 
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Slot/ }));
     fireEvent.click(await screen.findByRole('option', { name: 'Weapon' }));

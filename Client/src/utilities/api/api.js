@@ -62,7 +62,7 @@ function getErrorDetails(problem) {
 
 export const api = {
   game: {
-    // The eternals, items and glossary as of the latest patch, without their version history.
+    // The eternals and items as of the latest patch, without their version history.
     get: (signal) => request('/api/system/gamedata', {
       signal,
     }),
@@ -92,6 +92,13 @@ export const api = {
       });
     },
     changelog: (slug, signal) => request(`/api/items/${slug}/changelog`, {
+      signal,
+    }),
+  },
+
+  mechanics: {
+    // Every glossary term as { name, definition }, ordered by name.
+    list: (signal) => request('/api/mechanics', {
       signal,
     }),
   },
@@ -134,11 +141,11 @@ export const api = {
 
   builds: {
     // A page of builds in the sort's order, as { items, total }, where total counts every page. A
-    // build must have every tag chosen, and the author is a username. Filters that aren't set are
-    // left out.
-    list: ({ search, tags = [], eternal, author, sort, page, pageSize }, signal) => {
+    // build must have every tag chosen, eternal and item are slugs, and the author is a username.
+    // Filters that aren't set are left out.
+    list: ({ search, tags = [], eternal, item, author, sort, page, pageSize }, signal) => {
       const query = new URLSearchParams(
-        Object.entries({ search: search?.trim(), eternal, author, sort, page, pageSize })
+        Object.entries({ search: search?.trim(), eternal, item, author, sort, page, pageSize })
           .filter(([, value]) => value),
       );
       tags.forEach((tag) => query.append('tags', tag));
@@ -241,6 +248,23 @@ export const api = {
     set: (target, targetId, value) => request(`/api/ratings/${target}/${targetId}`, {
       method: 'PUT',
       body: { value },
+    }),
+  },
+
+  // `target` is the API's ReportTarget: Guides, Builds, NewsComments, GuideComments or
+  // BuildComments, and `id` the guide's, build's or comment's Id.
+  reports: {
+    // Admins only. A page of what users have reported, most reported first, as { items, total }.
+    list: (page, signal) => request(`/api/reports?page=${page}`, {
+      signal,
+    }),
+    // A user's report counts once, however often they send it.
+    create: (target, id) => request(`/api/reports/${target.toLowerCase()}/${id}`, {
+      method: 'POST',
+    }),
+    // Admins only. Deletes every report of it, and leaves it as it is.
+    dismiss: (target, id) => request(`/api/reports/${target.toLowerCase()}/${id}`, {
+      method: 'DELETE',
     }),
   },
 

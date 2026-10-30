@@ -35,7 +35,7 @@ public class RatingsController(RatingAccessor ratings, UserAccessor userAccessor
         {
             return Unauthorized();
         }
-        else if (!user.CanRate())
+        else if (user.IsBanned)
         {
             return NotFound();
         }

@@ -195,7 +195,7 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
         return comment with
         {
             CanEdit = user is not null && user.CanEditComment(comment.AuthorId),
-            CanDelete = user is not null && user.CanDeleteComment(comment.AuthorId),
+            CanDelete = user is not null && user.CanManage(comment.AuthorId),
         };
     }
 

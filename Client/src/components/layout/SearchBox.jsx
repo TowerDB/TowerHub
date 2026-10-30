@@ -99,7 +99,13 @@ export function SearchBox({ inputRef, showShortcut = false, sx }) {
       )}
       renderOption={({ key, ...props }, option) => (
         <Box component="li" key={key} {...props} sx={styles.option}>
-          <IconTile src={getIcon(option)} aspectRatio="1 / 1" size={4} isEager />
+          <IconTile
+            src={getIcon(option)}
+            aspectRatio="1 / 1"
+            size={4}
+            isPortrait={option.kind !== 'Item'}
+            isEager
+          />
           <Typography variant="body1" noWrap sx={styles.name}>{option.name}</Typography>
           <Typography variant="caption" sx={styles.kind}>{option.kind}</Typography>
         </Box>

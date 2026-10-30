@@ -5,17 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useFilters } from './useFilters';
 
 const config = {
-  search: { initial: '', match: (item, search) => item.name.includes(search) },
-  slot: { initial: 'All', match: (item, slot) => slot === 'All' || item.slot === slot },
-  // Applied by a server, so it has nothing to match against here.
+  search: { initial: '' },
+  slot: { initial: 'All' },
   patch: { initial: null },
 };
 
-const items = [
-  { name: 'Wrath Cleaver', slot: 'Weapon' },
-  { name: 'Radiant Crown', slot: 'Crown' },
-  { name: 'Forgefire Crown', slot: 'Crown' },
-];
+// Loads that never answer, as the tests here only look at the filters.
+function createSource() {
+  return { pageSize: 9, load: () => new Promise(() => {}) };
+}
 
 const queryConfig = {
   category: { initial: '' },
@@ -30,14 +28,17 @@ function createWrapper(path = '/') {
 
 function useFiltersWithLocation(filterConfig) {
   return {
-    filters: useFilters(filterConfig),
+    filters: useFilters(filterConfig, createSource()),
     location: useLocation(),
     navigate: useNavigate(),
   };
 }
 
 function renderFilters(path) {
-  return renderHook(() => useFilters(config), { wrapper: createWrapper(path) }).result;
+  return renderHook(
+    () => useFilters(config, createSource()),
+    { wrapper: createWrapper(path) },
+  ).result;
 }
 
 // The filters take up a change once the inputs have been still for 250ms.
@@ -59,24 +60,6 @@ describe('useFilters', () => {
 
     expect(filters.current.values).toEqual({ search: '', slot: 'All', patch: null });
     expect(filters.current.isFiltered).toBe(false);
-    expect(filters.current.apply(items)).toEqual(items);
-  });
-
-  it('keeps the items that pass every filter with a match test', () => {
-    const filters = renderFilters();
-
-    act(() => filters.current.setValue('slot', 'Crown'));
-    act(() => filters.current.setValue('patch', '0.23.0'));
-    settle();
-
-    expect(filters.current.isFiltered).toBe(true);
-    expect(filters.current.apply(items).map((item) => item.name))
-      .toEqual(['Radiant Crown', 'Forgefire Crown']);
-
-    act(() => filters.current.setValue('search', 'Radiant'));
-    settle();
-
-    expect(filters.current.apply(items).map((item) => item.name)).toEqual(['Radiant Crown']);
   });
 
   it('shows a change in its input at once, but filters by it only once the input has been still', () => {
@@ -87,12 +70,10 @@ describe('useFilters', () => {
     expect(filters.current.values.search).toBe('');
 
     act(() => vi.advanceTimersByTime(249));
-    expect(filters.current.apply(items)).toEqual(items);
+    expect(filters.current.values.search).toBe('');
 
     act(() => vi.advanceTimersByTime(1));
     expect(filters.current.values.search).toBe('Crown');
-    expect(filters.current.apply(items).map((item) => item.name))
-      .toEqual(['Radiant Crown', 'Forgefire Crown']);
   });
 
   it('puts every filter back to its initial value on reset', () => {
@@ -121,10 +102,6 @@ describe('useFilters', () => {
       expect.any(AbortSignal),
     );
     expect(filters.current.pages).toMatchObject({ results: null, isLoading: true, pageSize: 9 });
-  });
-
-  it('has no pages without a source', () => {
-    expect(renderFilters().current.pages).toBeNull();
   });
 
   it('keeps the same values when a filter is set to the value it already has', () => {

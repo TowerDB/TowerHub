@@ -80,7 +80,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
 
         // IsTowerHubArticleAsync says the same.
         bool isTowerHubArticle = details.Author == TowerHubOfficial;
-        return details with { CanEdit = user is not null && user.CanPostNews() && isTowerHubArticle };
+        return details with { CanEdit = user is not null && user.IsAdmin() && isTowerHubArticle };
     }
 
     /// <summary>

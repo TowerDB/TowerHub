@@ -5,7 +5,7 @@ import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ExplorePage } from './ExplorePage';
 
 describe('ExplorePage', () => {
-  it('links to items, maps and the Discord', () => {
+  it('links to items, maps, terminology and the Discord', () => {
     render(
       <ThemeProvider>
         <MemoryRouter><ExplorePage /></MemoryRouter>
@@ -14,6 +14,7 @@ describe('ExplorePage', () => {
 
     expect(screen.getByRole('link', { name: 'Items' })).toHaveAttribute('href', '/explore/items');
     expect(screen.getByRole('link', { name: 'Maps' })).toHaveAttribute('href', '/explore/maps');
+    expect(screen.getByRole('link', { name: 'Terminology' })).toHaveAttribute('href', '/explore/terminology');
     const discord = screen.getByRole('link', { name: 'Join our Discord' });
     expect(discord).toHaveAttribute('href', 'https://discord.gg/XxHMzADqUE');
     expect(discord).toHaveAttribute('target', '_blank');

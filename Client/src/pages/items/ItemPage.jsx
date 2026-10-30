@@ -2,6 +2,7 @@ import { Box, Stack, Typography } from '@mui/material';
 import { useParams } from 'react-router';
 import { Card } from '../../components/cards/Card';
 import { Changelog } from '../../components/changelog/Changelog';
+import { Feed } from '../../components/feed/Feed';
 import { ItemAbilities } from '../../components/items/ItemAbilities';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { ShowcaseRow } from '../../components/items/ShowcaseRow';
@@ -14,6 +15,10 @@ import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
 import { ItemPageHeader } from './ItemPageHeader';
 import { getItemVideo } from '../../utilities/game/gameArt';
+
+const feedSize = 4;
+// Phones and tablets show fewer, so the feed stays short.
+const compactFeedSize = 3;
 
 export function ItemPage() {
   const theme = useTheme();
@@ -48,7 +53,26 @@ export function ItemPage() {
               </Box>
             )
           }
-          {item && <Changelog key={slug} load={(signal) => api.items.changelog(slug, signal)} />}
+          {
+            item && (
+              <>
+                <Feed
+                  key={`builds-${slug}`}
+                  title="Builds"
+                  to={`/builds?item=${encodeURIComponent(slug)}`}
+                  count={feedSize}
+                  compactCount={compactFeedSize}
+                  initialSort="trending"
+                  loadingLabel="Loading builds"
+                  list={(query, signal) => api.builds.list({ ...query, item: slug }, signal)}
+                  getKey={(build) => build.id}
+                  getCard={(build) => ({ build })}
+                  kind="build"
+                />
+                <Changelog key={slug} load={(signal) => api.items.changelog(slug, signal)} />
+              </>
+            )
+          }
         </Stack>
       );
 }

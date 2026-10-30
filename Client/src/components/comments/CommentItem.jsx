@@ -3,14 +3,17 @@ import { Avatar, Box, Button, ButtonBase, Collapse, Link, Stack, Typography } fr
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { formatNumericDate, toIsoDate } from '../../utilities/content/date';
+import { canReport } from '../../utilities/content/permissions';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { fade, highlight } from '../../utilities/theme/motion';
+import { ReportButton } from '../buttons/ReportButton';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog';
 import { CommentForm } from './CommentForm';
 
 export function CommentItem({
   comment,
+  reportTarget,
   canReply,
   isHighlighted = false,
   onReply,
@@ -27,6 +30,8 @@ export function CommentItem({
   // What the API allowed when it was asked, which a sign-out since has withdrawn.
   const canEdit = Boolean(comment.canEdit && user);
   const canDelete = Boolean(comment.canDelete && user);
+  // Whoever can delete it has no need to report it.
+  const canReportComment = !canDelete && canReport(user, comment.authorId);
 
   async function reply(body) {
     await onReply(body);
@@ -80,9 +85,12 @@ export function CommentItem({
         {
           mode === 'view' && (
             <CommentControls
+              comment={comment}
+              reportTarget={reportTarget}
               canReply={canReply}
               canEdit={canEdit}
               canDelete={canDelete}
+              canReport={canReportComment}
               onReply={() => setMode('replying')}
               onEdit={() => setMode('editing')}
               onDelete={onDelete}
@@ -171,7 +179,17 @@ function getBodyStyles(theme) {
   };
 }
 
-function CommentControls({ canReply, canEdit, canDelete, onReply, onEdit, onDelete }) {
+function CommentControls({
+  comment,
+  reportTarget,
+  canReply,
+  canEdit,
+  canDelete,
+  canReport,
+  onReply,
+  onEdit,
+  onDelete,
+}) {
   const theme = useTheme();
   const styles = getControlsStyles(theme);
 
@@ -196,6 +214,7 @@ function CommentControls({ canReply, canEdit, canDelete, onReply, onEdit, onDele
       {canReply && <Button size="small" onClick={onReply} sx={styles.button}>Reply</Button>}
       {canEdit && <Button size="small" onClick={onEdit} sx={styles.button}>Edit</Button>}
       {canDelete && <Button size="small" color="error" onClick={() => setIsConfirmingDelete(true)} sx={styles.button}>Delete</Button>}
+      {canReport && <ReportButton target={reportTarget} id={comment.id} noun="comment" isCompact sx={styles.report} />}
       <ConfirmDialog
         open={isConfirmingDelete}
         title="Delete comment"
@@ -225,6 +244,11 @@ function getControlsStyles(theme) {
         bgcolor: 'transparent',
         textDecoration: 'underline',
       },
+    },
+    // Square, as tall as the text buttons beside it.
+    report: {
+      width: theme.spacing(theme.tokens.layout.buttonHeight - 1),
+      height: theme.spacing(theme.tokens.layout.buttonHeight - 1),
     },
   };
 }

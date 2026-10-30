@@ -29,9 +29,15 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<BuildComment> BuildComments => Set<BuildComment>();
     public DbSet<GuideRating> GuideRatings => Set<GuideRating>();
     public DbSet<BuildRating> BuildRatings => Set<BuildRating>();
+    public DbSet<GuideReport> GuideReports => Set<GuideReport>();
+    public DbSet<BuildReport> BuildReports => Set<BuildReport>();
+    public DbSet<NewsCommentReport> NewsCommentReports => Set<NewsCommentReport>();
+    public DbSet<GuideCommentReport> GuideCommentReports => Set<GuideCommentReport>();
+    public DbSet<BuildCommentReport> BuildCommentReports => Set<BuildCommentReport>();
     public DbSet<LatestEternalVersion> LatestEternalVersions => Set<LatestEternalVersion>();
     public DbSet<LatestItemVersion> LatestItemVersions => Set<LatestItemVersion>();
     public DbSet<LatestAbilityVersion> LatestAbilityVersions => Set<LatestAbilityVersion>();
+    public DbSet<ReportTally> ReportTallies => Set<ReportTally>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -43,6 +49,17 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
         modelBuilder.Entity<BuildTag>().HasKey(tag => new { tag.BuildId, tag.Tag });
         modelBuilder.Entity<GuideRating>().HasKey(rating => new { rating.GuideId, rating.UserId });
         modelBuilder.Entity<BuildRating>().HasKey(rating => new { rating.BuildId, rating.UserId });
+        modelBuilder.Entity<GuideReport>().HasKey(report => new { report.GuideId, report.ReporterId });
+        modelBuilder.Entity<BuildReport>().HasKey(report => new { report.BuildId, report.ReporterId });
+        modelBuilder.Entity<NewsCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
+        modelBuilder.Entity<GuideCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
+        modelBuilder.Entity<BuildCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
+        // The view names each target as text, not a Postgres enum.
+        modelBuilder.Entity<ReportTally>(tally =>
+        {
+            tally.ToView("ReportTallies").HasKey(row => new { row.Target, row.TargetId });
+            tally.Property(row => row.Target).HasConversion<string>();
+        });
 
         modelBuilder.Entity<LatestEternalVersion>(latest =>
         {

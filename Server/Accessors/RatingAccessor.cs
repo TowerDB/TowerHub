@@ -24,7 +24,7 @@ public class RatingAccessor(TowerDbContext db, TimeProvider time)
             ? null
             : await ratings.Where(rating => rating.UserId == user.Id).Select(rating => (short?)rating.Value).SingleOrDefaultAsync(cancellationToken);
         // No one rates their own work.
-        bool canRate = user is not null && user.CanRate() && authorId != user.Id;
+        bool canRate = user is not null && !user.IsBanned && authorId != user.Id;
         return new RatingSummary(average, count, mine, canRate);
     }
 

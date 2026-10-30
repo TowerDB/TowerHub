@@ -48,7 +48,7 @@ public class UsersController(UserAccessor userAccessor) : TowerController(userAc
         {
             return Unauthorized();
         }
-        else if (!user.CanBan() || !await Users.BanAsync(id, request, cancellationToken))
+        else if (!user.IsAdmin() || !await Users.BanAsync(id, request, cancellationToken))
         {
             return NotFound();
         }

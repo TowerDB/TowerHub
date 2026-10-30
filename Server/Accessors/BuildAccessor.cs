@@ -32,7 +32,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         }
 
         GameData game = await cache.GetAsync(cancellationToken);
-        return build.ToDetails(game.Timeline, user is not null && user.CanEditBuild(build.AuthorId));
+        return build.ToDetails(game.Timeline, user is not null && user.CanManage(build.AuthorId));
     }
 
     /// <summary>One page of the builds that pass the filters, in the sort's order.</summary>
@@ -53,6 +53,11 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         if (filters.EternalSlug is not null)
         {
             builds = builds.WhereUsesEternal(filters.EternalSlug);
+        }
+
+        if (filters.ItemSlug is not null)
+        {
+            builds = builds.WhereUsesItem(filters.ItemSlug);
         }
 
         if (filters.Author is not null)

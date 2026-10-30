@@ -21,11 +21,6 @@ export const consumableSlots = [
 
 const maxDescriptionLength = 160;
 
-// Anyone signed in with a username publishes builds, unless they're banned.
-export function canPublishBuilds(user) {
-  return Boolean(user?.username && !user.isBanned);
-}
-
 // The build's summary, cut short enough for a search result.
 export function describeBuild(build) {
   const summary = build.summary.replace(/\s+/g, ' ');

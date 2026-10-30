@@ -102,7 +102,6 @@ describe('NewsPage', () => {
     await screen.findByRole('heading', { name: 'Article 1' });
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search news' }), { target: { value: ' Hotfix ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Category/ }));
     expect(screen.getAllByRole('option').map((option) => option.textContent))
       .toEqual(['All', 'Announcement', 'News', 'Patch notes']);

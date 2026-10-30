@@ -2,10 +2,12 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import { BuildWarnings } from '../../components/builds/BuildWarnings';
+import { ReportButton } from '../../components/buttons/ReportButton';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
 import { api } from '../../utilities/api/api';
+import { canReport } from '../../utilities/content/permissions';
 import { describeBuild } from '../../utilities/game/builds';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
@@ -57,9 +59,11 @@ export function BuildPage() {
               All builds
             </Button>
             {
-              canEdit && !isEditing && (
-                <BuildControls id={id} name={build.name} onEdit={startEditing} />
-              )
+              canEdit
+                ? !isEditing && <BuildControls id={id} name={build.name} onEdit={startEditing} />
+                : build && canReport(user, build.authorId) && (
+                  <ReportButton target="Builds" id={build.id} noun="build" sx={styles.button} />
+                )
             }
           </Box>
           {

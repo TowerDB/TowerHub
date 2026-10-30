@@ -13,11 +13,6 @@ export const categories = {
   PatchNotes: 'Patch notes',
 };
 
-// It's published as TowerHub Official, so the admin needs no username.
-export function canPostNews(user) {
-  return user?.role === 'Admin';
-}
-
 // Steam's cover art when the article has some. TowerHub's own articles never do, so they show the
 // tower.
 export function getCoverImage(article) {

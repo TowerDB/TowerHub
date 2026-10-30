@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { StackSkeleton } from '../../components/skeletons/StackSkeleton';
-import { canWriteGuides } from '../../utilities/content/guides';
+import { canWriteGuides } from '../../utilities/content/permissions';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { NotFoundPage } from '../errors/NotFoundPage';
 import { GuideForm } from './GuideForm';

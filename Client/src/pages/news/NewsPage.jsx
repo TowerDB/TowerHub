@@ -5,7 +5,8 @@ import { api } from '../../utilities/api/api';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';
-import { canPostNews, categories, getNewsCard, newsSorts } from '../../utilities/content/news';
+import { categories, getNewsCard, newsSorts } from '../../utilities/content/news';
+import { isAdmin } from '../../utilities/content/permissions';
 import { SectionHubPage } from '../hubs/SectionHubPage';
 
 const categoryOptions = Object.entries(categories).map(([value, label]) => ({ value, label }));
@@ -29,7 +30,7 @@ export function NewsPage() {
     <SectionHubPage
       title="News"
       description="Arkheron's latest patch notes and announcements, and news from TowerHub."
-      actions={canPostNews(user) && <CreateButton to="/news/new" label="New post" />}
+      actions={isAdmin(user) && <CreateButton to="/news/new" label="New post" />}
     >
       <FilterGrid
         variant="card"
@@ -37,8 +38,7 @@ export function NewsPage() {
         search={{ label: 'Search news', ...filters.bind('search') }}
         sort={{ options: newsSorts, value: sort, onChange: setSort }}
         loadingLabel="Loading news"
-        getKey={(article) => article.slug}
-        getCard={getNewsCard}
+        display={{ getKey: (article) => article.slug, getCard: getNewsCard }}
       >
         <SelectFilter
           label="Category"

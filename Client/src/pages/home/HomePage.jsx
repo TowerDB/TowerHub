@@ -6,7 +6,7 @@ import { getGuideCard } from '../../utilities/content/guides';
 import { getNewsCard, newsSorts } from '../../utilities/content/news';
 import { HomeHero } from './HomeHero';
 
-const feedSize = 5;
+const feedSize = 4;
 // Phones and tablets show fewer, so each feed stays short.
 const compactFeedSize = 3;
 

@@ -1,0 +1,100 @@
+using Microsoft.EntityFrameworkCore;
+using Tower.Server.Enums;
+using Tower.Server.Models.Entities;
+using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
+using Tower.Server.Utilities.Extensions;
+
+namespace Tower.Server.Accessors;
+
+public class ReportAccessor(TowerDbContext db, TimeProvider time)
+{
+    /// <summary>How many reported guides, builds and comments make a page of the feed.</summary>
+    public const int PageSize = 20;
+
+    /// <summary>A page of what's been reported, most reported first. Page counts from 1.</summary>
+    public async Task<PagedResults<ReportedContent>> GetPageAsync(int page, CancellationToken cancellationToken)
+    {
+        IQueryable<ReportTally> tallies = db.ReportTallies.AsNoTracking();
+        int total = await tallies.CountAsync(cancellationToken);
+        List<ReportedContent> items = await tallies
+            .OrderByDescending(tally => tally.Count)
+            .ThenByDescending(tally => tally.LastReportedAt)
+            .ThenBy(tally => tally.Target)
+            .ThenBy(tally => tally.TargetId)
+            .Skip((page - 1) * PageSize)
+            .Take(PageSize)
+            .SelectReportedContent()
+            .ToListAsync(cancellationToken);
+        return new PagedResults<ReportedContent>(items, total);
+    }
+
+    /// <summary>Null when there's no such guide, build or comment.</summary>
+    public async Task<int?> GetAuthorIdAsync(ReportTarget target, int targetId, CancellationToken cancellationToken)
+    {
+        return target switch
+        {
+            ReportTarget.Guides => await db.Guides.AsNoTracking()
+                .Where(guide => guide.Id == targetId)
+                .Select(guide => (int?)guide.AuthorId)
+                .SingleOrDefaultAsync(cancellationToken),
+            ReportTarget.Builds => await db.Builds.AsNoTracking()
+                .Where(build => build.Id == targetId)
+                .Select(build => (int?)build.AuthorId)
+                .SingleOrDefaultAsync(cancellationToken),
+            ReportTarget.NewsComments => await db.NewsComments.AsNoTracking()
+                .Where(comment => comment.Id == targetId)
+                .Select(comment => (int?)comment.AuthorId)
+                .SingleOrDefaultAsync(cancellationToken),
+            ReportTarget.GuideComments => await db.GuideComments.AsNoTracking()
+                .Where(comment => comment.Id == targetId)
+                .Select(comment => (int?)comment.AuthorId)
+                .SingleOrDefaultAsync(cancellationToken),
+            _ => await db.BuildComments.AsNoTracking()
+                .Where(comment => comment.Id == targetId)
+                .Select(comment => (int?)comment.AuthorId)
+                .SingleOrDefaultAsync(cancellationToken),
+        };
+    }
+
+    /// <summary>Records the user's report. A user's report counts once, so reporting the same thing again changes nothing.</summary>
+    public async Task ReportAsync(ReportTarget target, int targetId, int reporterId, CancellationToken cancellationToken)
+    {
+        if (await GetReportsForTarget(target, targetId).AnyAsync(report => report.ReporterId == reporterId, cancellationToken))
+        {
+            return;
+        }
+
+        Report report = target switch
+        {
+            ReportTarget.Guides => new GuideReport { GuideId = targetId },
+            ReportTarget.Builds => new BuildReport { BuildId = targetId },
+            ReportTarget.NewsComments => new NewsCommentReport { CommentId = targetId },
+            ReportTarget.GuideComments => new GuideCommentReport { CommentId = targetId },
+            _ => new BuildCommentReport { CommentId = targetId },
+        };
+        report.ReporterId = reporterId;
+        report.ReportedAt = time.GetUtcNow();
+        db.Add(report);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Deletes every report of the guide, build or comment, which itself stays as it is.</summary>
+    public async Task DismissAsync(ReportTarget target, int targetId, CancellationToken cancellationToken)
+    {
+        await GetReportsForTarget(target, targetId).ExecuteDeleteAsync(cancellationToken);
+    }
+
+    /// <summary>The target's reports, found through the column that names it.</summary>
+    private IQueryable<Report> GetReportsForTarget(ReportTarget target, int targetId)
+    {
+        return target switch
+        {
+            ReportTarget.Guides => db.GuideReports.AsNoTracking().Where(report => report.GuideId == targetId),
+            ReportTarget.Builds => db.BuildReports.AsNoTracking().Where(report => report.BuildId == targetId),
+            ReportTarget.NewsComments => db.NewsCommentReports.AsNoTracking().Where(report => report.CommentId == targetId),
+            ReportTarget.GuideComments => db.GuideCommentReports.AsNoTracking().Where(report => report.CommentId == targetId),
+            _ => db.BuildCommentReports.AsNoTracking().Where(report => report.CommentId == targetId),
+        };
+    }
+}

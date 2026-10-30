@@ -74,14 +74,14 @@ describe('HomePage', () => {
   it('opens with a hero headline', () => {
     renderPage();
 
-    const hero = screen.getByRole('region', { name: 'Master Arkheron. Build your strategy.' });
+    const hero = screen.getByRole('region', { name: 'What you build Is what defines you' });
     expect(within(hero).getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
   it('shows the guides, then the builds, then the news under the hero', () => {
     renderPage();
 
-    expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('Master Arkheron. Build your strategy.');
+    expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('What you build Is what defines you');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
       .toEqual(['Featured Guides', 'Featured Builds', 'Latest News']);
   });
@@ -90,12 +90,12 @@ describe('HomePage', () => {
     ['Featured Guides', 'guides', 'trending', 'Ravah 101', '/guides?sort=trending'],
     ['Featured Builds', 'builds', 'trending', 'Shadow Hunter', '/builds?sort=trending'],
     ['Latest News', 'news', 'latest', 'Patch 0.23', '/news'],
-  ])('shows five in %s, from the %s sorted by %s', async (title, resource, sort, first, viewAll) => {
+  ])('shows four in %s, from the %s sorted by %s', async (title, resource, sort, first, viewAll) => {
     renderPage();
 
     const feed = screen.getByRole('region', { name: title });
     expect(await within(feed).findByRole('heading', { name: first })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(`/api/${resource}?sort=${sort}&pageSize=5`, expect.anything());
+    expect(fetch).toHaveBeenCalledWith(`/api/${resource}?sort=${sort}&pageSize=4`, expect.anything());
     expect(within(feed).getByRole('link', { name: 'View all' })).toHaveAttribute('href', viewAll);
   });
 

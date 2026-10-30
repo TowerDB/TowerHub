@@ -29,15 +29,15 @@ export function HomeHero() {
             TowerHub · Arkheron community database
           </Typography>
           <Typography variant="display" component="h1" id={headingId} sx={styles.headline}>
-            <Box component="span" sx={styles.line}>
-              Master <Box component="span" sx={styles.accent}>Arkheron.</Box>
-            </Box>
+            <Box component="span" sx={styles.line}>What you build</Box>
             {' '}
-            <Box component="span" sx={styles.line}>Build your strategy.</Box>
+            <Box component="span" sx={styles.line}>
+              Is what <Box component="span" sx={styles.accent}>defines you</Box>
+            </Box>
           </Typography>
           <Typography sx={styles.summary}>
-            Every eternal and item, current with each patch, plus guides and builds from the
-            community.
+            Everything Arkheron all in one place. Eternals, items, news, guides and builds, by the
+            community, for the community.
           </Typography>
         </Box>
       </Container>

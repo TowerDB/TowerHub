@@ -322,7 +322,15 @@ public static partial class SteamMarkupExtensions
             case "url":
                 string text = ToLine(inner);
                 string href = StripLinkFilter(node.Value ?? "");
-                return text.Length == 0 || href.Length == 0 ? inner : $"[{text}]({ToDestination(href)})";
+                if (text.Length == 0 || href.Length == 0)
+                {
+                    return inner;
+                }
+
+                // Like emphasis, spaces Steam leaves inside the link stay outside it, or the text runs into its neighbours.
+                string before = char.IsWhiteSpace(inner[0]) ? " " : "";
+                string after = char.IsWhiteSpace(inner[^1]) ? " " : "";
+                return $"{before}[{text}]({ToDestination(href)}){after}";
             case "dynamiclink":
                 string link = StripLinkFilter(node.Attributes.GetValueOrDefault("href") ?? "");
                 return link.Length == 0 ? "" : $"[{EscapeText(link)}]({ToDestination(link)})";

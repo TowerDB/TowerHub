@@ -144,10 +144,4 @@ describe('usePagedResults', () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.results).toBeNull();
   });
-
-  it('loads nothing without a source', () => {
-    const { result } = renderPages(undefined);
-
-    expect(result.current).toBeNull();
-  });
 });

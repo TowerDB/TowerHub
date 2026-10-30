@@ -51,7 +51,7 @@ function ChangelogSubject({ subject }) {
   return (
     <Box component="li" sx={styles.subject}>
       <Box sx={styles.identity}>
-        <IconTile src={getIconUrl(subject)} aspectRatio="1" />
+        <IconTile src={getIconUrl(subject)} aspectRatio="1" isPortrait={subject.kind === 'Eternal'} />
         <Box>
           <Typography variant="overline" component="p">
             {kindLabels[subject.kind]}
