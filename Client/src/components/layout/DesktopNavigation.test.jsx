@@ -24,6 +24,10 @@ async function wait(ms) {
   });
 }
 
+function press(key) {
+  fireEvent.keyDown(document.activeElement, { key });
+}
+
 function renderNavigation(path = '/') {
   render(
     <ThemeProvider>
@@ -66,6 +70,88 @@ describe('DesktopNavigation', () => {
     expect(eternals).toHaveFocus();
     fireEvent.keyDown(eternals, { key: 'End' });
     expect(news).toHaveFocus();
+  });
+
+  describe('menus from the keyboard', () => {
+    it('opens a menu on Down or Space with its first link focused', () => {
+      renderNavigation();
+      const eternals = screen.getByRole('link', { name: 'Eternals' });
+      const guides = screen.getByRole('link', { name: 'Guides' });
+
+      act(() => eternals.focus());
+      press('ArrowDown');
+      expect(screen.getByRole('link', { name: 'Dahla' })).toHaveFocus();
+
+      act(() => guides.focus());
+      press(' ');
+      expect(screen.getByRole('link', { name: 'General Gameplay' })).toHaveFocus();
+      expect(screen.queryByRole('link', { name: 'Dahla' })).not.toBeInTheDocument();
+    });
+
+    it('moves within a column on Up and Down and between columns on Left and Right', () => {
+      renderNavigation();
+
+      act(() => screen.getByRole('link', { name: 'Eternals' }).focus());
+      press('ArrowDown');
+      press('ArrowDown');
+      expect(screen.getByRole('link', { name: 'Edani' })).toHaveFocus();
+
+      press('ArrowRight');
+      expect(screen.getByRole('link', { name: 'Karriv' })).toHaveFocus();
+      press('ArrowRight');
+      press('ArrowRight');
+      expect(screen.getByRole('link', { name: 'Rynshi' })).toHaveFocus();
+
+      press('ArrowDown');
+      press('ArrowDown');
+      press('ArrowDown');
+      expect(screen.getByRole('link', { name: 'Vaton' })).toHaveFocus();
+      press('ArrowLeft');
+      expect(screen.getByRole('link', { name: 'Penelope' })).toHaveFocus();
+    });
+
+    it('skips coming soon links, and columns left with none', () => {
+      renderNavigation();
+
+      act(() => screen.getByRole('link', { name: 'Explore' }).focus());
+      press('ArrowDown');
+      expect(screen.getByRole('link', { name: 'Items' })).toHaveFocus();
+
+      press('ArrowDown');
+      expect(screen.getByRole('link', { name: 'Maps' })).toHaveFocus();
+      press('ArrowRight');
+      expect(screen.getByRole('link', { name: 'Join our Discord' })).toHaveFocus();
+    });
+
+    it('closes the menu and focuses its link on Up from the top of a column, or Escape', () => {
+      renderNavigation();
+      const eternals = screen.getByRole('link', { name: 'Eternals' });
+
+      act(() => eternals.focus());
+      press('ArrowDown');
+      press('ArrowRight');
+      press('ArrowUp');
+      expect(eternals).toHaveFocus();
+      expect(screen.queryByRole('link', { name: 'Irenna' })).not.toBeInTheDocument();
+
+      press('ArrowDown');
+      press('ArrowDown');
+      press('Escape');
+      expect(eternals).toHaveFocus();
+      expect(screen.queryByRole('link', { name: 'Edani' })).not.toBeInTheDocument();
+    });
+
+    it('closes the menu once focus moves outside it, but not when it moves to nothing', () => {
+      renderNavigation();
+
+      act(() => screen.getByRole('link', { name: 'Eternals' }).focus());
+      press('ArrowDown');
+      fireEvent.focusOut(document.activeElement, { relatedTarget: null });
+      expect(screen.getByRole('link', { name: 'Dahla' })).toHaveFocus();
+
+      act(() => screen.getByRole('link', { name: 'Builds' }).focus());
+      expect(screen.queryByRole('link', { name: 'Dahla' })).not.toBeInTheDocument();
+    });
   });
 
   describe('menus', () => {

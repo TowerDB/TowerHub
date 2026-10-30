@@ -1,22 +1,62 @@
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { Box, Divider, Link, Skeleton, Tooltip, Typography } from '@mui/material';
-import { Fragment, useState } from 'react';
+import { Fragment, useImperativeHandle, useRef, useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../items/IconTile';
 
-export function NavigationMenu({ sections, isOpen, onNavigate }) {
+// ref.focusFirst() focuses the first link, for a menu opened from the keyboard. onExit is called
+// when the keyboard leaves the menu, by Escape or Up from the top of a column.
+export function NavigationMenu({ ref, sections, isOpen, onNavigate, onExit }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const [hasOpened, setHasOpened] = useState(isOpen);
+  // Each section's links by row, for the arrow keys. Coming soon links register nothing.
+  const linkRefs = useRef([]);
 
   if (isOpen && !hasOpened) {
     setHasOpened(true);
   }
 
+  useImperativeHandle(ref, () => ({
+    focusFirst() {
+      getColumns(linkRefs.current)[0]?.[0]?.focus();
+    },
+  }), []);
+
+  function registerLink(column, row) {
+    return (element) => {
+      linkRefs.current[column] ??= [];
+      linkRefs.current[column][row] = element;
+    };
+  }
+
+  // Up and Down stay in a column; Left and Right go to the nearest row of the next column.
+  function handleKeyDown(event) {
+    const columns = getColumns(linkRefs.current);
+    const column = columns.findIndex((links) => links.includes(event.target));
+    const row = columns[column]?.indexOf(event.target);
+    const nearestRow = (links) => links?.[Math.min(row, links.length - 1)];
+    const targets = {
+      ArrowDown: columns[column]?.[row + 1],
+      ArrowUp: columns[column]?.[row - 1],
+      ArrowRight: nearestRow(columns[column + 1]),
+      ArrowLeft: nearestRow(columns[column - 1]),
+    };
+
+    if (event.key === 'Escape' || (event.key === 'ArrowUp' && row === 0)) {
+      event.preventDefault();
+      onExit();
+    }
+    else if (column !== -1 && event.key in targets) {
+      event.preventDefault();
+      targets[event.key]?.focus();
+    }
+  }
+
   return (
-    <Box sx={styles.root}>
+    <Box onKeyDown={handleKeyDown} sx={styles.root}>
       {
         sections.map((section, index) => (
           <Fragment key={index}>
@@ -32,10 +72,21 @@ export function NavigationMenu({ sections, isOpen, onNavigate }) {
               {
                 section.links
                   ? section.links.map((link, linkIndex) => (
-                      <MenuLink key={linkIndex} link={link} onNavigate={onNavigate} />
+                      <MenuLink
+                        key={linkIndex}
+                        link={link}
+                        linkRef={registerLink(index, linkIndex)}
+                        onNavigate={onNavigate}
+                      />
                     ))
                   : hasOpened
-                    ? <LoadedLinks section={section} onNavigate={onNavigate} />
+                    ? (
+                        <LoadedLinks
+                          section={section}
+                          registerLink={(row) => registerLink(index, row)}
+                          onNavigate={onNavigate}
+                        />
+                      )
                     : null
               }
             </Box>
@@ -46,8 +97,16 @@ export function NavigationMenu({ sections, isOpen, onNavigate }) {
   );
 }
 
+// Closes the gaps coming soon links leave, and drops sections with no links, such as one still
+// loading.
+function getColumns(linkRefs) {
+  return linkRefs
+    .map((links) => links.filter(Boolean))
+    .filter((links) => links.length > 0);
+}
+
 // A failed load leaves the section empty, since its error already shows a toast.
-function LoadedLinks({ section, onNavigate }) {
+function LoadedLinks({ section, registerLink, onNavigate }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { data: links, isLoading } = useApi(section.load);
@@ -66,19 +125,22 @@ function LoadedLinks({ section, onNavigate }) {
         </Box>
       )
     : links
-      ? links.map((link, index) => <MenuLink key={index} link={link} onNavigate={onNavigate} />)
+      ? links.map((link, index) => (
+          <MenuLink key={index} link={link} linkRef={registerLink(index)} onNavigate={onNavigate} />
+        ))
       : null;
 }
 
-// A link to another site opens in a new tab.
-function MenuLink({ link, onNavigate }) {
+// A link to another site opens in a new tab. A coming soon one can't be followed, so it takes no
+// linkRef and the arrow keys pass over it.
+function MenuLink({ link, linkRef, onNavigate }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const linkProps = link.isComingSoon
     ? { 'component': 'span', 'aria-disabled': true }
     : link.to.startsWith('http')
-      ? { href: link.to, target: '_blank', rel: 'noopener noreferrer', onClick: onNavigate }
-      : { component: RouterLink, to: link.to, onClick: onNavigate };
+      ? { ref: linkRef, href: link.to, target: '_blank', rel: 'noopener noreferrer', onClick: onNavigate }
+      : { ref: linkRef, component: RouterLink, to: link.to, onClick: onNavigate };
 
   return (
     <Tooltip title={link.isComingSoon ? 'Coming soon' : ''} placement="bottom" followCursor>

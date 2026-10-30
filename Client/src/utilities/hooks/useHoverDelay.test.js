@@ -72,6 +72,17 @@ describe('useHoverDelay', () => {
     expect(result.current.active).toBeNull();
   });
 
+  it('opens at once, cancelling anything waiting', () => {
+    const { result } = renderHover();
+
+    act(() => result.current.enter('builds'));
+    act(() => result.current.open('eternals'));
+    expect(result.current.active).toBe('eternals');
+
+    act(() => vi.advanceTimersByTime(150));
+    expect(result.current.active).toBe('eternals');
+  });
+
   it('closes at once, cancelling anything waiting', () => {
     const { result } = renderHover();
 

@@ -1,6 +1,9 @@
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { Box, Link, Popper } from '@mui/material';
 import { NavLink } from 'react-router';
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useArrowFocus } from '../../utilities/hooks/useArrowFocus';
 import { useHoverDelay } from '../../utilities/hooks/useHoverDelay';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { NavigationMenu } from './NavigationMenu';
@@ -9,45 +12,47 @@ import { navigationLinks } from './navigation';
 export function DesktopNavigation() {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const linkRefs = useRef([]);
-  // Only one link is in the Tab order; the arrow keys move between them.
-  const [focusIndex, setFocusIndex] = useState(0);
+  const arrowFocus = useArrowFocus(navigationLinks.length);
+  const menuRefs = useRef([]);
   // Keyed by each link's address, so only one menu is ever open.
   const menu = useHoverDelay();
 
-  function handleKeyDown(event) {
-    const last = navigationLinks.length - 1;
-    const targets = {
-      ArrowRight: focusIndex === last ? 0 : focusIndex + 1,
-      ArrowLeft: focusIndex === 0 ? last : focusIndex - 1,
-      Home: 0,
-      End: last,
-    };
-    const next = targets[event.key];
-
-    if (next !== undefined) {
+  // Enter still follows the link, so Down and Space open its menu.
+  function handleKeyDown(event, index) {
+    if (event.key === 'ArrowDown' || event.key === ' ') {
       event.preventDefault();
-      linkRefs.current[next]?.focus();
+      // A closed menu is hidden and can't take focus, so it's shown before focusing.
+      flushSync(() => menu.open(navigationLinks[index].to));
+      menuRefs.current[index]?.focusFirst();
     }
+    else {
+      arrowFocus.handleKeyDown(event, index);
+    }
+  }
+
+  function exitMenu(index) {
+    menu.close();
+    arrowFocus.focus(index);
   }
 
   return (
     <Box sx={styles.root}>
-      <Box component="nav" aria-label="Primary navigation" sx={styles.nav} onKeyDown={handleKeyDown}>
+      <Box component="nav" aria-label="Primary navigation" sx={styles.nav}>
         {
           navigationLinks.map((link, index) => (
             <NavigationItem
               key={link.to}
               link={link}
-              linkRef={(element) => {
-                linkRefs.current[index] = element;
+              linkProps={arrowFocus.getItemProps(index)}
+              menuRef={(handle) => {
+                menuRefs.current[index] = handle;
               }}
-              isFocusable={index === focusIndex}
               isOpen={menu.active === link.to}
-              onFocus={() => setFocusIndex(index)}
+              onKeyDown={(event) => handleKeyDown(event, index)}
               onEnter={() => menu.enter(link.to)}
               onLeave={menu.leave}
-              onNavigate={menu.close}
+              onClose={menu.close}
+              onExit={() => exitMenu(index)}
             />
           ))
         }
@@ -57,35 +62,50 @@ export function DesktopNavigation() {
 }
 
 // The menu sits inside the item, so the pointer stays on the item while it moves into the menu.
-// It stays mounted once rendered, keeping what it has loaded.
+// It stays mounted once rendered, keeping what it has loaded. linkProps come from useArrowFocus.
 function NavigationItem({
   link,
-  linkRef,
-  isFocusable,
+  linkProps,
+  menuRef,
   isOpen,
-  onFocus,
+  onKeyDown,
   onEnter,
   onLeave,
-  onNavigate,
+  onClose,
+  onExit,
 }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const [anchorEl, setAnchorEl] = useState(null);
 
+  // Closes once focus moves to anything outside the item. A click on the menu's background
+  // moves focus to nothing, which keeps it open.
+  function handleBlur(event) {
+    if (isOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+      onClose();
+    }
+  }
+
   return (
-    <Box ref={setAnchorEl} onMouseEnter={onEnter} onMouseLeave={onLeave} sx={styles.item}>
+    <Box
+      ref={setAnchorEl}
+      onMouseEnter={onEnter}
+      onMouseLeave={onLeave}
+      onBlur={handleBlur}
+      sx={styles.item}
+    >
       <Link
-        ref={linkRef}
+        {...linkProps}
         component={NavLink}
         to={link.to}
         variant="nav"
         underline="none"
-        tabIndex={isFocusable ? 0 : -1}
-        onFocus={onFocus}
-        onClick={onNavigate}
+        onKeyDown={onKeyDown}
+        onClick={onClose}
         sx={[styles.navLink, isOpen && styles.open]}
       >
         {link.label}
+        <ExpandMoreIcon fontSize="small" sx={[styles.caret, isOpen && styles.caretOpen]} />
       </Link>
       <Popper
         open={isOpen}
@@ -95,7 +115,13 @@ function NavigationItem({
         keepMounted
         sx={styles.popper}
       >
-        <NavigationMenu sections={link.sections} isOpen={isOpen} onNavigate={onNavigate} />
+        <NavigationMenu
+          ref={menuRef}
+          sections={link.sections}
+          isOpen={isOpen}
+          onNavigate={onClose}
+          onExit={onExit}
+        />
       </Popper>
     </Box>
   );
@@ -145,6 +171,13 @@ function getStyles(theme) {
     },
     open: {
       color: theme.palette.text.primary,
+    },
+    // Turns over while the menu is open.
+    caret: {
+      transition: theme.transitions.create('rotate'),
+    },
+    caretOpen: {
+      rotate: '180deg',
     },
     // Padding rather than an offset, so the gap under the link still counts as the item.
     popper: {
