@@ -13,6 +13,8 @@ public class GameData
     public IReadOnlyList<ItemDetails> Items { get; }
     /// <summary>Each item's changelog, newest patch first.</summary>
     public IReadOnlyDictionary<string, List<ChangelogPatch>> ItemChangelogsBySlug { get; }
+    /// <summary>Every glossary term, ordered by name.</summary>
+    public IReadOnlyList<MechanicDetails> Mechanics { get; }
     /// <summary>Every item as of any patch, for builds.</summary>
     public GameTimeline Timeline { get; }
 
@@ -25,6 +27,7 @@ public class GameData
         Dictionary<string, List<ChangelogPatch>> eternalChangelogs,
         List<ItemDetails> items,
         Dictionary<string, List<ChangelogPatch>> itemChangelogs,
+        List<MechanicDetails> mechanics,
         GameTimeline timeline)
     {
         Version = version;
@@ -32,6 +35,7 @@ public class GameData
         EternalChangelogsBySlug = eternalChangelogs;
         Items = items;
         ItemChangelogsBySlug = itemChangelogs;
+        Mechanics = mechanics;
         Timeline = timeline;
     }
 

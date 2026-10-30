@@ -29,6 +29,7 @@ builder.Services.AddScoped<CommentAccessor>();
 builder.Services.AddScoped<EternalAccessor>();
 builder.Services.AddScoped<GuideAccessor>();
 builder.Services.AddScoped<ItemAccessor>();
+builder.Services.AddScoped<MechanicAccessor>();
 builder.Services.AddScoped<NewsAccessor>();
 builder.Services.AddScoped<RatingAccessor>();
 builder.Services.AddScoped<ReportAccessor>();

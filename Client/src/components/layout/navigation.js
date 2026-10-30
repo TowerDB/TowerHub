@@ -201,7 +201,6 @@ export const navigationLinks = [
             to: '/explore/terminology',
             icon: beaconIcon,
             iconZoom: 0.7,
-            isComingSoon: true,
           },
         ],
       },

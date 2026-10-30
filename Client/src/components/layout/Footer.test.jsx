@@ -19,6 +19,7 @@ describe('Footer', () => {
     ['Eternals', '/eternals'],
     ['Items', '/explore/items'],
     ['Maps', '/explore/maps'],
+    ['Terminology', '/explore/terminology'],
     ['Guides', '/guides'],
     ['Builds', '/builds'],
     ['News', '/news'],
@@ -27,6 +28,14 @@ describe('Footer', () => {
     renderFooter();
 
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+  });
+
+  it('links Discord to the server in a new tab', () => {
+    renderFooter();
+
+    const link = screen.getByRole('link', { name: 'Discord' });
+    expect(link).toHaveAttribute('href', 'https://discord.gg/XxHMzADqUE');
+    expect(link).toHaveAttribute('target', '_blank');
   });
 
   it('links Contact to the support email in the same tab', () => {

@@ -10,6 +10,7 @@ const sections = [
       { label: 'Eternals', to: '/eternals' },
       { label: 'Items', to: '/explore/items' },
       { label: 'Maps', to: '/explore/maps' },
+      { label: 'Terminology', to: '/explore/terminology' },
     ],
   },
   {
@@ -24,6 +25,7 @@ const sections = [
     heading: 'About',
     links: [
       { label: 'Contact', href: 'mailto:support@towerhub.io', isEmail: true },
+      { label: 'Discord', href: 'https://discord.gg/XxHMzADqUE' },
       { label: 'Privacy Policy', to: '/privacy' },
     ],
   },

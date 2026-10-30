@@ -141,8 +141,16 @@ public class GameDataCache(IServiceScopeFactory scopes, TimeProvider time, ILogg
 
         List<EternalDetails> eternals = await services.GetRequiredService<EternalAccessor>().GetAllAsync(CancellationToken.None);
         List<ItemDetails> items = await services.GetRequiredService<ItemAccessor>().GetAllActiveAsync(CancellationToken.None);
+        List<MechanicDetails> mechanics = await services.GetRequiredService<MechanicAccessor>().GetAllAsync(CancellationToken.None);
         GameHistory history = await services.GetRequiredService<HistoryAccessor>().GetHistoryAsync(CancellationToken.None);
 
-        return new GameData(history.Patches.LastOrDefault()?.Version ?? "", eternals, history.ToEternalChangelogs(), items, history.ToItemChangelogs(), new GameTimeline(history));
+        return new GameData(
+            history.Patches.LastOrDefault()?.Version ?? "",
+            eternals,
+            history.ToEternalChangelogs(),
+            items,
+            history.ToItemChangelogs(),
+            mechanics,
+            new GameTimeline(history));
     }
 }

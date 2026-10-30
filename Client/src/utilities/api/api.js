@@ -62,7 +62,7 @@ function getErrorDetails(problem) {
 
 export const api = {
   game: {
-    // The eternals, items and glossary as of the latest patch, without their version history.
+    // The eternals and items as of the latest patch, without their version history.
     get: (signal) => request('/api/system/gamedata', {
       signal,
     }),
@@ -92,6 +92,13 @@ export const api = {
       });
     },
     changelog: (slug, signal) => request(`/api/items/${slug}/changelog`, {
+      signal,
+    }),
+  },
+
+  mechanics: {
+    // Every glossary term as { name, definition }, ordered by name.
+    list: (signal) => request('/api/mechanics', {
       signal,
     }),
   },
