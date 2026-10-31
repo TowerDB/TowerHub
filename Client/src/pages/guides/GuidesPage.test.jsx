@@ -120,8 +120,8 @@ describe('GuidesPage', () => {
     await screen.findByRole('heading', { name: 'Newest' });
 
     openFilter('Category');
-    expect(options()).toEqual(['All', 'General', 'Eternal Guides', 'Community Guides']);
-    fireEvent.click(screen.getByRole('option', { name: 'Community Guides' }));
+    expect(options()).toEqual(['All', 'General', 'Eternal', 'Community']);
+    fireEvent.click(screen.getByRole('option', { name: 'Community' }));
 
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(
       '/api/guides?category=community&sort=latest&page=1&pageSize=9',
@@ -137,7 +137,7 @@ describe('GuidesPage', () => {
       '/api/guides?category=eternal&sort=latest&page=1&pageSize=9',
       expect.anything(),
     );
-    expect(screen.getByRole('combobox', { name: /Category/ })).toHaveTextContent('Eternal Guides');
+    expect(screen.getByRole('combobox', { name: /Category/ })).toHaveTextContent('Eternal');
   });
 
   it('asks the API for the guides a search finds', async () => {
