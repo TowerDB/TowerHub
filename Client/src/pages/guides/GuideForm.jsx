@@ -2,8 +2,10 @@ import { cloneElement } from 'react';
 import { ArticleForm } from '../../components/articles/ArticleForm';
 import { ArticleHeader } from '../../components/articles/ArticleHeader';
 import { api } from '../../utilities/api/api';
+import { canUseRichMarkdown } from '../../utilities/content/permissions';
 import { ArticleContext } from '../../utilities/context/articleContext';
 import { useArticle } from '../../utilities/hooks/useArticle';
+import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useToast } from '../../utilities/hooks/useToast';
 import { GuideAutocomplete } from './GuideAutocomplete';
 import {
@@ -15,9 +17,16 @@ import {
 
 export function GuideForm({ guide, category, subcategory, onSaved, onDraftSaved, onCancel }) {
   const showToast = useToast();
+  const { user } = useCurrentUser();
   const fixedTemplate = guideTemplates.find((template) => template.value === subcategory);
-  const form = useArticle(guide, fixedTemplate && getSectionTitles(fixedTemplate));
-  const chosenCategory = category ?? fixedTemplate?.category ?? form.values.category;
+  const fixedCategory = category ?? fixedTemplate?.category;
+  // Only an admin chooses a category, and an admin is never restricted.
+  const isRestricted = fixedCategory === 'Community' && !canUseRichMarkdown(user);
+  const form = useArticle(guide, {
+    sectionTitles: fixedTemplate && getSectionTitles(fixedTemplate),
+    isRestricted,
+  });
+  const chosenCategory = fixedCategory ?? form.values.category;
   const subcategories = getSubcategories(chosenCategory);
   const template = fixedTemplate ?? (
     subcategories.length === 1
@@ -49,6 +58,7 @@ export function GuideForm({ guide, category, subcategory, onSaved, onDraftSaved,
         markdown={form.body}
         isChanged={form.isChanged}
         canSaveDraft={form.hasContent}
+        isRestricted={isRestricted}
         validate={form.validate}
         Header={
           (
@@ -62,7 +72,7 @@ export function GuideForm({ guide, category, subcategory, onSaved, onDraftSaved,
         Body={
           template && cloneElement(template.Template, { key: template.value })
         }
-        onInsertItem={form.insertItem}
+        onInsertEmbed={form.insertEmbed}
         onSave={publish}
         onSaveDraft={guide?.isPublished ? undefined : saveDraft}
         onCancel={onCancel}

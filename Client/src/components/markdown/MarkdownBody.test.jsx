@@ -19,8 +19,26 @@ const gameData = {
   }],
 };
 
+const build = {
+  slug: 'ravah-tank',
+  name: 'Ravah Tank',
+  author: 'Ravah',
+  tags: ['Frontline'],
+  setBonuses: [],
+  loadout: Object.fromEntries(
+    ['crown', 'amulet', 'firstWeapon', 'secondWeapon', 'anchor', 'consumable']
+      .map((key) => [key, { slug: 'wrath-cleaver', name: 'Wrath Cleaver' }]),
+  ),
+};
+
 function renderMarkdown(markdown) {
-  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(Response.json(gameData))));
+  vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve(
+    String(url).startsWith('/api/builds/ravah-tank')
+      ? Response.json(build)
+      : String(url).startsWith('/api/builds/')
+        ? new Response(null, { status: 404 })
+        : Response.json(gameData),
+  )));
   const { container } = render(
     <ThemeProvider>
       <AppProvider>
@@ -126,6 +144,17 @@ describe('MarkdownBody', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it.each([
+    ['www.arkheron.com', 'https://www.arkheron.com/'],
+    ['arkheron.com', 'https://arkheron.com/'],
+  ])('opens a link to %s, written with no protocol, in a new tab', (address, href) => {
+    renderMarkdown(`[Arkheron](${address})`);
+
+    const link = screen.getByRole('link', { name: 'Arkheron' });
+    expect(link).toHaveAttribute('href', href);
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('keeps mailto and anchor links', () => {
     renderMarkdown('[Mail](mailto:hi@example.com) and [Jump](#items)');
 
@@ -154,7 +183,7 @@ describe('MarkdownBody', () => {
   });
 
   it('embeds an item as a link with its card in a tooltip', async () => {
-    renderMarkdown('Take @wrath-cleaver first.');
+    renderMarkdown('Take @item:wrath-cleaver first.');
 
     const link = await screen.findByRole('link', { name: 'Wrath Cleaver' });
     expect(link).toHaveAttribute('href', '/items/wrath-cleaver');
@@ -164,15 +193,24 @@ describe('MarkdownBody', () => {
   });
 
   it.each([
-    ['an unknown slug', '@no-such-item'],
-    ['an email address', 'hi@wrath-cleaver.com'],
-    ['inline code', '`@wrath-cleaver`'],
+    ['an unknown item', '@item:no-such-item'],
+    ['an unknown build', '@build:no-such-build'],
+    ['an email address', 'hi@item:wrath-cleaver.com'],
+    ['inline code', '`@item:wrath-cleaver`'],
+    ['a slug with no kind', '@wrath-cleaver'],
   ])('leaves %s as typed', async (label, markdown) => {
     const container = renderMarkdown(markdown);
 
     await screen.findByText(/./);
     expect(screen.queryByRole('link', { name: 'Wrath Cleaver' })).not.toBeInTheDocument();
     expect(container).toHaveTextContent(markdown.replaceAll('`', ''));
+  });
+
+  it('embeds a build as its card', async () => {
+    renderMarkdown('Try this:\n\n@build:ravah-tank');
+
+    const link = await screen.findByRole('link', { name: /Ravah Tank/ });
+    expect(link).toHaveAttribute('href', '/builds/ravah-tank');
   });
 
   it('renders nothing for an empty body', () => {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinSections, splitSections } from '../content/guideSections';
-import { insertItemLink } from '../content/links';
+import { insertEmbed } from '../content/links';
+import { getRichMarkdownError } from '../content/markdown';
 
 const requiredError = 'This is required.';
 // What's chosen rather than written, which is no loss to leave and nothing to save.
@@ -25,13 +26,14 @@ function sanitize({ name, sanitizers }, values) {
 }
 
 // What's wrong with an input's text even in a draft, or '' when nothing is.
-function getRuleError({ validators }, text) {
-  return validators.map((validator) => validator(text)).find(Boolean) ?? '';
+function getRuleError({ validators, isBody }, text, isRestricted) {
+  const error = validators.map((validator) => validator(text)).find(Boolean);
+
+  return error ?? (isBody && isRestricted ? getRichMarkdownError(text) : '');
 }
 
-// A guide's or news article's form state, shared with its inputs through `ArticleContext`. Each
-// input registers itself with `useArticleSection`, and only registered inputs count.
-export function useArticle(article, sectionTitles) {
+// `isRestricted` refuses images, embeds and links off this site in the body.
+export function useArticle(article, { sectionTitles, isRestricted = false } = {}) {
   const saved = getSavedValues(article, sectionTitles);
   const [values, setValues] = useState(saved);
   const [sections, setSections] = useState([]);
@@ -66,7 +68,7 @@ export function useArticle(article, sectionTitles) {
       || (mode === 'publish' && section.required)
       || (section === bodySections[0] && !body);
 
-    return mode && isRequired && !text ? requiredError : getRuleError(section, text);
+    return mode && isRequired && !text ? requiredError : getRuleError(section, text, isRestricted);
   }
 
   function change(name, text) {
@@ -74,7 +76,7 @@ export function useArticle(article, sectionTitles) {
   }
 
   function recordLatestFocus(name, input) {
-    // So the insert and item link goes into the correct section
+    // So an embed goes into the correct section
     focusedRef.current = { name, input };
   }
 
@@ -87,11 +89,16 @@ export function useArticle(article, sectionTitles) {
   }
 
   // Into the body section last focused, at its cursor, or else the end of the first. A link that
-  // wouldn't fit the section's limit isn't inserted, as cutting it short would break it.
-  function insertItem(slug) {
+  // wouldn't fit the section's limit isn't inserted, as cutting it short would break it. The kind
+  // is item or build.
+  function insertEmbedded(kind, slug) {
     const focused = bodySections.find(({ name }) => name === focusedRef.current?.name);
     const { name, maxLength } = focused ?? bodySections[0];
-    const text = insertItemLink(values[name] ?? '', focused && focusedRef.current.input, slug);
+    const text = insertEmbed(
+      values[name] ?? '',
+      focused && focusedRef.current.input,
+      `@${kind}:${slug}`,
+    );
 
     if (!(text.length > maxLength)) {
       change(name, text);
@@ -124,7 +131,7 @@ export function useArticle(article, sectionTitles) {
     change,
     recordLatestFocus,
     clearBody,
-    insertItem,
+    insertEmbed: insertEmbedded,
     validate,
   };
 }

@@ -355,6 +355,35 @@ describe('GuidePage', () => {
       expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
     });
 
+    describe('as a regular user', () => {
+      const regular = { ...creator, role: 'User' };
+      const image = '![The map](/images/map.webp)';
+
+      function renderEditor(guide) {
+        renderPage({
+          guides: { 'ravah-101': ok({ ...guide, canEdit: true }) },
+          me: regular,
+          path: '/guides/ravah-101?edit=true',
+        });
+      }
+
+      it('says what to remove from a community guide that already holds it', async () => {
+        renderEditor({ ...ravah101, body: image });
+
+        expect(await screen.findByRole('textbox', { name: 'Body' })).toBeInvalid();
+        expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
+      });
+
+      it('leaves a General guide whole, as only community guides are limited', async () => {
+        const general = getSubcategories('General')[0];
+        const [title] = getSectionTitles(general);
+        renderEditor({ ...ravah101, category: 'General', body: `## ${title}\n\n${image}` });
+
+        expect(await screen.findByRole('textbox', { name: new RegExp(`^${title}`) })).toBeValid();
+        expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
+      });
+    });
+
     it('can edit a guide whose author has no username, as an admin', async () => {
       renderPage({
         guides: editable,

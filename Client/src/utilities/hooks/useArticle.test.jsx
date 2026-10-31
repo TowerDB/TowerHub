@@ -9,8 +9,8 @@ const titles = ['Overview', 'Counters'];
 const upperCased = [(text) => text.toUpperCase(), (text) => `${text}!`];
 const noSwearing = [(text) => (text.includes('darn') ? 'Mind your language.' : '')];
 
-function Form({ ref, guide = null, children }) {
-  const form = useArticle(guide, titles);
+function Form({ ref, guide = null, isRestricted, children }) {
+  const form = useArticle(guide, { sectionTitles: titles, isRestricted });
   useImperativeHandle(ref, () => form);
 
   return <ArticleContext value={form}>{children}</ArticleContext>;
@@ -33,11 +33,14 @@ function Section(props) {
   return <Input isBody heading={props.name} {...props} />;
 }
 
-function renderForm(children, guide) {
+function renderForm(children, guide, isRestricted) {
   const ref = createRef();
-  const { rerender } = render(<Form ref={ref} guide={guide}>{children}</Form>);
+  const form = (content) => (
+    <Form ref={ref} guide={guide} isRestricted={isRestricted}>{content}</Form>
+  );
+  const { rerender } = render(form(children));
 
-  return { ref, rerender: (next) => rerender(<Form ref={ref} guide={guide}>{next}</Form>) };
+  return { ref, rerender: (next) => rerender(form(next)) };
 }
 
 function fill(name, value) {
@@ -132,6 +135,68 @@ describe('useArticle', () => {
     expect(screen.getByText('Mind your language.')).toBeInTheDocument();
     expect(save(ref, 'draft')).toBe(false);
     expect(save(ref, 'publish')).toBe(false);
+  });
+
+  describe('when restricted', () => {
+    it('refuses rich Markdown in any body section, and says what to remove', () => {
+      const { ref } = renderForm(
+        <>
+          <Section name="Overview" />
+          <Section name="Counters" />
+        </>,
+        undefined,
+        true,
+      );
+
+      fill('Overview', 'Play safe.');
+      fill('Counters', 'See www.example.com');
+
+      expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveAttribute('aria-invalid', 'false');
+      expect(screen.getByRole('textbox', { name: /^Counters/ })).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText(/Remove: www\.example\.com/)).toBeInTheDocument();
+      expect(save(ref, 'draft')).toBe(false);
+      expect(save(ref, 'publish')).toBe(false);
+      expect(screen.getByRole('textbox', { name: /^Counters/ })).toHaveFocus();
+    });
+
+    it('shows what a saved guide already holds, before anything is changed', () => {
+      renderForm(<Input name="body" isBody />, { body: '![Shot](/shot.png)' }, true);
+
+      expect(screen.getByRole('textbox', { name: /^body/ })).toHaveAttribute('aria-invalid', 'true');
+    });
+
+    it('leaves the inputs around the body alone', () => {
+      const { ref } = renderForm(
+        <>
+          <Input name="title" />
+          <Section name="Overview" />
+        </>,
+        undefined,
+        true,
+      );
+
+      fill('title', 'See www.example.com');
+      fill('Overview', 'Play safe.');
+
+      expect(save(ref, 'publish')).toBe(true);
+    });
+
+    it('takes an input\'s own rule first', () => {
+      renderForm(<Section name="Overview" validators={noSwearing} />, undefined, true);
+
+      fill('Overview', 'Oh darn, www.example.com');
+
+      expect(screen.getByText('Mind your language.')).toBeInTheDocument();
+      expect(screen.queryByText(/Remove:/)).not.toBeInTheDocument();
+    });
+  });
+
+  it('allows rich Markdown unless restricted', () => {
+    const { ref } = renderForm(<Section name="Overview" />);
+
+    fill('Overview', '![Shot](/shot.png)');
+
+    expect(save(ref, 'publish')).toBe(true);
   });
 
   it('says nothing is missing until a save is refused, then until it\'s written', () => {
@@ -267,7 +332,7 @@ describe('useArticle', () => {
     expect(ref.current.isChanged).toBe(false);
   });
 
-  it('links an item at the end of the first section until one has been focused', () => {
+  it('embeds an item at the end of the first section until one has been focused', () => {
     const { ref } = renderForm(
       <>
         <Section name="Overview" />
@@ -276,12 +341,12 @@ describe('useArticle', () => {
     );
     fill('Overview', 'Use');
 
-    act(() => ref.current.insertItem('ringblade'));
+    act(() => ref.current.insertEmbed('item', 'ringblade'));
 
-    expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveValue('Use @ringblade');
+    expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveValue('Use @item:ringblade');
   });
 
-  it('links an item in the section last focused, even after leaving for another input', () => {
+  it('embeds an item in the section last focused, even after leaving for another input', () => {
     const { ref } = renderForm(
       <>
         <Input name="title" />
@@ -292,9 +357,9 @@ describe('useArticle', () => {
 
     fireEvent.focus(screen.getByRole('textbox', { name: /^Counters/ }));
     fireEvent.focus(screen.getByRole('textbox', { name: /^title/ }));
-    act(() => ref.current.insertItem('ringblade'));
+    act(() => ref.current.insertEmbed('item', 'ringblade'));
 
-    expect(screen.getByRole('textbox', { name: /^Counters/ })).toHaveValue('@ringblade');
+    expect(screen.getByRole('textbox', { name: /^Counters/ })).toHaveValue('@item:ringblade');
     expect(screen.getByRole('textbox', { name: /^title/ })).toHaveValue('');
   });
 
@@ -302,7 +367,7 @@ describe('useArticle', () => {
     const { ref } = renderForm(<Section name="Overview" maxLength={10} />);
     fill('Overview', 'Use it');
 
-    act(() => ref.current.insertItem('ringblade'));
+    act(() => ref.current.insertEmbed('item', 'ringblade'));
 
     expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveValue('Use it');
   });

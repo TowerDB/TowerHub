@@ -1,6 +1,8 @@
+import { stripMarkdown } from '../content/markdown';
+
 // Each matches its cap in BuildRequest on the server.
 export const maxNameLength = 60;
-export const maxSummaryLength = 2000;
+export const maxSummaryLength = 3000;
 export const maxTags = 3;
 
 // In the order the server's Tag enum declares them, which is the order a build lists them in.
@@ -21,9 +23,9 @@ export const consumableSlots = [
 
 const maxDescriptionLength = 160;
 
-// The build's summary, cut short enough for a search result.
+// The build's summary as plain text, cut short enough for a search result.
 export function describeBuild(build) {
-  const summary = build.summary.replace(/\s+/g, ' ');
+  const summary = stripMarkdown(build.summary);
   return summary.length > maxDescriptionLength
     ? `${summary.slice(0, maxDescriptionLength - 1).trimEnd()}…`
     : summary;

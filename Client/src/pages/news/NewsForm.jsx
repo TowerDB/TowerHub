@@ -29,7 +29,7 @@ export function NewsForm({ article, onSaved, onCancel }) {
           <ArticleHeader summaryHint="Shown on the article's card. Published as TowerHub Official." />
         }
         Body={<NewsBody />}
-        onInsertItem={form.insertItem}
+        onInsertEmbed={form.insertEmbed}
         onSave={save}
         onCancel={onCancel}
       />

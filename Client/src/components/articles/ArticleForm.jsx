@@ -3,7 +3,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import { Box, Button, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog';
-import { ItemLinkCard } from '../markdown/ItemLinkCard';
+import { EmbedCard } from '../markdown/EmbedCard';
 import { MarkdownPreview } from '../markdown/MarkdownPreview';
 import { MarkdownReference } from '../markdown/MarkdownReference';
 import { findUnresolvedLinks } from '../../utilities/content/links';
@@ -14,11 +14,13 @@ export function ArticleForm({
   saveLabel = 'Publish',
   markdown,
   isChanged,
+  canSave = true,
   canSaveDraft = true,
+  isRestricted = false,
   validate = () => true,
   Header,
   Body,
-  onInsertItem,
+  onInsertEmbed,
   onSave,
   onSaveDraft,
   onCancel,
@@ -107,14 +109,14 @@ export function ArticleForm({
           Body && (
             <>
               <Stack sx={styles.reference}>
-                <MarkdownReference />
-                <ItemLinkCard onChange={onInsertItem} />
+                <MarkdownReference isRestricted={isRestricted} />
+                {!isRestricted && <EmbedCard onChange={onInsertEmbed} />}
               </Stack>
               <Box sx={styles.actions}>
                 <Button
                   onClick={save}
                   variant="contained"
-                  disabled={isBusy}
+                  disabled={!canSave || isBusy}
                   loading={isSaving}
                   loadingPosition="start"
                   startIcon={<PublishIcon />}

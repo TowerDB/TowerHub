@@ -12,6 +12,11 @@ export function canPublish(user) {
   return Boolean(user?.username && !user.isBanned);
 }
 
+// Images, embeds and links off this site in builds and community guides.
+export function canUseRichMarkdown(user) {
+  return Boolean(user && user.role !== 'User' && !user.isBanned);
+}
+
 // No one reports their own work. A report has no byline, so no username is needed.
 export function canReport(user, authorId) {
   return Boolean(user && !user.isBanned && user.id !== authorId);

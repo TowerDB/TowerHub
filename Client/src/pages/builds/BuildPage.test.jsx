@@ -172,6 +172,13 @@ describe('BuildPage', () => {
     expect(within(summary).getByText(/Pick targets off/).textContent).toBe('Pick targets off\nfrom the smoke.');
   });
 
+  it('renders the summary as Markdown', async () => {
+    renderPage({ build: { ...shadowHunter, summary: '**Stay** hidden.' } });
+
+    const summary = await screen.findByRole('region', { name: 'Summary' });
+    expect(within(summary).getByText('Stay').tagName).toBe('STRONG');
+  });
+
   it('says when the build was last edited', async () => {
     renderPage({ build: { ...shadowHunter, updatedAt: '2026-10-05T09:00:00Z' } });
 

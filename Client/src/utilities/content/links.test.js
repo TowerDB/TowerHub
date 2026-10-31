@@ -10,6 +10,14 @@ describe('resolveLink', () => {
     ['https://www.arkheron.com/en_US/news', 'https://www.arkheron.com/en_US/news'],
     ['http://example.com', 'http://example.com/'],
     ['mailto:hi@example.com', 'mailto:hi@example.com'],
+    // A web address with no protocol.
+    ['www.arkheron.com', 'https://www.arkheron.com/'],
+    ['arkheron.com', 'https://arkheron.com/'],
+    ['arkheron.com/en_US/news?page=2', 'https://arkheron.com/en_US/news?page=2'],
+    ['ARKHERON.COM:8080', 'https://arkheron.com:8080/'],
+    // Has no dot before its first slash, so it's no web address.
+    ['eternals/ravah', ''],
+    ['localhost', ''],
     // Starts like a path on this site, but leads to another one.
     ['//evil.example.com', ''],
     ['/\\evil.example.com', ''],

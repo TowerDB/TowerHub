@@ -4,6 +4,10 @@
 // guide passes through.
 const safeExternalProtocols = new Set(['http:', 'https:', 'mailto:']);
 
+// A web address written without its protocol, which gets https. A path with no dot before its
+// first slash, such as eternals/ravah, isn't one.
+const bareWebAddress = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#:]|$)/i;
+
 export function resolveLink(url) {
   const raw = (url ?? '').trim();
 
@@ -29,7 +33,7 @@ export function resolveLink(url) {
   }
 
   try {
-    const resolved = new URL(raw);
+    const resolved = new URL(bareWebAddress.test(raw) ? `https://${raw}` : raw);
     return safeExternalProtocols.has(resolved.protocol) ? resolved.href : '';
   }
   catch {
@@ -62,8 +66,9 @@ export function findUnresolvedLinks(markdown) {
   return [...new Set(found)];
 }
 
-// The text with an item's link in place of the input's selection, set off from the text around it.
-export function insertItemLink(text, input, slug) {
+// The text with an embed, such as `@item:ringblade`, in place of the input's selection, set off
+// from the text around it.
+export function insertEmbed(text, input, embed) {
   const start = input?.selectionStart ?? text.length;
   const end = input?.selectionEnd ?? text.length;
   const before = text.slice(0, start);
@@ -71,7 +76,7 @@ export function insertItemLink(text, input, slug) {
   const lead = before && !/\s$/.test(before) ? ' ' : '';
   const trail = after && !/^\s/.test(after) ? ' ' : '';
 
-  return `${before}${lead}@${slug}${trail}${after}`;
+  return `${before}${lead}${embed}${trail}${after}`;
 }
 
 // Markdown percent-encodes a destination, so `/\evil.com` arrives as `/%5Cevil.com`, which is

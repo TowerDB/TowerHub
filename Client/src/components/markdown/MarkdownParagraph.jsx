@@ -1,14 +1,16 @@
 import { Typography } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
+const blockTags = new Set(['img', 'build-embed']);
+
 export function MarkdownParagraph({ node, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
-  // An image renders as a figure, which can't go inside a <p>.
-  const hasImage = node?.children?.some((child) => child.tagName === 'img');
+  // An image renders as a figure and a build as a card, which can't go inside a <p>.
+  const hasBlock = node?.children?.some((child) => blockTags.has(child.tagName));
 
   return (
-    <Typography component={hasImage ? 'div' : 'p'} sx={styles.root}>{children}</Typography>
+    <Typography component={hasBlock ? 'div' : 'p'} sx={styles.root}>{children}</Typography>
   );
 }
 

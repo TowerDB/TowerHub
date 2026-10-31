@@ -4,11 +4,12 @@ import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { resolveLink } from '../../utilities/content/links';
-import { remarkItemEmbeds } from '../../utilities/content/remarkItemEmbeds';
+import { remarkEmbeds } from '../../utilities/content/remarkEmbeds';
 import { MarkdownCode } from './MarkdownCode';
 import { MarkdownCodeBlock } from './MarkdownCodeBlock';
 import { MarkdownHeading } from './MarkdownHeading';
 import { MarkdownImage } from './MarkdownImage';
+import { MarkdownBuild } from './MarkdownBuild';
 import { MarkdownLink } from './MarkdownLink';
 import { MarkdownItem } from './MarkdownItem';
 import { MarkdownList } from './MarkdownList';
@@ -35,6 +36,7 @@ const components = {
   'code': MarkdownCode,
   'pre': MarkdownCodeBlock,
   'item-embed': MarkdownItem,
+  'build-embed': MarkdownBuild,
 };
 
 export function MarkdownBody({ markdown }) {
@@ -44,7 +46,7 @@ export function MarkdownBody({ markdown }) {
   return (
     <Box sx={styles.root}>
       <Markdown
-        remarkPlugins={[remarkGfm, remarkBreaks, remarkItemEmbeds]}
+        remarkPlugins={[remarkGfm, remarkBreaks, remarkEmbeds]}
         urlTransform={resolveLink}
         components={components}
       >
