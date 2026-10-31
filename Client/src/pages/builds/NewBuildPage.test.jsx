@@ -208,4 +208,41 @@ describe('NewBuildPage', () => {
       consumableSlug: 'health-potion',
     });
   });
+
+  it('caps the summary at 3000 characters', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Publish a build' });
+    expect(screen.getByRole('textbox', { name: /^Summary/ })).toHaveAttribute('maxlength', '3000');
+    expect(screen.getByText('0/3000')).toBeInTheDocument();
+  });
+
+  it('previews the summary as Markdown', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Publish a build' });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Summary/ }), { target: { value: '**Stay** hidden.' } });
+    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+
+    expect(screen.getByText('Stay').tagName).toBe('STRONG');
+  });
+
+  it('embeds an item in the summary', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Publish a build' });
+    await chooseItem('Item', 'Ringblade');
+
+    expect(screen.getByRole('textbox', { name: /^Summary/ })).toHaveValue('@item:ringblade');
+  });
+
+  it('asks before discarding a changed summary', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Publish a build' });
+    fireEvent.change(screen.getByRole('textbox', { name: /^Summary/ }), { target: { value: 'Stay hidden.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Discard changes?' })).toBeInTheDocument();
+  });
 });

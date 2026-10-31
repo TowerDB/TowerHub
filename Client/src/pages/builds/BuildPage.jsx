@@ -5,6 +5,7 @@ import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { ReportButton } from '../../components/buttons/ReportButton';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { PageMeta } from '../../components/layout/PageMeta';
+import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { CardSkeleton } from '../../components/skeletons/CardSkeleton';
 import { api } from '../../utilities/api/api';
 import { canReport } from '../../utilities/content/permissions';
@@ -94,7 +95,9 @@ function BuildArticle({ build }) {
       <BuildSetBonuses setBonuses={build.setBonuses} />
       <Box component="section" aria-labelledby="summary-heading">
         <Typography variant="h2" id="summary-heading" sx={styles.heading}>Summary</Typography>
-        <Typography sx={styles.summary}>{build.summary}</Typography>
+        <Box sx={styles.summary}>
+          <MarkdownBody markdown={build.summary} />
+        </Box>
       </Box>
       <CommentSection target="builds" targetId={build.id} />
     </Stack>
@@ -153,13 +156,8 @@ function getStyles(theme) {
     heading: {
       mb: { xs: 2, md: 3 },
     },
-    // Plain text, so the author's line breaks are the only formatting it has.
     summary: {
       maxWidth: theme.tokens.layout.readingWidth,
-      color: theme.palette.text.secondary,
-      lineHeight: 1.65,
-      whiteSpace: 'pre-line',
-      overflowWrap: 'anywhere',
     },
     skeletonMeta: {
       typography: 'overline',

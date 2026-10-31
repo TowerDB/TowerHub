@@ -608,11 +608,11 @@ public class BuildsTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
-    [TestCase(61, 2000, 3, false)]
-    [TestCase(60, 2001, 3, false)]
-    [TestCase(60, 2000, 4, false)]
-    [TestCase(60, 2000, 3, true)]
-    public async Task Create_CapsTheNameAt60_TheSummaryAt2000_AndTheTagsAt3(int nameLength, int summaryLength, int tagCount, bool isCreated)
+    [TestCase(61, 3000, 3, false)]
+    [TestCase(60, 3001, 3, false)]
+    [TestCase(60, 3000, 4, false)]
+    [TestCase(60, 3000, 3, true)]
+    public async Task Create_CapsTheNameAt60_TheSummaryAt3000_AndTheTagsAt3(int nameLength, int summaryLength, int tagCount, bool isCreated)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
         string[] tags = Enum.GetNames<Tag>().Take(tagCount).ToArray();

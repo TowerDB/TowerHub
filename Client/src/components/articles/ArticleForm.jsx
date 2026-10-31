@@ -14,6 +14,7 @@ export function ArticleForm({
   saveLabel = 'Publish',
   markdown,
   isChanged,
+  canSave = true,
   canSaveDraft = true,
   validate = () => true,
   Header,
@@ -114,7 +115,7 @@ export function ArticleForm({
                 <Button
                   onClick={save}
                   variant="contained"
-                  disabled={isBusy}
+                  disabled={!canSave || isBusy}
                   loading={isSaving}
                   loadingPosition="start"
                   startIcon={<PublishIcon />}

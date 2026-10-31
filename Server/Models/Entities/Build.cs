@@ -10,7 +10,7 @@ public class Build : ISortable, ISlugged
     /// <summary>The patch that was current when the build was last saved.</summary>
     public int PatchId { get; set; }
     public required string Name { get; set; }
-    /// <summary>Plain text, not Markdown.</summary>
+    /// <summary>Markdown.</summary>
     public required string Summary { get; set; }
     public int CrownId { get; set; }
     public int AmuletId { get; set; }

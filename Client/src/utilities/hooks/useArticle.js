@@ -29,8 +29,6 @@ function getRuleError({ validators }, text) {
   return validators.map((validator) => validator(text)).find(Boolean) ?? '';
 }
 
-// A guide's or news article's form state, shared with its inputs through `ArticleContext`. Each
-// input registers itself with `useArticleSection`, and only registered inputs count.
 export function useArticle(article, sectionTitles) {
   const saved = getSavedValues(article, sectionTitles);
   const [values, setValues] = useState(saved);
