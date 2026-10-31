@@ -12,6 +12,7 @@ const slugs = ['shadowsmoke-crown', 'stalking-amulet', 'talonflight-crossbow', '
 // Twelve builds, newest first.
 const allBuilds = Array.from({ length: 12 }, (_, index) => ({
   id: index + 1,
+  slug: `build-${index + 1}`,
   name: `Build ${index + 1}`,
   author: 'Ravah',
   tags: ['Mobile', 'Nuker'],
@@ -104,7 +105,7 @@ describe('BuildsPage', () => {
     renderPage();
 
     const card = (await screen.findByRole('heading', { name: 'Build 2' })).closest('a');
-    expect(card).toHaveAttribute('href', '/builds/2');
+    expect(card).toHaveAttribute('href', '/builds/build-2');
     expect(card).toHaveTextContent('Ravah');
     expect(card).not.toHaveTextContent('Created by');
     expect(card).not.toHaveTextContent('Patch');

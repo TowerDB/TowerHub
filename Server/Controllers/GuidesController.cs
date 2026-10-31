@@ -10,25 +10,23 @@ namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class GuidesController(GuideAccessor guides, EternalAccessor eternals, UserAccessor userAccessor) : TowerController(userAccessor)
+public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
-    private const string UnknownEternal = "That eternal doesn't exist.";
 
     /// <summary>
-    /// A page of the guides, newest first by default, without their bodies, narrowed by a search of the titles, by category (general, eternal or an eternal's slug) and by the author's username. page counts from 1, and pageSize
+    /// A page of the published guides, newest first by default, without their bodies, narrowed by a search of the titles, by category and by the author's username. page counts from 1, and pageSize
     /// defaults to 10 and is capped at 50.
     /// </summary>
     [HttpGet]
-    public async Task<PagedResults<GuideSummary>> GetPageAsync(string? search, string? category, string? author, Sort? sort, int? page, int? pageSize, CancellationToken cancellationToken)
+    public async Task<PagedResults<GuideSummary>> GetPageAsync(string? search, GuideCategory? category, string? author, Sort? sort, int? page, int? pageSize, CancellationToken cancellationToken)
     {
         string? text = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
-        string? categoryName = string.IsNullOrWhiteSpace(category) ? null : category.Trim();
         string? username = string.IsNullOrWhiteSpace(author) ? null : author.Trim();
         int pageNumber = page > 0 ? page.Value : 1;
         int size = pageSize > 0 ? Math.Min(pageSize.Value, MaxPageSize) : DefaultPageSize;
-        GuideFilters filters = new(text, categoryName, username);
+        GuideFilters filters = new(text, category, username);
         return await guides.GetPageAsync(filters, sort ?? Sort.Latest, pageNumber, size, cancellationToken);
     }
 
@@ -43,11 +41,26 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
         return await Users.GetGuideAuthorsAsync(text, 10, cancellationToken);
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<GuideDetails>> GetAsync(int id, CancellationToken cancellationToken)
+    /// <summary>The signed-in user's drafts, most recently saved first, without their bodies.</summary>
+    [Authorize]
+    [HttpGet("drafts")]
+    public async Task<ActionResult<List<GuideSummary>>> GetDraftsAsync(CancellationToken cancellationToken)
     {
         CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        GuideDetails? guide = await guides.GetAsync(id, user, cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        return await guides.GetDraftsAsync(user.Id, cancellationToken);
+    }
+
+    /// <summary>A published guide, or a draft for its author alone.</summary>
+    [HttpGet("{slug}")]
+    public async Task<ActionResult<GuideDetails>> GetAsync(string slug, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        GuideDetails? guide = await guides.GetAsync(slug, user, cancellationToken);
         if (guide is null)
         {
             return NotFound();
@@ -61,32 +74,23 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
     [HttpPost]
     public async Task<ActionResult<GuideDetails>> CreateAsync(GuideRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        // The username is the guide's byline.
-        else if (!user.CanWrite() || user.Username is null)
-        {
-            return NotFound();
-        }
-
-        int? eternalId = request.EternalSlug is null ? null : await eternals.FindIdAsync(request.EternalSlug, cancellationToken);
-        if (request.EternalSlug is not null && eternalId is null)
-        {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: UnknownEternal);
-        }
-
-        int id = await guides.CreateAsync(request, eternalId, user.Id, cancellationToken);
-        GuideDetails? guide = await guides.GetAsync(id, user, cancellationToken);
-        return Created($"/api/guides/{id}", guide);
+        GuideContents contents = new(request.Title, request.Summary, request.Body);
+        return await AddAsync(contents, request.Category!.Value, true, cancellationToken);
     }
 
-    /// <summary>Replaces the guide's contents. Its author and publish date stay the same.</summary>
+    /// <summary>Starts a draft that only the signed-in user can see.</summary>
     [Authorize]
-    [HttpPut("{id:int}")]
-    public async Task<ActionResult<GuideDetails>> UpdateAsync(int id, GuideRequest request, CancellationToken cancellationToken)
+    [HttpPost("drafts")]
+    public async Task<ActionResult<GuideDetails>> CreateDraftAsync(NewGuideDraftRequest request, CancellationToken cancellationToken)
+    {
+        GuideContents contents = new(request.Title, request.Summary, request.Body);
+        return await AddAsync(contents, request.Category!.Value, false, cancellationToken);
+    }
+
+    /// <summary>Replaces the contents of a published guide, whose author and publish date stay the same, or publishes a draft with them.</summary>
+    [Authorize]
+    [HttpPut("{slug}")]
+    public async Task<ActionResult<GuideDetails>> UpdateAsync(string slug, ArticleRequest request, CancellationToken cancellationToken)
     {
         CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
         if (user is null)
@@ -94,20 +98,50 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
             return Unauthorized();
         }
 
-        int? authorId = await guides.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null || !user.CanEdit(authorId.Value))
+        GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
+        if (owner is null || !user.CanEditGuide(owner))
         {
             return NotFound();
         }
 
-        int? eternalId = request.EternalSlug is null ? null : await eternals.FindIdAsync(request.EternalSlug, cancellationToken);
-        if (request.EternalSlug is not null && eternalId is null)
+        GuideContents contents = new(request.Title, request.Summary, request.Body);
+        if (owner.IsPublished)
         {
-            return Problem(statusCode: StatusCodes.Status400BadRequest, detail: UnknownEternal);
+            await guides.UpdateAsync(slug, contents, cancellationToken);
+        }
+        else
+        {
+            await guides.PublishAsync(slug, contents, cancellationToken);
         }
 
-        await guides.UpdateAsync(id, request, eternalId, cancellationToken);
-        GuideDetails? guide = await guides.GetAsync(id, user, cancellationToken);
+        GuideDetails? guide = await guides.GetAsync(slug, user, cancellationToken);
+        if (guide is null)
+        {
+            return NotFound();
+        }
+
+        return guide;
+    }
+
+    /// <summary>Saves a draft, which stays a draft. A published guide can't become one again.</summary>
+    [Authorize]
+    [HttpPut("drafts/{slug}")]
+    public async Task<ActionResult<GuideDetails>> SaveDraftAsync(string slug, GuideDraftRequest request, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+
+        GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
+        if (owner is null || owner.IsPublished || !user.CanEditGuide(owner))
+        {
+            return NotFound();
+        }
+
+        await guides.UpdateAsync(slug, new GuideContents(request.Title, request.Summary, request.Body), cancellationToken);
+        GuideDetails? guide = await guides.GetAsync(slug, user, cancellationToken);
         if (guide is null)
         {
             return NotFound();
@@ -117,8 +151,8 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
     }
 
     [Authorize]
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
+    [HttpDelete("{slug}")]
+    public async Task<IActionResult> DeleteAsync(string slug, CancellationToken cancellationToken)
     {
         CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
         if (user is null)
@@ -126,13 +160,30 @@ public class GuidesController(GuideAccessor guides, EternalAccessor eternals, Us
             return Unauthorized();
         }
 
-        int? authorId = await guides.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null || !user.CanEdit(authorId.Value))
+        GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
+        if (owner is null || !user.CanDeleteGuide(owner))
         {
             return NotFound();
         }
 
-        await guides.DeleteAsync(id, cancellationToken);
+        await guides.DeleteAsync(slug, cancellationToken);
         return NoContent();
+    }
+
+    private async Task<ActionResult<GuideDetails>> AddAsync(GuideContents contents, GuideCategory category, bool isPublished, CancellationToken cancellationToken)
+    {
+        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
+        if (user is null)
+        {
+            return Unauthorized();
+        }
+        else if (!user.CanWriteGuide(category))
+        {
+            return NotFound();
+        }
+
+        string slug = await guides.CreateAsync(contents, category, user.Id, isPublished, cancellationToken);
+        GuideDetails? guide = await guides.GetAsync(slug, user, cancellationToken);
+        return Created($"/api/guides/{guide?.Slug}", guide);
     }
 }

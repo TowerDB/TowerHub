@@ -281,7 +281,7 @@ public class BuildsTests
         int id = await AddBuildAsync(author, "0.19.0.2", tags: [Tag.Nuker, Tag.Mobile]);
         using HttpClient client = CreateClient();
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
         ItemDetails potion = build!.Loadout.Consumable;
 
         using (Assert.EnterMultipleScope())
@@ -365,7 +365,7 @@ public class BuildsTests
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), "0.19.0.2", amulet: "slide-amulet", firstWeapon: "great-sword", secondWeapon: "bow");
         using HttpClient client = CreateClient();
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         Assert.That(build!.SetBonuses, Is.Empty);
         Assert.That(build.Changes.Select(subject => subject.Kind), Has.None.EqualTo(ChangelogSubjectKind.Eternal));
@@ -380,8 +380,8 @@ public class BuildsTests
         int currentId = await AddBuildAsync(author, CurrentPatch);
         using HttpClient client = CreateClient();
 
-        BuildDetails? old = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{oldId}", Json);
-        BuildDetails? current = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{currentId}", Json);
+        BuildDetails? old = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(oldId), Json);
+        BuildDetails? current = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(currentId), Json);
         BuildSetBonus oldBonus = old!.SetBonuses.Single();
         BuildSetBonus currentBonus = current!.SetBonuses.Single();
 
@@ -401,7 +401,7 @@ public class BuildsTests
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), "0.19.0.2");
         using HttpClient client = CreateClient();
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
         ChangelogSubject potion = build!.Changes.Single(subject => subject.Slug == "health-potion");
         ChangelogSubject ravah = build.Changes.Single(subject => subject.Kind == ChangelogSubjectKind.Eternal);
 
@@ -430,7 +430,7 @@ public class BuildsTests
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch);
         using HttpClient client = CreateClient();
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         using (Assert.EnterMultipleScope())
         {
@@ -445,7 +445,7 @@ public class BuildsTests
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch, amulet: "coelacanth");
         using HttpClient client = CreateClient();
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         using (Assert.EnterMultipleScope())
         {
@@ -461,7 +461,7 @@ public class BuildsTests
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), "0.20.0", firstWeapon: "eclipse-hammer", secondWeapon: "glint-spear");
         using HttpClient client = CreateClient();
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         using (Assert.EnterMultipleScope())
         {
@@ -480,7 +480,7 @@ public class BuildsTests
         int id = await AddBuildAsync(author, CurrentPatch);
         using HttpClient client = CreateClient(author);
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         Assert.That(build?.CanEdit, Is.EqualTo(canEdit));
     }
@@ -492,7 +492,7 @@ public class BuildsTests
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch);
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", role));
 
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         Assert.That(build?.CanEdit, Is.EqualTo(canEdit));
     }
@@ -687,7 +687,7 @@ public class BuildsTests
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", Role.Creator));
 
         using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/builds/{id}", NewBuild(name: "Mine now"));
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         using (Assert.EnterMultipleScope())
         {
@@ -742,15 +742,80 @@ public class BuildsTests
         }
     }
 
+    [TestCase("Shadow Hunter's Kit!", "shadow-hunters-kit")]
+    [TestCase("Ракета", "build")]
+    [TestCase("New", "new-2")]
+    [TestCase("Authors", "authors-2")]
+    public async Task Create_MakesTheSlugFromTheName(string name, string expected)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild(name: name));
+        BuildDetails? created = await response.Content.ReadFromJsonAsync<BuildDetails>(Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(created?.Slug, Is.EqualTo(expected));
+            Assert.That(response.Headers.Location?.ToString(), Is.EqualTo($"/api/builds/{expected}"));
+        }
+    }
+
+    [Test]
+    public async Task Create_AppendsANumberToATakenSlug()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage first = await client.PostAsJsonAsync("/api/builds", NewBuild(name: "Tank"));
+        using HttpResponseMessage second = await client.PostAsJsonAsync("/api/builds", NewBuild(name: "Tank"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await first.Content.ReadFromJsonAsync<BuildDetails>(Json))?.Slug, Is.EqualTo("tank"));
+            Assert.That((await second.Content.ReadFromJsonAsync<BuildDetails>(Json))?.Slug, Is.EqualTo("tank-2"));
+        }
+    }
+
+    [Test]
+    public async Task Get_FindsABuildBySlug_IgnoringCase_ButNotByItsId()
+    {
+        int id = await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch);
+        string url = await UrlOfAsync(id);
+        using HttpClient client = CreateClient();
+
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(url.ToUpperInvariant().Replace("/API/BUILDS/", "/api/builds/"), Json);
+        using HttpResponseMessage byId = await client.GetAsync($"/api/builds/{id}");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(build?.Id, Is.EqualTo(id));
+            Assert.That(byId.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+    }
+
+    [Test]
+    public async Task Update_KeepsTheSlug_WhenTheNameChanges()
+    {
+        User author = await AddUserAsync("Ravah");
+        int id = await AddBuildAsync(author, CurrentPatch, name: "Before");
+        string url = await UrlOfAsync(id);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/builds/{id}", NewBuild(name: "After"));
+        BuildDetails? read = await client.GetFromJsonAsync<BuildDetails>(url, Json);
+
+        Assert.That(read?.Name, Is.EqualTo("After"));
+    }
+
     [Test]
     public async Task Delete_RemovesTheBuild()
     {
         User author = await AddUserAsync("Ravah");
         int id = await AddBuildAsync(author, CurrentPatch, tags: [Tag.Nuker]);
+        string url = await UrlOfAsync(id);
         using HttpClient client = CreateClient(author);
 
         using HttpResponseMessage response = await client.DeleteAsync($"/api/builds/{id}");
-        using HttpResponseMessage read = await client.GetAsync($"/api/builds/{id}");
+        using HttpResponseMessage read = await client.GetAsync(url);
 
         using (Assert.EnterMultipleScope())
         {
@@ -766,10 +831,11 @@ public class BuildsTests
         int id = await AddBuildAsync(author, CurrentPatch);
         using HttpClient signedOut = CreateClient();
         await GetNameAsync(signedOut, id);
+        string url = await UrlOfAsync(id);
         using HttpClient client = CreateClient(author);
 
         using HttpResponseMessage response = await client.DeleteAsync($"/api/builds/{id}");
-        using HttpResponseMessage read = await signedOut.GetAsync($"/api/builds/{id}");
+        using HttpResponseMessage read = await signedOut.GetAsync(url);
 
         using (Assert.EnterMultipleScope())
         {
@@ -817,9 +883,9 @@ public class BuildsTests
         };
     }
 
-    private static async Task<string> GetNameAsync(HttpClient client, int id)
+    private async Task<string> GetNameAsync(HttpClient client, int id)
     {
-        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>($"/api/builds/{id}", Json);
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
         return build!.Name;
     }
 
@@ -869,6 +935,7 @@ public class BuildsTests
         Dictionary<string, int> items = await db.Items.ToDictionaryAsync(item => item.Slug, item => item.Id);
         Build build = new Build
         {
+            Slug = Guid.NewGuid().ToString(),
             AuthorId = author.Id,
             PatchId = await db.Patches.Where(candidate => candidate.Version == patch).Select(candidate => candidate.Id).SingleAsync(),
             Name = name,
@@ -885,6 +952,13 @@ public class BuildsTests
         db.Builds.Add(build);
         await db.SaveChangesAsync();
         return build.Id;
+    }
+
+    private async Task<string> UrlOfAsync(int id)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        return $"/api/builds/{await db.Builds.Where(build => build.Id == id).Select(build => build.Slug).SingleAsync()}";
     }
 
     // Each from a user of its own, as a user rates a build only once.

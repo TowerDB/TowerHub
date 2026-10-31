@@ -1,12 +1,13 @@
 import { formatDate } from './date';
-import { getCardArt } from '../game/gameArt';
 
-// A ThumbnailCard's props for the guide, with its eternal's art.
-export function getGuideCard(guide) {
+// A ThumbnailCard's props for the guide. A draft is dated by when it was last saved, and its
+// address opens it in the editor.
+export function getGuideCard(guide, isDraft = false) {
   return {
-    to: `/guides/${guide.id}`,
-    imageUrl: guide.eternal && getCardArt(guide.eternal.slug),
-    overline: `${guide.author} - ${formatDate(guide.publishedAt)}`,
+    to: `/guides/${guide.slug}`,
+    overline: isDraft
+      ? `Draft - ${formatDate(guide.updatedAt ?? guide.publishedAt)}`
+      : `${guide.author} - ${formatDate(guide.publishedAt)}`,
     title: guide.title,
     summary: guide.summary,
   };

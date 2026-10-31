@@ -21,7 +21,7 @@ namespace Tower.Server.Tests;
 public class ReportsTests
 {
     /// <summary>A guide, build or comment a test can report, with what the feed should say about it.</summary>
-    private record Reportable(ReportTarget Target, int Id, int? CommentTargetId, string Text);
+    private record Reportable(ReportTarget Target, int Id, string? Slug, int? CommentTargetId, string Text);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -87,7 +87,7 @@ public class ReportsTests
             Assert.That(feed?.Total, Is.EqualTo(1));
             Assert.That(feed?.Items.Select(item => item with { LastReportedAt = default }), Is.EqualTo(new[]
             {
-                new ReportedContent(target, reported.Id, reported.CommentTargetId, author.Id, "Ravah", null, reported.Text, 1, default),
+                new ReportedContent(target, reported.Id, reported.Slug, reported.CommentTargetId, author.Id, "Ravah", null, reported.Text, 1, default),
             }));
             Assert.That(feed?.Items[0].LastReportedAt, Is.EqualTo(_factory.Clock.GetUtcNow()).Within(TimeSpan.FromMinutes(1)));
         }
@@ -220,7 +220,7 @@ public class ReportsTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Vaton"));
 
-        using HttpResponseMessage response = await client.PostAsync(Url(new Reportable(target, 999999, null, "")), null);
+        using HttpResponseMessage response = await client.PostAsync(Url(new Reportable(target, 999999, null, null, "")), null);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
@@ -371,11 +371,11 @@ public class ReportsTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         if (target == ReportTarget.Guides || target == ReportTarget.GuideComments)
         {
-            Guide guide = new Guide { AuthorId = author.Id, Title = "Guide", Summary = "Summary", Body = "Body", PublishedAt = Morning };
+            Guide guide = new Guide { Slug = Guid.NewGuid().ToString(), AuthorId = author.Id, Title = "Guide", Summary = "Summary", Body = "Body", PublishedAt = Morning };
             db.Guides.Add(guide);
             await db.SaveChangesAsync();
             return target == ReportTarget.Guides
-                ? new Reportable(target, guide.Id, null, guide.Title)
+                ? new Reportable(target, guide.Id, guide.Slug, null, guide.Title)
                 : await AddCommentAsync(db, target, new GuideComment { GuideId = guide.Id, Body = "On a guide" }, author, guide.Id);
         }
         else if (target == ReportTarget.NewsComments)
@@ -398,6 +398,7 @@ public class ReportsTests
         Dictionary<string, int> items = await db.Items.ToDictionaryAsync(item => item.Slug, item => item.Id);
         Build build = new Build
         {
+            Slug = Guid.NewGuid().ToString(),
             AuthorId = author.Id,
             PatchId = await db.Patches.Select(patch => patch.Id).FirstAsync(),
             Name = "Shadow Hunter",
@@ -413,7 +414,7 @@ public class ReportsTests
         db.Builds.Add(build);
         await db.SaveChangesAsync();
         return target == ReportTarget.Builds
-            ? new Reportable(target, build.Id, null, build.Name)
+            ? new Reportable(target, build.Id, build.Slug, null, build.Name)
             : await AddCommentAsync(db, target, new BuildComment { BuildId = build.Id, Body = "On a build" }, author, build.Id);
     }
 
@@ -423,7 +424,7 @@ public class ReportsTests
         comment.PublishedAt = Morning;
         db.Add(comment);
         await db.SaveChangesAsync();
-        return new Reportable(target, comment.Id, commentTargetId, comment.Body);
+        return new Reportable(target, comment.Id, null, commentTargetId, comment.Body);
     }
 
     // Signed in as the user, with the cookie the app would set for them, or signed out.

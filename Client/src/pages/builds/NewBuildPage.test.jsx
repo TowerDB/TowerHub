@@ -60,7 +60,7 @@ function renderPage(api = {}) {
               <Routes>
                 <Route path="builds" element={<p>All builds</p>} />
                 <Route path="builds/new" element={<NewBuildPage />} />
-                <Route path="builds/:id" element={<SavedBuild />} />
+                <Route path="builds/:slug" element={<SavedBuild />} />
               </Routes>
             </MemoryRouter>
           </CurrentUserProvider>
@@ -71,8 +71,8 @@ function renderPage(api = {}) {
 }
 
 function SavedBuild() {
-  const { id } = useParams();
-  return <p>Build {id}</p>;
+  const { slug } = useParams();
+  return <p>Build {slug}</p>;
 }
 
 // Types into a slot, which lists items only after a pause and at least 3 characters.
@@ -184,7 +184,7 @@ describe('NewBuildPage', () => {
   });
 
   it('publishes the build and opens it', async () => {
-    renderPage({ 'POST /api/builds': ok({ id: 9 }, 201) });
+    renderPage({ 'POST /api/builds': ok({ slug: 'shadow-hunter' }, 201) });
 
     await screen.findByRole('heading', { name: 'Publish a build' });
     fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: ' Shadow Hunter ' } });
@@ -194,7 +194,7 @@ describe('NewBuildPage', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /^Summary/ }), { target: { value: 'Stay\nhidden. ' } });
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
 
-    expect(await screen.findByText('Build 9')).toBeInTheDocument();
+    expect(await screen.findByText('Build shadow-hunter')).toBeInTheDocument();
     const [, options] = fetch.mock.calls.find(([url, request]) => url === '/api/builds' && request?.method === 'POST');
     expect(JSON.parse(options.body)).toEqual({
       name: 'Shadow Hunter',

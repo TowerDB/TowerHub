@@ -9,21 +9,21 @@ namespace Tower.Server.Utilities.Cache;
 /// </summary>
 public class GuideCache(TimeProvider time, IConfiguration configuration)
 {
-    private readonly LruCache<int, GuideDetails> _guides = new(time, configuration, "Guides", 10, 8);
+    private readonly LruCache<string, GuideDetails> _guides = new(time, configuration, "Guides", 10, 8, StringComparer.OrdinalIgnoreCase);
 
-    public GuideDetails? Get(int id)
+    public GuideDetails? Get(string slug)
     {
-        return _guides.Get(id);
+        return _guides.Get(slug);
     }
 
     public void Set(GuideDetails guide)
     {
-        _guides.Set(guide.Id, guide);
+        _guides.Set(guide.Slug, guide);
     }
 
-    public void Remove(int id)
+    public void Remove(string slug)
     {
-        _guides.Remove(id);
+        _guides.Remove(slug);
     }
 
     public void Invalidate()

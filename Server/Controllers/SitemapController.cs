@@ -24,14 +24,14 @@ public class SitemapController(GameDataCache cache, GuideAccessor guides, BuildA
     public async Task<ContentResult> GetAsync(CancellationToken cancellationToken)
     {
         GameData game = await cache.GetAsync(cancellationToken);
-        List<int> guideIds = await guides.GetIdsAsync(cancellationToken);
-        List<int> buildIds = await builds.GetIdsAsync(cancellationToken);
+        List<string> guideSlugs = await guides.GetSlugsAsync(cancellationToken);
+        List<string> buildSlugs = await builds.GetSlugsAsync(cancellationToken);
         List<string> newsSlugs = await news.GetSlugsAsync(cancellationToken);
         IEnumerable<string> paths = Pages
             .Concat(game.Eternals.Select(eternal => $"/eternals/{Uri.EscapeDataString(eternal.Slug)}"))
             .Concat(game.Items.Select(item => $"/items/{Uri.EscapeDataString(item.Slug)}"))
-            .Concat(guideIds.Select(id => $"/guides/{id}"))
-            .Concat(buildIds.Select(id => $"/builds/{id}"))
+            .Concat(guideSlugs.Select(slug => $"/guides/{slug}"))
+            .Concat(buildSlugs.Select(slug => $"/builds/{slug}"))
             .Concat(newsSlugs.Select(slug => $"/news/{Uri.EscapeDataString(slug)}"));
 
         XDocument sitemap = new(

@@ -1,9 +1,11 @@
 namespace Tower.Server.Models.Entities;
 
 /// <summary>A loadout a user published. Its items are read as of <see cref="PatchId"/>, not the latest patch.</summary>
-public class Build : ISortable
+public class Build : ISortable, ISlugged
 {
     public int Id { get; set; }
+    /// <summary>Its address, from its name. It stays the same when the build is edited, so links to it keep working.</summary>
+    public required string Slug { get; set; }
     public int AuthorId { get; set; }
     /// <summary>The patch that was current when the build was last saved.</summary>
     public int PatchId { get; set; }

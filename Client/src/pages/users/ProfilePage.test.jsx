@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
 import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
+import { formatDate } from '../../utilities/content/date';
 import { ProfilePage } from './ProfilePage';
 
 const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://avatars.steamstatic.com/ravah_full.jpg', role: 'User' };
@@ -14,10 +15,18 @@ const guide = {
   title: 'Ravah 101',
   summary: 'Getting started with Ravah.',
   author: 'Ravah',
-  eternal: null,
   publishedAt: '2026-10-01T09:00:00Z',
   updatedAt: null,
   readingMinutes: 4,
+};
+
+const draft = {
+  ...guide,
+  id: 3,
+  slug: 'half-a-guide',
+  title: 'Half a guide',
+  publishedAt: '2026-10-02T09:00:00Z',
+  updatedAt: '2026-10-03T09:00:00Z',
 };
 
 const build = {
@@ -31,16 +40,18 @@ const build = {
 };
 
 // Answers /api/users/me with `me` (null for signed out), the lists with one guide and one build,
-// and the username save with `save`.
-function renderPage({ me = ravah, save = null } = {}) {
+// the user's drafts with `drafts`, and the username save with `save`.
+function renderPage({ me = ravah, save = null, drafts = [] } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve(
     url === '/api/users/me'
       ? me ? Response.json(me) : new Response(null, { status: 401 })
-      : url.startsWith('/api/guides')
-        ? Response.json({ items: [guide], total: 1 })
-        : url.startsWith('/api/builds')
-          ? Response.json({ items: [build], total: 1 })
-          : save,
+      : url === '/api/guides/drafts'
+        ? Response.json(drafts)
+        : url.startsWith('/api/guides')
+          ? Response.json({ items: [guide], total: 1 })
+          : url.startsWith('/api/builds')
+            ? Response.json({ items: [build], total: 1 })
+            : save,
   )));
   render(
     <ThemeProvider>
@@ -84,6 +95,31 @@ describe('ProfilePage', () => {
     expect(screen.queryByRole('group', { name: 'Sort' })).not.toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith('/api/guides?author=Ravah&sort=latest&pageSize=3', expect.anything());
     expect(fetch).toHaveBeenCalledWith('/api/builds?author=Ravah&sort=latest&pageSize=3', expect.anything());
+  });
+
+  it('shows the user\'s drafts, each leading to it, and no link to a list of them', async () => {
+    renderPage({ drafts: [draft] });
+
+    const drafts = await screen.findByRole('region', { name: 'My Drafts' });
+    const card = (await within(drafts).findByRole('heading', { name: 'Half a guide' })).closest('a');
+    expect(card).toHaveAttribute('href', '/guides/half-a-guide');
+    expect(card).toHaveTextContent(`Draft - ${formatDate(draft.updatedAt)}`);
+    expect(within(drafts).queryByRole('link', { name: 'View all' })).not.toBeInTheDocument();
+  });
+
+  it('shows every draft, however many there are', async () => {
+    const drafts = [3, 4, 5, 6].map((id) => ({ ...draft, id, title: `Draft ${id}` }));
+    renderPage({ drafts });
+
+    const region = await screen.findByRole('region', { name: 'My Drafts' });
+    expect(await within(region).findAllByRole('heading', { level: 3 })).toHaveLength(4);
+  });
+
+  it('shows an empty drafts feed to a user with no drafts', async () => {
+    renderPage();
+
+    const drafts = await screen.findByRole('region', { name: 'My Drafts' });
+    expect(await within(drafts).findByText('Nothing here yet.')).toBeInTheDocument();
   });
 
   it('shows no feeds to a user with no username, who can\'t have published anything', async () => {

@@ -25,11 +25,11 @@ const skeletonIconCount = 6;
 export function BuildPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const { id } = useParams();
+  const { slug } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: build, error, isLoading, setData: setBuild } = useApi(
-    (signal) => api.builds.get(id, signal),
-    id,
+    (signal) => api.builds.get(slug, signal),
+    slug,
   );
   const isMissing = error?.status === 404;
   const { user } = useCurrentUser();
@@ -60,7 +60,9 @@ export function BuildPage() {
             </Button>
             {
               canEdit
-                ? !isEditing && <BuildControls id={id} name={build.name} onEdit={startEditing} />
+                ? !isEditing && (
+                    <BuildControls id={build.id} name={build.name} onEdit={startEditing} />
+                  )
                 : build && canReport(user, build.authorId) && (
                   <ReportButton target="Builds" id={build.id} noun="build" sx={styles.button} />
                 )

@@ -7,10 +7,17 @@ namespace Tower.Server.Utilities.Extensions;
 
 public static class BuildExtensions
 {
+    /// <summary>The slug of a build whose name has nothing a slug can hold.</summary>
+    public const string FallbackSlug = "build";
+
+    /// <summary>The client's /builds/new and the API's /api/builds/authors would hide a build with one of these.</summary>
+    public static readonly string[] ReservedSlugs = ["new", "authors"];
+
     public static IQueryable<BuildRow> SelectRows(this IQueryable<Build> builds)
     {
         return builds.Select(build => new BuildRow(
             build.Id,
+            build.Slug,
             build.AuthorId,
             build.Author.Username!,
             build.Name,
@@ -51,6 +58,7 @@ public static class BuildExtensions
 
         return new BuildSummary(
             build.Id,
+            build.Slug,
             build.Name,
             build.Author,
             build.Tags,
@@ -67,6 +75,7 @@ public static class BuildExtensions
 
         return new BuildDetails(
             build.Id,
+            build.Slug,
             build.Name,
             build.Summary,
             build.AuthorId,

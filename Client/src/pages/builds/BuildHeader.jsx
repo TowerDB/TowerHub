@@ -16,7 +16,7 @@ export function BuildHeader({ build, rating }) {
       <BuildDates build={build} sx={entrance(theme, 0)} />
       <Box sx={[styles.titleRow, entrance(theme, 2)]}>
         <Typography variant="h1" id="build-name" sx={styles.title}>{build.name}</Typography>
-        <ShareButton title={build.name} url={`${window.location.origin}/builds/${build.id}`} label="Share build" />
+        <ShareButton title={build.name} url={`${window.location.origin}/builds/${build.slug}`} label="Share build" />
       </Box>
       <Typography variant="overline" component="p" sx={entrance(theme, 3)}>
         Created by:{' '}

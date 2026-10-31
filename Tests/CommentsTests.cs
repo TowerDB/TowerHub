@@ -777,7 +777,7 @@ public class CommentsTests
         }
         else if (target == CommentTarget.Guides)
         {
-            Guide guide = new Guide { AuthorId = author.Id, Title = "Guide", Summary = "Summary", Body = "Body", PublishedAt = Morning };
+            Guide guide = new Guide { Slug = Guid.NewGuid().ToString(), AuthorId = author.Id, Title = "Guide", Summary = "Summary", Body = "Body", PublishedAt = Morning };
             db.Guides.Add(guide);
             await db.SaveChangesAsync();
             return guide.Id;
@@ -786,6 +786,7 @@ public class CommentsTests
         Dictionary<string, int> items = await db.Items.ToDictionaryAsync(item => item.Slug, item => item.Id);
         Build build = new Build
         {
+            Slug = Guid.NewGuid().ToString(),
             AuthorId = author.Id,
             PatchId = await db.Patches.Select(patch => patch.Id).FirstAsync(),
             Name = "Shadow Hunter",

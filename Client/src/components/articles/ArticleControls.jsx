@@ -6,7 +6,8 @@ import { ConfirmDialog } from '../dialogs/ConfirmDialog';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // Edit and Delete for a guide or news article, asking before it deletes. `onDelete` deletes it
-// and leaves the page; when it throws, the article stays.
+// and leaves the page; when it throws, the article stays. Leave out `onEdit` or `onDelete` for no
+// such button.
 export function ArticleControls({ title, noun, onEdit, onDelete }) {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -26,17 +27,25 @@ export function ArticleControls({ title, noun, onEdit, onDelete }) {
 
   return (
     <Box sx={styles.root}>
-      <Button onClick={onEdit} startIcon={<EditIcon />} sx={styles.button}>
-        Edit
-      </Button>
-      <Button
-        color="error"
-        startIcon={<DeleteIcon />}
-        onClick={() => setIsConfirmingDelete(true)}
-        sx={styles.button}
-      >
-        Delete
-      </Button>
+      {
+        onEdit && (
+          <Button onClick={onEdit} startIcon={<EditIcon />} sx={styles.button}>
+            Edit
+          </Button>
+        )
+      }
+      {
+        onDelete && (
+          <Button
+            color="error"
+            startIcon={<DeleteIcon />}
+            onClick={() => setIsConfirmingDelete(true)}
+            sx={styles.button}
+          >
+            Delete
+          </Button>
+        )
+      }
       <ConfirmDialog
         open={isConfirmingDelete}
         title={`Delete ${noun}`}

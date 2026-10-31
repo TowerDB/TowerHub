@@ -28,13 +28,13 @@ public class RatingAccessor(TowerDbContext db, TimeProvider time)
         return new RatingSummary(average, count, mine, canRate);
     }
 
-    /// <summary>Null when there's no such guide or build.</summary>
+    /// <summary>Null when there's no such published guide or build.</summary>
     public async Task<int?> GetAuthorIdAsync(RatingTarget target, int targetId, CancellationToken cancellationToken)
     {
         if (target == RatingTarget.Guides)
         {
             return await db.Guides.AsNoTracking()
-                .Where(guide => guide.Id == targetId)
+                .Where(guide => guide.Id == targetId && guide.IsPublished)
                 .Select(guide => (int?)guide.AuthorId)
                 .SingleOrDefaultAsync(cancellationToken);
         }

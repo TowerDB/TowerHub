@@ -23,6 +23,7 @@ const reportedComment = {
 const reportedGuide = {
   target: 'Guides',
   id: 7,
+  slug: 'spam-guide',
   commentTargetId: null,
   authorId: 5,
   author: 'Vaton',
@@ -85,7 +86,7 @@ describe('ReportsPage', () => {
     expect(within(comment).getByText('Comment on a guide')).toBeInTheDocument();
     expect(within(comment).getByText('Something rude')).toBeInTheDocument();
     expect(within(comment).getByText('3 reports')).toBeInTheDocument();
-    expect(within(guide).getByRole('link', { name: 'Spam guide' })).toHaveAttribute('href', '/guides/7');
+    expect(within(guide).getByRole('link', { name: 'Spam guide' })).toHaveAttribute('href', '/guides/spam-guide');
     expect(within(guide).getByText('1 report')).toBeInTheDocument();
   });
 

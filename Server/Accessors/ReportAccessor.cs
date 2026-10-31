@@ -29,13 +29,13 @@ public class ReportAccessor(TowerDbContext db, TimeProvider time)
         return new PagedResults<ReportedContent>(items, total);
     }
 
-    /// <summary>Null when there's no such guide, build or comment.</summary>
+    /// <summary>Null when there's no such published guide, build or comment.</summary>
     public async Task<int?> GetAuthorIdAsync(ReportTarget target, int targetId, CancellationToken cancellationToken)
     {
         return target switch
         {
             ReportTarget.Guides => await db.Guides.AsNoTracking()
-                .Where(guide => guide.Id == targetId)
+                .Where(guide => guide.Id == targetId && guide.IsPublished)
                 .Select(guide => (int?)guide.AuthorId)
                 .SingleOrDefaultAsync(cancellationToken),
             ReportTarget.Builds => await db.Builds.AsNoTracking()

@@ -1,15 +1,20 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { SearchBox } from './SearchBox';
 
 const results = [
-  { kind: 'Eternal', name: 'Ravah', slug: 'ravah', id: null },
-  { kind: 'Guide', name: 'Ravah 101', slug: 'ravah', id: 7 },
-  { kind: 'Build', name: 'Ravah burst', slug: null, id: 3 },
-  { kind: 'News', name: 'Ravah patch notes', slug: 'ravah-patch-notes', id: null },
+  { kind: 'Eternal', name: 'Ravah', slug: 'ravah' },
+  { kind: 'Guide', name: 'Ravah 101', slug: 'ravah-101' },
+  { kind: 'Build', name: 'Ravah burst', slug: 'ravah-burst' },
+  { kind: 'News', name: 'Ravah patch notes', slug: 'ravah-patch-notes' },
 ];
+
+function Address() {
+  const { pathname } = useLocation();
+  return <p>At {pathname}</p>;
+}
 
 function renderSearch(showShortcut = false) {
   const fetchMock = vi.fn(() => Promise.resolve(Response.json(results)));
@@ -18,6 +23,7 @@ function renderSearch(showShortcut = false) {
     <ThemeProvider>
       <MemoryRouter>
         <SearchBox showShortcut={showShortcut} />
+        <Address />
       </MemoryRouter>
     </ThemeProvider>,
   );
@@ -53,6 +59,21 @@ describe('SearchBox', () => {
     expect(screen.getByText('Guide')).toBeInTheDocument();
     expect(screen.getByText('Build')).toBeInTheDocument();
     expect(screen.getByText('News')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['Ravah 101', '/guides/ravah-101'],
+    ['Ravah burst', '/builds/ravah-burst'],
+  ])('opens %s by its slug', async (name, path) => {
+    renderSearch();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Search' }), { target: { value: 'rav' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(300);
+    });
+    fireEvent.click(screen.getByRole('option', { name: new RegExp(`^${name}`) }));
+
+    expect(screen.getByText(`At ${path}`)).toBeInTheDocument();
   });
 
   it('does not search until 3 characters are typed', async () => {

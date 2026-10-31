@@ -9,7 +9,7 @@ export function BuildCard({ build, isEager = false }) {
   const styles = getStyles(theme);
 
   return (
-    <Link component={RouterLink} to={`/builds/${build.id}`} underline="none" sx={styles.root}>
+    <Link component={RouterLink} to={`/builds/${build.slug}`} underline="none" sx={styles.root}>
       <Box sx={styles.text}>
         <Typography variant="h5" component="h3" noWrap>{build.name}</Typography>
         <Typography variant="overline" component="p" noWrap>{build.author}</Typography>

@@ -16,7 +16,7 @@ async function loadTrendingBuilds(signal) {
   const { items } = await api.builds.list({ sort: 'trending', pageSize: trendingBuildCount }, signal);
   return items.map((build, index) => ({
     label: build.name,
-    to: `/builds/${build.id}`,
+    to: `/builds/${build.slug}`,
     icon: getItemIcon(build.items[0]?.slug) ?? null,
     startAdornment: index + 1,
   }));
@@ -155,16 +155,9 @@ export const navigationLinks = [
             icon: null,
           },
           {
-            label: 'Shattered Guides',
-            to: '/guides?category=shattered',
-            icon: null,
-            isComingSoon: true,
-          },
-          {
             label: 'Community Guides',
             to: '/guides?category=community',
             icon: null,
-            isComingSoon: true,
           },
         ],
       },

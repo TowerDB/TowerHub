@@ -254,10 +254,10 @@ public class DataModelTests
     public async Task Guides_RoundTrip()
     {
         User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
-        Eternal ravah = new Eternal { Id = 4, Slug = "ravah", Ability = new Ability() };
         Guide guide = new Guide
         {
-            Eternal = ravah,
+            Slug = "ravah-101",
+            Category = GuideCategory.Eternal,
             Author = author,
             Title = "Ravah 101",
             Summary = "Getting started with Ravah.",
@@ -266,6 +266,8 @@ public class DataModelTests
         };
         Guide general = new Guide
         {
+            Slug = "ranked-basics",
+            Category = GuideCategory.General,
             Author = author,
             Title = "Ranked basics",
             Summary = "What to know before your first ranked match.",
@@ -282,14 +284,14 @@ public class DataModelTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(saved.EternalId, Is.EqualTo(4));
+            Assert.That(saved.Category, Is.EqualTo(GuideCategory.Eternal));
             Assert.That(saved.AuthorId, Is.EqualTo(author.Id));
             Assert.That(saved.Title, Is.EqualTo("Ravah 101"));
             Assert.That(saved.Summary, Is.EqualTo("Getting started with Ravah."));
             Assert.That(saved.Body, Is.EqualTo("Open with The Parliament."));
             Assert.That(saved.PublishedAt, Is.EqualTo(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero)));
             Assert.That(saved.UpdatedAt, Is.Null);
-            Assert.That(savedGeneral.EternalId, Is.Null);
+            Assert.That(savedGeneral.Category, Is.EqualTo(GuideCategory.General));
             Assert.That(savedGeneral.UpdatedAt, Is.EqualTo(new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero)));
         }
     }
@@ -301,6 +303,7 @@ public class DataModelTests
         User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
         _db.Guides.Add(new Guide
         {
+            Slug = "ranked-basics",
             Author = author,
             Title = "Ranked basics",
             Summary = "What to know before your first ranked match.",
@@ -508,6 +511,7 @@ public class DataModelTests
     {
         return new()
         {
+            Slug = Guid.NewGuid().ToString(),
             Author = author,
             Patch = patch,
             Name = "Shadow Hunter",

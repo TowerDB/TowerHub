@@ -31,6 +31,17 @@ export function UserFeeds({ username, isMine = false }) {
         getCard={(build) => ({ build })}
         kind="build"
       />
+      {
+        isMine && (
+          <Feed
+            title="My Drafts"
+            sortOptions={latestOnly}
+            list={async (query, signal) => ({ items: await api.guides.drafts(signal) })}
+            getKey={(guide) => guide.id}
+            getCard={(guide) => getGuideCard(guide, true)}
+          />
+        )
+      }
     </Box>
   );
 }

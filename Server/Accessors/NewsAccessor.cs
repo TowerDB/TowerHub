@@ -55,7 +55,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
             .OrderByDescending(article => article.PublishedAt)
             .ThenByDescending(article => article.Id)
             .Take(take)
-            .Select(article => new SearchResult(SearchResultKind.News, article.Title, article.Slug, null))
+            .Select(article => new SearchResult(SearchResultKind.News, article.Title, article.Slug))
             .ToListAsync(cancellationToken);
     }
 
@@ -98,7 +98,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
     {
         string title = request.Title.Trim();
         int authorId = await db.Users.Where(user => user.Username == TowerHubOfficial).Select(user => user.Id).SingleAsync(cancellationToken);
-        HashSet<string> slugs = await db.NewsArticles.GetTakenSlugsAsync(cancellationToken);
+        HashSet<string> slugs = await db.NewsArticles.GetTakenSlugsAsync(title, string.Empty, NewsArticleExtensions.ReservedSlugs, cancellationToken);
         NewsArticle article = new()
         {
             Slug = Slugs.Claim(title, slugs),

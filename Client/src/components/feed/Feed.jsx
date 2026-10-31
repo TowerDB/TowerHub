@@ -75,7 +75,7 @@ export function Feed({
               : null
       }
       {
-        items?.length !== 0 && (
+        to && items?.length !== 0 && (
           <Button
             component={RouterLink}
             to={toSortedPath(to, sort, sortOptions)}

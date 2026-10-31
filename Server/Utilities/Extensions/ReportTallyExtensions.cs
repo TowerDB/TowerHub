@@ -11,6 +11,7 @@ public static class ReportTallyExtensions
         return tallies.Select(tally => new ReportedContent(
             tally.Target,
             tally.TargetId,
+            tally.Slug,
             tally.CommentTargetId,
             tally.AuthorId,
             tally.Author.Username,

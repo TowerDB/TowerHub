@@ -14,7 +14,6 @@ function guide(overrides) {
     title: 'Ravah 101',
     summary: 'Getting started with Ravah.',
     author: 'Ravah',
-    eternal: { slug: 'ravah', name: 'Ravah' },
     publishedAt: '2026-10-01T09:00:00Z',
     updatedAt: null,
     readingMinutes: 4,
@@ -22,14 +21,9 @@ function guide(overrides) {
   };
 }
 
-const newest = guide({ id: 3, title: 'Newest' });
-const general = guide({ id: 2, title: 'Ranked basics', eternal: null });
-const oldest = guide({
-  id: 1,
-  title: 'Oldest',
-  author: 'Wanderer',
-  eternal: { slug: 'vaton', name: 'Vaton' },
-});
+const newest = guide({ id: 3, slug: 'newest', title: 'Newest' });
+const general = guide({ id: 2, title: 'Ranked basics' });
+const oldest = guide({ id: 1, title: 'Oldest', author: 'Wanderer' });
 
 function user(role) {
   return { id: 1, username: 'Ravah', avatarUrl: null, role };
@@ -121,16 +115,16 @@ describe('GuidesPage', () => {
     expect(screen.getByRole('button', { name: 'Top' })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('asks the API for the guides of the category chosen, offering General, Eternal Guides and each eternal', async () => {
+  it('asks the API for the guides of the category chosen, offering each category', async () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Newest' });
 
     openFilter('Category');
-    expect(options()).toEqual(['All', 'General', 'Eternal Guides', 'Ravah', 'Vaton']);
-    fireEvent.click(screen.getByRole('option', { name: 'Vaton' }));
+    expect(options()).toEqual(['All', 'General', 'Eternal Guides', 'Community Guides']);
+    fireEvent.click(screen.getByRole('option', { name: 'Community Guides' }));
 
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(
-      '/api/guides?category=vaton&sort=latest&page=1&pageSize=9',
+      '/api/guides?category=community&sort=latest&page=1&pageSize=9',
       expect.anything(),
     ));
   });
@@ -195,7 +189,7 @@ describe('GuidesPage', () => {
     renderPage();
 
     const card = (await screen.findByRole('heading', { name: 'Newest' })).closest('a');
-    expect(card).toHaveAttribute('href', '/guides/3');
+    expect(card).toHaveAttribute('href', '/guides/newest');
   });
 
   it('shows skeleton cards while the guides load', () => {
@@ -216,14 +210,14 @@ describe('GuidesPage', () => {
     expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument();
   });
 
-  it.each(['Creator', 'Admin'])('offers a %s a new guide', async (role) => {
+  it.each(['User', 'Creator', 'Admin'])('offers a %s a new guide', async (role) => {
     renderPage({ me: user(role) });
 
     expect(await screen.findByRole('link', { name: 'New guide' })).toHaveAttribute('href', '/guides/new');
   });
 
-  it('disables the new guide button for a creator with no username, and says why', async () => {
-    renderPage({ me: { ...user('Creator'), username: null } });
+  it('disables the new guide button for a user with no username, and says why', async () => {
+    renderPage({ me: { ...user('User'), username: null } });
 
     const button = await screen.findByRole('link', { name: 'New guide' });
     expect(button).toHaveAttribute('aria-disabled', 'true');
@@ -232,7 +226,7 @@ describe('GuidesPage', () => {
   });
 
   it.each([
-    ['a reader', user('User')],
+    ['a banned user', { ...user('User'), isBanned: true }],
     ['a visitor who isn\'t signed in', undefined],
   ])('offers %s no writing', async (label, me) => {
     renderPage({ me });
