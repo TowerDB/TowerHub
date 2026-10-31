@@ -3,7 +3,7 @@ import SaveIcon from '@mui/icons-material/Save';
 import { Box, Button, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog';
-import { ItemLinkCard } from '../markdown/ItemLinkCard';
+import { EmbedCard } from '../markdown/EmbedCard';
 import { MarkdownPreview } from '../markdown/MarkdownPreview';
 import { MarkdownReference } from '../markdown/MarkdownReference';
 import { findUnresolvedLinks } from '../../utilities/content/links';
@@ -18,7 +18,7 @@ export function ArticleForm({
   validate = () => true,
   Header,
   Body,
-  onInsertItem,
+  onInsertEmbed,
   onSave,
   onSaveDraft,
   onCancel,
@@ -108,7 +108,7 @@ export function ArticleForm({
             <>
               <Stack sx={styles.reference}>
                 <MarkdownReference />
-                <ItemLinkCard onChange={onInsertItem} />
+                <EmbedCard onChange={onInsertEmbed} />
               </Stack>
               <Box sx={styles.actions}>
                 <Button

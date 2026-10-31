@@ -184,7 +184,7 @@ describe('NewGuidePage', () => {
       expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('heading', { name: 'Link an item' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
     });
 
     it('shows the rest once a kind is chosen', async () => {
@@ -194,7 +194,7 @@ describe('NewGuidePage', () => {
       expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Link an item' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
     });
 
     it('goes back to only the header when a new category has no subcategory yet', async () => {

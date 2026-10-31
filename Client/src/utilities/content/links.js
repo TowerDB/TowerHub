@@ -62,8 +62,9 @@ export function findUnresolvedLinks(markdown) {
   return [...new Set(found)];
 }
 
-// The text with an item's link in place of the input's selection, set off from the text around it.
-export function insertItemLink(text, input, slug) {
+// The text with an embed, such as `@item:ringblade`, in place of the input's selection, set off
+// from the text around it.
+export function insertEmbed(text, input, embed) {
   const start = input?.selectionStart ?? text.length;
   const end = input?.selectionEnd ?? text.length;
   const before = text.slice(0, start);
@@ -71,7 +72,7 @@ export function insertItemLink(text, input, slug) {
   const lead = before && !/\s$/.test(before) ? ' ' : '';
   const trail = after && !/^\s/.test(after) ? ' ' : '';
 
-  return `${before}${lead}@${slug}${trail}${after}`;
+  return `${before}${lead}${embed}${trail}${after}`;
 }
 
 // Markdown percent-encodes a destination, so `/\evil.com` arrives as `/%5Cevil.com`, which is

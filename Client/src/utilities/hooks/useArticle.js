@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinSections, splitSections } from '../content/guideSections';
-import { insertItemLink } from '../content/links';
+import { insertEmbed } from '../content/links';
 
 const requiredError = 'This is required.';
 // What's chosen rather than written, which is no loss to leave and nothing to save.
@@ -74,7 +74,7 @@ export function useArticle(article, sectionTitles) {
   }
 
   function recordLatestFocus(name, input) {
-    // So the insert and item link goes into the correct section
+    // So an embed goes into the correct section
     focusedRef.current = { name, input };
   }
 
@@ -87,11 +87,16 @@ export function useArticle(article, sectionTitles) {
   }
 
   // Into the body section last focused, at its cursor, or else the end of the first. A link that
-  // wouldn't fit the section's limit isn't inserted, as cutting it short would break it.
-  function insertItem(slug) {
+  // wouldn't fit the section's limit isn't inserted, as cutting it short would break it. The kind
+  // is item or build.
+  function insertEmbedded(kind, slug) {
     const focused = bodySections.find(({ name }) => name === focusedRef.current?.name);
     const { name, maxLength } = focused ?? bodySections[0];
-    const text = insertItemLink(values[name] ?? '', focused && focusedRef.current.input, slug);
+    const text = insertEmbed(
+      values[name] ?? '',
+      focused && focusedRef.current.input,
+      `@${kind}:${slug}`,
+    );
 
     if (!(text.length > maxLength)) {
       change(name, text);
@@ -124,7 +129,7 @@ export function useArticle(article, sectionTitles) {
     change,
     recordLatestFocus,
     clearBody,
-    insertItem,
+    insertEmbed: insertEmbedded,
     validate,
   };
 }

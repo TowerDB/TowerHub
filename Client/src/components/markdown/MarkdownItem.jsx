@@ -6,7 +6,7 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { ItemCard } from '../cards/ItemCard';
 import { getItemIcon } from '../../utilities/game/gameArt';
 
-// An @item-slug in a guide: the item's icon and name in a box that links to the item, with its
+// An @item:slug in a guide: the item's icon and name in a box that links to the item, with its
 // card in a tooltip. A slug that isn't an item shows as the text typed.
 export function MarkdownItem({ slug, children }) {
   const theme = useTheme();

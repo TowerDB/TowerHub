@@ -267,7 +267,7 @@ describe('useArticle', () => {
     expect(ref.current.isChanged).toBe(false);
   });
 
-  it('links an item at the end of the first section until one has been focused', () => {
+  it('embeds an item at the end of the first section until one has been focused', () => {
     const { ref } = renderForm(
       <>
         <Section name="Overview" />
@@ -276,12 +276,12 @@ describe('useArticle', () => {
     );
     fill('Overview', 'Use');
 
-    act(() => ref.current.insertItem('ringblade'));
+    act(() => ref.current.insertEmbed('item', 'ringblade'));
 
-    expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveValue('Use @ringblade');
+    expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveValue('Use @item:ringblade');
   });
 
-  it('links an item in the section last focused, even after leaving for another input', () => {
+  it('embeds an item in the section last focused, even after leaving for another input', () => {
     const { ref } = renderForm(
       <>
         <Input name="title" />
@@ -292,9 +292,9 @@ describe('useArticle', () => {
 
     fireEvent.focus(screen.getByRole('textbox', { name: /^Counters/ }));
     fireEvent.focus(screen.getByRole('textbox', { name: /^title/ }));
-    act(() => ref.current.insertItem('ringblade'));
+    act(() => ref.current.insertEmbed('item', 'ringblade'));
 
-    expect(screen.getByRole('textbox', { name: /^Counters/ })).toHaveValue('@ringblade');
+    expect(screen.getByRole('textbox', { name: /^Counters/ })).toHaveValue('@item:ringblade');
     expect(screen.getByRole('textbox', { name: /^title/ })).toHaveValue('');
   });
 
@@ -302,7 +302,7 @@ describe('useArticle', () => {
     const { ref } = renderForm(<Section name="Overview" maxLength={10} />);
     fill('Overview', 'Use it');
 
-    act(() => ref.current.insertItem('ringblade'));
+    act(() => ref.current.insertEmbed('item', 'ringblade'));
 
     expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveValue('Use it');
   });
