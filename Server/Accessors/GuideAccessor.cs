@@ -11,12 +11,12 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCache gameCache, TimeProvider time) : RankedSortingAccessor<Guide>(time)
+public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvider time) : RankedSortingAccessor<Guide>(time)
 {
-    /// <summary>One page of the guides that pass the filters, in the sort's order.</summary>
+    /// <summary>One page of the published guides that pass the filters, in the sort's order.</summary>
     public async Task<PagedResults<GuideSummary>> GetPageAsync(GuideFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
-        IQueryable<Guide> guides = db.Guides.AsNoTracking();
+        IQueryable<Guide> guides = db.Guides.AsNoTracking().Where(guide => guide.IsPublished);
         if (filters.Search is not null)
         {
             string pattern = filters.Search.ToLikePattern();
@@ -25,19 +25,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCac
 
         if (filters.Category is not null)
         {
-            string category = filters.Category.ToLowerInvariant();
-            if (category == GuideFilters.General)
-            {
-                guides = guides.Where(guide => guide.EternalId == null);
-            }
-            else if (category == GuideFilters.Eternal)
-            {
-                guides = guides.Where(guide => guide.EternalId != null);
-            }
-            else
-            {
-                guides = guides.Where(guide => guide.Eternal != null && guide.Eternal.Slug == category);
-            }
+            guides = guides.Where(guide => guide.Category == filters.Category);
         }
 
         if (filters.Author is not null)
@@ -56,15 +44,27 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCac
         return new PagedResults<GuideSummary>(items, total);
     }
 
-    /// <summary>The user is null when no one is signed in.</summary>
-    public async Task<GuideDetails?> GetAsync(int id, CurrentUser? user, CancellationToken cancellationToken)
+    /// <summary>The user's drafts, most recently saved first.</summary>
+    public async Task<List<GuideSummary>> GetDraftsAsync(int authorId, CancellationToken cancellationToken)
     {
-        GuideDetails? guide = guideCache.Get(id);
+        return await db.Guides.AsNoTracking()
+            .Where(guide => guide.AuthorId == authorId && !guide.IsPublished)
+            .OrderByDescending(guide => guide.UpdatedAt ?? guide.PublishedAt)
+            .ThenByDescending(guide => guide.Id)
+            .SelectSummaries()
+            .ToListAsync(cancellationToken);
+    }
+
+    /// <summary>The guide with the slug, ignoring case. Null when there's no such guide, or it's a draft the user can't edit. The user is null when no one is signed in.</summary>
+    public async Task<GuideDetails?> GetAsync(string slug, CurrentUser? user, CancellationToken cancellationToken)
+    {
+        string lowered = slug.ToLowerInvariant();
+        GuideDetails? guide = guideCache.Get(slug);
         if (guide is null)
         {
             guide = await db.Guides.AsNoTracking()
-                .Where(guide => guide.Id == id)
-                .SelectDetails(null)
+                .Where(guide => guide.Slug.ToLower() == lowered)
+                .SelectDetails()
                 .SingleOrDefaultAsync(cancellationToken);
             if (guide is null)
             {
@@ -74,89 +74,112 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, GameDataCac
             guideCache.Set(guide);
         }
 
-        return guide with { CanEdit = user is not null && user.CanEdit(guide.AuthorId) };
+        GuideOwner owner = new(guide.AuthorId, guide.Category, guide.IsPublished);
+        bool canEdit = user is not null && user.CanEditGuide(owner);
+        if (!guide.IsPublished && !canEdit)
+        {
+            return null;
+        }
+
+        return guide with { CanEdit = canEdit, CanDelete = user is not null && user.CanDeleteGuide(owner) };
     }
 
-    /// <summary>Guides whose title contains the text or whose eternal's name starts with it, ignoring case, newest first.</summary>
+    /// <summary>Published guides whose title contains the text, ignoring case, newest first.</summary>
     public async Task<List<SearchResult>> SearchAsync(string text, int take, CancellationToken cancellationToken)
     {
         string pattern = text.ToLikePattern();
-        // Eternal names are matched in memory, which spares the query a join through the latest versions.
-        GameData game = await gameCache.GetAsync(cancellationToken, bypassCheck: true);
-        List<string> eternalSlugs = game.GetEternalSlugs(text);
 
         return await db.Guides.AsNoTracking()
-            .Where(guide => EF.Functions.ILike(guide.Title, pattern, StringExtensions.LikeEscape)
-                || (guide.Eternal != null && eternalSlugs.Contains(guide.Eternal.Slug)))
+            .Where(guide => guide.IsPublished)
+            .Where(guide => EF.Functions.ILike(guide.Title, pattern, StringExtensions.LikeEscape))
             .OrderByDescending(guide => guide.PublishedAt)
             .ThenByDescending(guide => guide.Id)
             .Take(take)
-            .Select(guide => new SearchResult(
-                SearchResultKind.Guide,
-                guide.Title,
-                guide.Eternal == null ? null : guide.Eternal.Slug,
-                guide.Id))
+            .Select(guide => new SearchResult(SearchResultKind.Guide, guide.Title, guide.Slug))
             .ToListAsync(cancellationToken);
     }
 
     /// <summary>Used to feed the sitemap.</summary>
-    public async Task<List<int>> GetIdsAsync(CancellationToken cancellationToken)
+    public async Task<List<string>> GetSlugsAsync(CancellationToken cancellationToken)
     {
         return await db.Guides.AsNoTracking()
+            .Where(guide => guide.IsPublished)
             .OrderBy(guide => guide.Id)
-            .Select(guide => guide.Id)
+            .Select(guide => guide.Slug)
             .ToListAsync(cancellationToken);
     }
 
     /// <summary>Null when there's no such guide.</summary>
-    public async Task<int?> GetAuthorIdAsync(int id, CancellationToken cancellationToken)
+    public async Task<GuideOwner?> GetOwnerAsync(string slug, CancellationToken cancellationToken)
     {
+        string lowered = slug.ToLowerInvariant();
         return await db.Guides.AsNoTracking()
-            .Where(guide => guide.Id == id)
-            .Select(guide => (int?)guide.AuthorId)
+            .Where(guide => guide.Slug.ToLower() == lowered)
+            .Select(guide => new GuideOwner(guide.AuthorId, guide.Category, guide.IsPublished))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>Publishes the guide now and returns its Id. The eternal is null for a general guide.</summary>
-    public async Task<int> CreateAsync(GuideRequest request, int? eternalId, int authorId, CancellationToken cancellationToken)
+    /// <summary>Saves a new guide, as a draft or published now, and returns its slug.</summary>
+    public async Task<string> CreateAsync(GuideContents contents, GuideCategory category, int authorId, bool isPublished, CancellationToken cancellationToken)
     {
+        HashSet<string> slugs = await db.Guides.GetTakenSlugsAsync(contents.Title, GuideExtensions.FallbackSlug, GuideExtensions.ReservedSlugs, cancellationToken);
         Guide guide = new()
         {
-            EternalId = eternalId,
+            Slug = Slugs.Claim(contents.Title, slugs, GuideExtensions.FallbackSlug),
             AuthorId = authorId,
-            Title = request.Title.Trim(),
-            Summary = request.Summary.Trim(),
-            Body = request.Body.Trim(),
+            Category = category,
+            Title = contents.Title,
+            Summary = contents.Summary,
+            Body = contents.Body,
+            IsPublished = isPublished,
             PublishedAt = Time.GetUtcNow(),
         };
         db.Guides.Add(guide);
         await db.SaveChangesAsync(cancellationToken);
-        return guide.Id;
+        return guide.Slug;
     }
 
-    public async Task UpdateAsync(int id, GuideRequest request, int? eternalId, CancellationToken cancellationToken)
+    /// <summary>Replaces a guide's or draft's contents. It stays as it is otherwise.</summary>
+    public async Task UpdateAsync(string slug, GuideContents contents, CancellationToken cancellationToken)
     {
-        string title = request.Title.Trim();
-        string summary = request.Summary.Trim();
-        string body = request.Body.Trim();
         DateTimeOffset now = Time.GetUtcNow();
+        string lowered = slug.ToLowerInvariant();
 
-        await db.Guides.Where(guide => guide.Id == id)
+        await db.Guides.Where(guide => guide.Slug.ToLower() == lowered)
             .ExecuteUpdateAsync(
                 setters => setters
-                    .SetProperty(guide => guide.EternalId, eternalId)
-                    .SetProperty(guide => guide.Title, title)
-                    .SetProperty(guide => guide.Summary, summary)
-                    .SetProperty(guide => guide.Body, body)
+                    .SetProperty(guide => guide.Title, contents.Title)
+                    .SetProperty(guide => guide.Summary, contents.Summary)
+                    .SetProperty(guide => guide.Body, contents.Body)
                     .SetProperty(guide => guide.UpdatedAt, now),
                 cancellationToken);
-        guideCache.Remove(id);
+        guideCache.Remove(slug);
     }
 
-    public async Task DeleteAsync(int id, CancellationToken cancellationToken)
+    /// <summary>Publishes a draft now, with these contents. It counts as new, so it hasn't been edited.</summary>
+    public async Task PublishAsync(string slug, GuideContents contents, CancellationToken cancellationToken)
     {
-        await db.Guides.Where(guide => guide.Id == id).ExecuteDeleteAsync(cancellationToken);
-        guideCache.Remove(id);
+        DateTimeOffset now = Time.GetUtcNow();
+        string lowered = slug.ToLowerInvariant();
+
+        await db.Guides.Where(guide => guide.Slug.ToLower() == lowered)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(guide => guide.Title, contents.Title)
+                    .SetProperty(guide => guide.Summary, contents.Summary)
+                    .SetProperty(guide => guide.Body, contents.Body)
+                    .SetProperty(guide => guide.IsPublished, true)
+                    .SetProperty(guide => guide.PublishedAt, now)
+                    .SetProperty(guide => guide.UpdatedAt, (DateTimeOffset?)null),
+                cancellationToken);
+        guideCache.Remove(slug);
+    }
+
+    public async Task DeleteAsync(string slug, CancellationToken cancellationToken)
+    {
+        string lowered = slug.ToLowerInvariant();
+        await db.Guides.Where(guide => guide.Slug.ToLower() == lowered).ExecuteDeleteAsync(cancellationToken);
+        guideCache.Remove(slug);
     }
 
     protected override Expression<Func<Guide, int>> RatingCount

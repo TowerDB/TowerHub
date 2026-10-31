@@ -41,7 +41,6 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         return await builds.GetPageAsync(filters, sort ?? Sort.Latest, pageNumber, size, cancellationToken);
     }
 
-    /// <summary>The build, with its items as they were in its patch and what has changed since.</summary>
     /// <summary>
     /// Up to 10 usernames of those who have published a build, in alphabetical order, narrowed by a search of the usernames, to
     /// suggest as an author to filter by.
@@ -53,11 +52,13 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         return await Users.GetBuildAuthorsAsync(text, 10, cancellationToken);
     }
 
-    [HttpGet("{id:int}")]
-    public async Task<ActionResult<BuildDetails>> GetAsync(int id, CancellationToken cancellationToken)
+    /// <summary>The build, with its items as they were in its patch and what has changed since.</summary>
+    [HttpGet("{slug}")]
+    public async Task<ActionResult<BuildDetails>> GetAsync(string slug, CancellationToken cancellationToken)
     {
         CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        BuildDetails? build = await builds.GetAsync(id, user, cancellationToken);
+        int? id = await builds.FindIdAsync(slug, cancellationToken);
+        BuildDetails? build = id is null ? null : await builds.GetAsync(id.Value, user, cancellationToken);
         if (build is null)
         {
             return NotFound();
@@ -91,7 +92,7 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         // An item in the game means a patch has been imported.
         int id = await builds.CreateAsync(request, ToItems(request, timeline), timeline.CurrentPatch!.Id, user.Id, cancellationToken);
         BuildDetails? build = await builds.GetAsync(id, user, cancellationToken);
-        return Created($"/api/builds/{id}", build);
+        return Created($"/api/builds/{build?.Slug}", build);
     }
 
     /// <summary>Replaces the build's contents and locks it to the current patch. Its author and publish date stay the same.</summary>

@@ -23,13 +23,13 @@ public class SystemAccessor(GameDataCache cache)
         List<SearchResult> results = game.Eternals
             .Where(eternal => matchingEternalSlugs.Contains(eternal.Slug))
             .Take(take)
-            .Select(eternal => new SearchResult(SearchResultKind.Eternal, eternal.Name, eternal.Slug, null))
+            .Select(eternal => new SearchResult(SearchResultKind.Eternal, eternal.Name, eternal.Slug))
             .ToList();
         results.AddRange(game.Items
             .Where(item => item.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
                 || (item.EternalSlug is not null && matchingEternalSlugs.Contains(item.EternalSlug)))
             .Take(take)
-            .Select(item => new SearchResult(SearchResultKind.Item, item.Name, item.Slug, null)));
+            .Select(item => new SearchResult(SearchResultKind.Item, item.Name, item.Slug)));
         return results;
     }
 }

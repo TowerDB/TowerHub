@@ -19,13 +19,13 @@ export const reportKinds = {
   Guides: {
     label: 'Guide',
     noun: 'guide',
-    getPath: (item) => `/guides/${item.id}`,
-    remove: (item) => api.guides.remove(item.id),
+    getPath: (item) => `/guides/${item.slug}`,
+    remove: (item) => api.guides.remove(item.slug),
   },
   Builds: {
     label: 'Build',
     noun: 'build',
-    getPath: (item) => `/builds/${item.id}`,
+    getPath: (item) => `/builds/${item.slug}`,
     remove: (item) => api.builds.remove(item.id),
   },
   NewsComments: {

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppProvider } from '../../components/providers/AppProvider';
@@ -7,20 +7,33 @@ import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { GuidePage } from './GuidePage';
+import { getSectionTitles, getSubcategories } from './templates/guideTemplates';
 
 const ravah101 = {
   id: 7,
+  slug: 'ravah-101',
   title: 'Ravah 101',
   summary: 'Getting started with Ravah.',
   authorId: 7,
   author: 'Ravah',
-  eternal: { slug: 'ravah', name: 'Ravah' },
+  category: 'Community',
+  isPublished: true,
   publishedAt: '2026-10-01T09:00:00Z',
   updatedAt: null,
   readingMinutes: 4,
-  body: '## Opening\n\nUse **The Parliament** first.\n\n[Next guide](/guides/8)',
+  body: '## Opening\n\nUse **The Parliament** first.\n\n[Next guide](/guides/ravah-201)',
   canEdit: false,
+  canDelete: false,
 };
+
+const sectionTitle = getSectionTitles(getSubcategories('Community')[0])[0];
+const templated = {
+  ...ravah101,
+  body: `## ${sectionTitle}\n\nStay near the shards.`,
+  canEdit: true,
+};
+
+const draft = { ...templated, id: 7, isPublished: false, canDelete: true };
 
 const fence = '```';
 
@@ -33,7 +46,7 @@ const creator = { id: 1, username: 'Ravah', avatarUrl: null, role: 'Creator' };
 
 // Answers each guide from `guides`, by Id, and /api/users/me with `me`, which is signed out
 // unless given.
-function renderPage({ guides = { 7: ok(ravah101) }, me, api = {}, path = '/guides/7' } = {}) {
+function renderPage({ guides = { 'ravah-101': ok(ravah101) }, me, api = {}, path = '/guides/ravah-101' } = {}) {
   vi.stubGlobal('fetch', vi.fn((url, options = {}) => {
     const route = api[`${options.method ?? 'GET'} ${url}`];
     if (route) {
@@ -68,7 +81,8 @@ function renderPage({ guides = { 7: ok(ravah101) }, me, api = {}, path = '/guide
             <MemoryRouter initialEntries={[path]}>
               <Routes>
                 <Route path="guides" element={<p>All guides</p>} />
-                <Route path="guides/:id" element={<GuidePage />} />
+                <Route path="profile" element={<p>My profile</p>} />
+                <Route path="guides/:slug" element={<GuidePage />} />
               </Routes>
             </MemoryRouter>
           </CurrentUserProvider>
@@ -80,6 +94,10 @@ function renderPage({ guides = { 7: ok(ravah101) }, me, api = {}, path = '/guide
 
 function ok(data, status = 200) {
   return () => Promise.resolve(Response.json(data, { status }));
+}
+
+function noContent() {
+  return Promise.resolve(new Response(null, { status: 204 }));
 }
 
 function field(name) {
@@ -106,7 +124,7 @@ describe('GuidePage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the guide\'s date, author, reading time, title, summary, eternal and body', async () => {
+  it('shows the guide\'s date, author, reading time, title, summary and body', async () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Ravah 101' })).toBeInTheDocument();
@@ -120,21 +138,15 @@ describe('GuidePage', () => {
     expect(screen.getByText('The Parliament').tagName).toBe('STRONG');
   });
 
-  it('links the guide\'s eternal to its page', async () => {
-    renderPage();
+  it('leaves the guide\'s category off the page', async () => {
+    renderPage({ guides: { 'ravah-101': ok({ ...ravah101, category: 'General' }) } });
 
-    const links = await screen.findAllByRole('link', { name: 'Ravah' });
-    expect(links.map((link) => link.getAttribute('href'))).toContain('/eternals/ravah');
-  });
-
-  it('labels a guide that isn\'t about one eternal General', async () => {
-    renderPage({ guides: { 7: ok({ ...ravah101, eternal: null }) } });
-
-    expect(await screen.findByText('General')).toBeInTheDocument();
+    await screen.findByRole('heading', { level: 1, name: 'Ravah 101' });
+    expect(screen.queryByText('General')).not.toBeInTheDocument();
   });
 
   it('says when the guide was last edited', async () => {
-    renderPage({ guides: { 7: ok({ ...ravah101, updatedAt: '2026-10-05T09:00:00Z' }) } });
+    renderPage({ guides: { 'ravah-101': ok({ ...ravah101, updatedAt: '2026-10-05T09:00:00Z' }) } });
 
     const updated = await screen.findByText(formatDate('2026-10-05T09:00:00Z'));
     expect(updated.parentElement).toHaveTextContent(`Updated ${formatDate('2026-10-05T09:00:00Z')}`);
@@ -149,13 +161,13 @@ describe('GuidePage', () => {
   });
 
   it('shows a skeleton while the guide loads', () => {
-    renderPage({ guides: { 7: () => new Promise(() => {}) } });
+    renderPage({ guides: { 'ravah-101': () => new Promise(() => {}) } });
 
     expect(screen.getByRole('progressbar', { name: 'Loading guide' })).toBeInTheDocument();
   });
 
   it('loads the next guide when a link leads to it', async () => {
-    renderPage({ guides: { 7: ok(ravah101), 8: ok({ ...ravah101, id: 8, title: 'Ravah 201' }) } });
+    renderPage({ guides: { 'ravah-101': ok(ravah101), 'ravah-201': ok({ ...ravah101, id: 8, title: 'Ravah 201' }) } });
 
     fireEvent.click(await screen.findByRole('link', { name: 'Next guide' }));
 
@@ -170,13 +182,13 @@ describe('GuidePage', () => {
   });
 
   it('says so in a toast when the guide can\'t be loaded', async () => {
-    renderPage({ guides: { 7: () => Promise.resolve(new Response(null, { status: 500 })) } });
+    renderPage({ guides: { 'ravah-101': () => Promise.resolve(new Response(null, { status: 500 })) } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });
 
   it('offers Edit to someone who can edit the guide, which opens the editor in place', async () => {
-    renderPage({ guides: { 7: ok({ ...ravah101, canEdit: true }) }, me: creator });
+    renderPage({ guides: { 'ravah-101': ok({ ...ravah101, canEdit: true }) }, me: creator });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
 
@@ -184,17 +196,36 @@ describe('GuidePage', () => {
     expect(field('Title')).toHaveValue('Ravah 101');
     expect(field('Summary')).toHaveValue('Getting started with Ravah.');
     expect(field('Body')).toHaveValue(ravah101.body);
-    expect(screen.getByRole('combobox', { name: /Topic/ })).toHaveTextContent('Ravah');
+    expect(screen.queryByRole('combobox', { name: /Eternal/ })).not.toBeInTheDocument();
+  });
+
+  it('edits a guide written in a template in its sections', async () => {
+    renderPage({ guides: { 'ravah-101': ok(templated) }, me: creator, path: '/guides/ravah-101?edit=true' });
+
+    await screen.findByRole('heading', { name: 'Edit your guide' });
+    expect(field(sectionTitle)).toHaveValue('Stay near the shards.');
+    expect(screen.queryByRole('textbox', { name: /^Body/ })).not.toBeInTheDocument();
   });
 
   it('deletes the guide after confirming, and returns to all the guides', async () => {
-    renderPage({ guides: { 7: ok({ ...ravah101, canEdit: true }) }, me: creator });
+    renderPage({
+      guides: { 'ravah-101': ok({ ...ravah101, canEdit: true, canDelete: true }) },
+      me: creator,
+      api: { 'DELETE /api/guides/ravah-101': noContent },
+    });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
 
     expect(await screen.findByText('All guides', { selector: 'p' })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith('/api/guides/7', expect.objectContaining({ method: 'DELETE' }));
+    expect(fetch).toHaveBeenCalledWith('/api/guides/ravah-101', expect.objectContaining({ method: 'DELETE' }));
+  });
+
+  it('offers an author who can\'t delete their guide only Edit', async () => {
+    renderPage({ guides: { 'ravah-101': ok({ ...ravah101, canEdit: true }) }, me: creator });
+
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
   });
 
   it.each([
@@ -202,7 +233,7 @@ describe('GuidePage', () => {
     // canEdit came from a signed-in request, and they've since signed out.
     ['someone who has signed out', { canEdit: true }, undefined],
   ])('offers no Edit to %s', async (label, permission, me) => {
-    renderPage({ guides: { 7: ok({ ...ravah101, ...permission }) }, me });
+    renderPage({ guides: { 'ravah-101': ok({ ...ravah101, ...permission }) }, me });
 
     await screen.findByRole('heading', { level: 1, name: 'Ravah 101' });
     await settle();
@@ -211,17 +242,17 @@ describe('GuidePage', () => {
   });
 
   describe('editing', () => {
-    const editable = { 7: ok({ ...ravah101, canEdit: true }) };
+    const editable = { 'ravah-101': ok({ ...ravah101, canEdit: true }) };
 
     it('opens the editor from ?edit', async () => {
-      renderPage({ guides: editable, me: creator, path: '/guides/7?edit=true' });
+      renderPage({ guides: editable, me: creator, path: '/guides/ravah-101?edit=true' });
 
       expect(await screen.findByRole('heading', { name: 'Edit your guide' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
     });
 
     it('shows the guide, not the editor, to someone who can\'t edit it', async () => {
-      renderPage({ guides: { 7: ok(ravah101) }, me: creator, path: '/guides/7?edit=true' });
+      renderPage({ guides: { 'ravah-101': ok(ravah101) }, me: creator, path: '/guides/ravah-101?edit=true' });
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Ravah 101' })).toBeInTheDocument();
       expect(screen.queryByRole('heading', { name: 'Edit your guide' })).not.toBeInTheDocument();
@@ -231,8 +262,8 @@ describe('GuidePage', () => {
       renderPage({
         guides: editable,
         me: creator,
-        path: '/guides/7?edit=true',
-        api: { 'PUT /api/guides/7': ok({ ...ravah101, title: 'Ravah 201', canEdit: true }) },
+        path: '/guides/ravah-101?edit=true',
+        api: { 'PUT /api/guides/ravah-101': ok({ ...ravah101, title: 'Ravah 201', canEdit: true }) },
       });
       await screen.findByRole('heading', { name: 'Edit your guide' });
 
@@ -240,13 +271,12 @@ describe('GuidePage', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Ravah 201' })).toBeInTheDocument();
-      expect(sentBody('PUT', '/api/guides/7')).toEqual({
+      expect(sentBody('PUT', '/api/guides/ravah-101')).toEqual({
         title: 'Ravah 201',
         summary: 'Getting started with Ravah.',
         body: ravah101.body,
-        eternalSlug: 'ravah',
       });
-      const loads = fetch.mock.calls.filter(([url, options]) => url === '/api/guides/7' && !options?.method);
+      const loads = fetch.mock.calls.filter(([url, options]) => url === '/api/guides/ravah-101' && !options?.method);
       expect(loads).toHaveLength(1);
     });
 
@@ -268,37 +298,37 @@ describe('GuidePage', () => {
         '   - nested',
       ].join('\n');
       renderPage({
-        guides: { 7: ok({ ...ravah101, body, canEdit: true }) },
+        guides: { 'ravah-101': ok({ ...ravah101, body, canEdit: true }) },
         me: creator,
-        path: '/guides/7?edit=true',
-        api: { 'PUT /api/guides/7': ok(ravah101) },
+        path: '/guides/ravah-101?edit=true',
+        api: { 'PUT /api/guides/ravah-101': ok(ravah101) },
       });
       await screen.findByRole('heading', { name: 'Edit your guide' });
 
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
       await screen.findByRole('heading', { level: 1, name: 'Ravah 101' });
-      expect(sentBody('PUT', '/api/guides/7').body).toBe(body);
+      expect(sentBody('PUT', '/api/guides/ravah-101').body).toBe(body);
     });
 
     it('keeps the editor and says why when the API refuses the changes', async () => {
       renderPage({
         guides: editable,
         me: creator,
-        path: '/guides/7?edit=true',
-        api: { 'PUT /api/guides/7': ok({ detail: 'That eternal doesn\'t exist.' }, 400) },
+        path: '/guides/ravah-101?edit=true',
+        api: { 'PUT /api/guides/ravah-101': ok({ detail: 'A title needs a letter or a number.' }, 400) },
       });
       await screen.findByRole('heading', { name: 'Edit your guide' });
       fill('Title', 'Ravah 201');
 
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
-      expect(await screen.findByRole('alert')).toHaveTextContent('That eternal doesn\'t exist.');
+      expect(await screen.findByRole('alert')).toHaveTextContent('A title needs a letter or a number.');
       expect(field('Title')).toHaveValue('Ravah 201');
     });
 
     it('leaves the editor on Cancel when nothing changed', async () => {
-      renderPage({ guides: editable, me: creator, path: '/guides/7?edit=true' });
+      renderPage({ guides: editable, me: creator, path: '/guides/ravah-101?edit=true' });
       await screen.findByRole('heading', { name: 'Edit your guide' });
 
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -307,7 +337,7 @@ describe('GuidePage', () => {
     });
 
     it('asks before cancelling changes, then discards them', async () => {
-      renderPage({ guides: editable, me: creator, path: '/guides/7?edit=true' });
+      renderPage({ guides: editable, me: creator, path: '/guides/ravah-101?edit=true' });
       await screen.findByRole('heading', { name: 'Edit your guide' });
       fill('Title', 'Ravah 201');
 
@@ -317,15 +347,133 @@ describe('GuidePage', () => {
       expect(await screen.findByRole('heading', { level: 1, name: 'Ravah 101' })).toBeInTheDocument();
     });
 
+    it('offers no way to save a published guide as a draft', async () => {
+      renderPage({ guides: editable, me: creator, path: '/guides/ravah-101?edit=true' });
+      await screen.findByRole('heading', { name: 'Edit your guide' });
+
+      expect(screen.getByRole('button', { name: 'Save changes' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
+    });
+
     it('can edit a guide whose author has no username, as an admin', async () => {
       renderPage({
         guides: editable,
         me: { ...creator, role: 'Admin', username: null },
-        path: '/guides/7?edit=true',
+        path: '/guides/ravah-101?edit=true',
       });
 
       const form = await screen.findByRole('region', { name: 'Edit your guide' });
       expect(within(form).getByRole('button', { name: 'Save changes' })).toBeEnabled();
+    });
+  });
+
+  describe('a draft', () => {
+    const drafts = { 'ravah-101': ok(draft) };
+
+    it('opens in the editor, with no page of its own, comments or ratings', async () => {
+      renderPage({ guides: drafts, me: creator });
+
+      expect(await screen.findByRole('heading', { name: 'Edit your draft' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
+      const reads = fetch.mock.calls.map(([url]) => url);
+      expect(reads.some((url) => url.startsWith('/api/comments/') || url.startsWith('/api/ratings/'))).toBe(false);
+    });
+
+    it('isn\'t indexed', async () => {
+      renderPage({ guides: drafts, me: creator });
+
+      await screen.findByRole('heading', { name: 'Edit your draft' });
+      expect(document.querySelector('meta[name="robots"]')).toHaveAttribute('content', 'noindex');
+    });
+
+    it('stays in the editor once saved, and says so', async () => {
+      renderPage({
+        guides: drafts,
+        me: creator,
+        api: { 'PUT /api/guides/drafts/ravah-101': ok({ ...draft, title: 'Ravah 201' }) },
+      });
+      await screen.findByRole('heading', { name: 'Edit your draft' });
+
+      fill('Title', 'Ravah 201');
+      fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Draft saved');
+      expect(screen.getByRole('heading', { name: 'Edit your draft' })).toBeInTheDocument();
+      expect(sentBody('PUT', '/api/guides/drafts/ravah-101')).toMatchObject({ title: 'Ravah 201' });
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled());
+    });
+
+    it('publishes, and shows the published guide', async () => {
+      renderPage({
+        guides: drafts,
+        me: creator,
+        api: { 'PUT /api/guides/ravah-101': ok({ ...templated, isPublished: true }) },
+      });
+      await screen.findByRole('heading', { name: 'Edit your draft' });
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Publish' })).toBeEnabled());
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Ravah 101' })).toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledWith('/api/guides/ravah-101', expect.objectContaining({ method: 'PUT' }));
+    });
+
+    it('won\'t publish until a required section is written, but can still be saved', async () => {
+      const unfinished = {
+        ...draft,
+        category: 'General',
+        body: '## Basic looting and item management\n\nPick things up.',
+      };
+      renderPage({
+        guides: { 'ravah-101': ok(unfinished) },
+        me: creator,
+        api: { 'PUT /api/guides/drafts/ravah-101': ok(unfinished) },
+      });
+      await screen.findByRole('heading', { name: 'Edit your draft' });
+      await waitFor(() => expect(field('Basic looting')).toHaveValue('Pick things up.'));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+      expect(field('Core gameplay')).toHaveFocus();
+      expect(fetch).not.toHaveBeenCalledWith('/api/guides/ravah-101', expect.objectContaining({ method: 'PUT' }));
+
+      fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Draft saved');
+    });
+
+    it('asks for nothing it already has, as a draft\'s category never changes', async () => {
+      renderPage({ guides: { 'ravah-101': ok(draft) }, me: creator });
+      await screen.findByRole('heading', { name: 'Edit your draft' });
+
+      expect(screen.queryByRole('combobox', { name: /^(Category|Subcategory)/ })).not.toBeInTheDocument();
+    });
+
+    it('can be saved straight away, as it already has content', async () => {
+      renderPage({ guides: { 'ravah-101': ok(draft) }, me: creator });
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled());
+    });
+
+    it('cancels back to the profile', async () => {
+      renderPage({ guides: drafts, me: creator });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+      expect(await screen.findByText('My profile')).toBeInTheDocument();
+    });
+
+    it('deletes after confirming, and returns to the profile', async () => {
+      renderPage({ guides: drafts, me: creator, api: { 'DELETE /api/guides/ravah-101': noContent } });
+
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Delete draft' });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+      expect(await screen.findByText('My profile')).toBeInTheDocument();
+      expect(fetch).toHaveBeenCalledWith('/api/guides/ravah-101', expect.objectContaining({ method: 'DELETE' }));
     });
   });
 });

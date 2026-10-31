@@ -12,7 +12,6 @@ const guide = {
   title: 'Ravah 101',
   summary: 'Getting started with Ravah.',
   author: 'Ravah',
-  eternal: null,
   publishedAt: '2026-10-01T09:00:00Z',
   updatedAt: null,
   readingMinutes: 4,

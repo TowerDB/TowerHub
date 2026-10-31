@@ -4,14 +4,18 @@ import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
 import { api } from '../../utilities/api/api';
 import { getGuideCard } from '../../utilities/content/guides';
-import { canWriteGuides } from '../../utilities/content/permissions';
-import { getEternalOptions } from '../../utilities/game/eternals';
-import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useFilters } from '../../utilities/hooks/useFilters';
 import { useSortParam } from '../../utilities/hooks/useSortParam';
 import { sortOptions } from '../../utilities/content/sort';
 import { SectionHubPage } from '../hubs/SectionHubPage';
+import { guideCategories } from './templates/guideTemplates';
+
+// The address and API take a category in lowercase.
+const categoryOptions = guideCategories.map(({ value, label }) => ({
+  value: value.toLowerCase(),
+  label,
+}));
 
 // The server filters the guides, so no filter has a match of its own.
 const filterConfig = {
@@ -21,7 +25,6 @@ const filterConfig = {
 };
 
 export function GuidesPage() {
-  const { eternals } = useAppContext();
   const { user } = useCurrentUser();
   const [sort, setSort] = useSortParam(sortOptions);
   const filters = useFilters(filterConfig, {
@@ -29,18 +32,13 @@ export function GuidesPage() {
     load: (query, signal) => api.guides.list({ ...query, sort }, signal),
     key: sort,
   });
-  const categoryOptions = [
-    { value: 'general', label: 'General' },
-    { value: 'eternal', label: 'Eternal Guides' },
-    ...getEternalOptions(eternals),
-  ];
 
   return (
     <SectionHubPage
       title="Guides"
-      description="Guides to Arkheron and its eternals, written by TowerHub's creators."
+      description="Guides to Arkheron and its eternals, from TowerHub and its community."
       actions={
-        canWriteGuides(user) && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />
+        user && !user.isBanned && <CreateButton to="/guides/new" label="New guide" usernameHint="write a guide" />
       }
     >
       <FilterGrid

@@ -17,7 +17,7 @@ export function NewBuildPage() {
         isLoading
           ? <StackSkeleton heights={[7, 5, 30, 20]} label="Loading the editor" />
           : canPublish(user)
-            ? <BuildForm onSaved={(saved) => navigate(`/builds/${saved.id}`)} onCancel={() => navigate('/builds')} />
+            ? <BuildForm onSaved={(saved) => navigate(`/builds/${saved.slug}`)} onCancel={() => navigate('/builds')} />
             : <NotFoundPage />
       }
     </>

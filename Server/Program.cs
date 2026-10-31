@@ -21,6 +21,7 @@ builder.Services.AddDbContext<TowerDbContext>((services, options) => options.Use
         .MapEnum<Unit>("Unit", nameTranslator: keepNames)
         .MapEnum<Role>("Role", nameTranslator: keepNames)
         .MapEnum<NewsCategory>("NewsCategory", nameTranslator: keepNames)
+        .MapEnum<GuideCategory>("GuideCategory", nameTranslator: keepNames)
         .MapEnum<Tag>("Tag", nameTranslator: keepNames)));
 
 builder.Services.AddScoped<HistoryAccessor>();

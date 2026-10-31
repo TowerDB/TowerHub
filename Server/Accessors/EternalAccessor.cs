@@ -16,13 +16,4 @@ public class EternalAccessor(TowerDbContext db)
             .AsSplitQuery()
             .ToListAsync(cancellationToken);
     }
-
-    /// <summary>Null when there's no such eternal.</summary>
-    public async Task<int?> FindIdAsync(string slug, CancellationToken cancellationToken)
-    {
-        return await db.Eternals.AsNoTracking()
-            .Where(eternal => eternal.Slug == slug)
-            .Select(eternal => (int?)eternal.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-    }
 }

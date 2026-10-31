@@ -15,6 +15,8 @@ public class ReportTally
     public required string Text { get; set; }
     public int Count { get; set; }
     public DateTimeOffset LastReportedAt { get; set; }
+    /// <summary>A guide's or build's slug. Null for a comment.</summary>
+    public string? Slug { get; set; }
 
     public User Author { get; set; } = null!;
 }

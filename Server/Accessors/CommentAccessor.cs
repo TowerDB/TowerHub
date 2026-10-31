@@ -18,13 +18,13 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
     /// <summary>How many replies a thread shows at first, and how many each request for more adds.</summary>
     public const int ReplyPageSize = 5;
 
-    /// <summary>Whether the article, guide or build exists.</summary>
+    /// <summary>Whether the article, build or published guide exists.</summary>
     public async Task<bool> TargetExistsAsync(CommentTarget target, int targetId, CancellationToken cancellationToken)
     {
         return target switch
         {
             CommentTarget.News => await db.NewsArticles.AnyAsync(article => article.Id == targetId, cancellationToken),
-            CommentTarget.Guides => await db.Guides.AnyAsync(guide => guide.Id == targetId, cancellationToken),
+            CommentTarget.Guides => await db.Guides.AnyAsync(guide => guide.Id == targetId && guide.IsPublished, cancellationToken),
             _ => await db.Builds.AnyAsync(build => build.Id == targetId, cancellationToken),
         };
     }

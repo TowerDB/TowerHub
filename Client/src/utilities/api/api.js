@@ -105,8 +105,8 @@ export const api = {
 
   guides: {
     // A page of guides in the sort's order, without their bodies, as { items, total }, where total
-    // counts every page. The category is general, eternal or an eternal's slug, and the author is a
-    // username. Filters that aren't set are left out.
+    // counts every page. The category is general, eternal, community or an eternal's slug, and the
+    // author is a username. Filters that aren't set are left out.
     list: ({ search, category, author, sort, page, pageSize }, signal) => {
       const query = Object.entries(
         { search: search?.trim(), category, author, sort, page, pageSize },
@@ -121,20 +121,32 @@ export const api = {
       `/api/guides/authors?${new URLSearchParams({ search: search.trim() })}`,
       { signal },
     ),
-    get: (id, signal) => request(`/api/guides/${id}`, {
+    // The signed-in user's drafts, most recently saved first, listed like guides.
+    drafts: (signal) => request('/api/guides/drafts', {
+      signal,
+    }),
+    get: (slug, signal) => request(`/api/guides/${encodeURIComponent(slug)}`, {
       signal,
       expected: [404],
     }),
-    // Each resolves to the saved guide.
+    // Each resolves to the saved guide. Updating a draft publishes it.
     create: (guide) => request('/api/guides', {
       method: 'POST',
       body: guide,
     }),
-    update: (id, guide) => request(`/api/guides/${id}`, {
+    update: (slug, guide) => request(`/api/guides/${encodeURIComponent(slug)}`, {
       method: 'PUT',
       body: guide,
     }),
-    remove: (id) => request(`/api/guides/${id}`, {
+    createDraft: (guide) => request('/api/guides/drafts', {
+      method: 'POST',
+      body: guide,
+    }),
+    saveDraft: (slug, guide) => request(`/api/guides/drafts/${encodeURIComponent(slug)}`, {
+      method: 'PUT',
+      body: guide,
+    }),
+    remove: (slug) => request(`/api/guides/${encodeURIComponent(slug)}`, {
       method: 'DELETE',
     }),
   },
@@ -161,7 +173,7 @@ export const api = {
     ),
     // The build with its items as of its patch, what has changed since, and the items no longer
     // in the game.
-    get: (id, signal) => request(`/api/builds/${id}`, {
+    get: (slug, signal) => request(`/api/builds/${encodeURIComponent(slug)}`, {
       signal,
       expected: [404],
     }),

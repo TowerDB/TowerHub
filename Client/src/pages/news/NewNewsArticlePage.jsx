@@ -4,7 +4,7 @@ import { StackSkeleton } from '../../components/skeletons/StackSkeleton';
 import { isAdmin } from '../../utilities/content/permissions';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { NotFoundPage } from '../errors/NotFoundPage';
-import { NewsArticleForm } from './NewsArticleForm';
+import { NewsForm } from './NewsForm';
 
 export function NewNewsArticlePage() {
   const navigate = useNavigate();
@@ -18,7 +18,7 @@ export function NewNewsArticlePage() {
           ? <StackSkeleton heights={[7, 10, 35]} label="Loading the editor" />
           : isAdmin(user)
             ? (
-                <NewsArticleForm
+                <NewsForm
                   onSaved={(saved) => navigate(`/news/${saved.slug}`)}
                   onCancel={() => navigate('/news')}
                 />

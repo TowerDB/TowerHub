@@ -132,15 +132,17 @@ public class BanTests
         int othersGuide = await AddGuideAsync(other);
         await AddCommentAsync(CommentTarget.Guides, othersGuide, target);
         using HttpClient admin = CreateClient(await AddUserAsync("Kasa", Role.Admin));
-        // Reading them first leaves them in the caches.
-        using HttpResponseMessage guideBefore = await admin.GetAsync($"/api/guides/{guide}");
-        using HttpResponseMessage buildBefore = await admin.GetAsync($"/api/builds/{build}");
-
-        using HttpResponseMessage response = await admin.PostAsJsonAsync(BanUrl(target), new BanRequest(false, true));
-        using HttpResponseMessage guideAfter = await admin.GetAsync($"/api/guides/{guide}");
-        using HttpResponseMessage buildAfter = await admin.GetAsync($"/api/builds/{build}");
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        string guideSlug = await db.Guides.Where(row => row.Id == guide).Select(row => row.Slug).SingleAsync();
+        string buildSlug = await db.Builds.Where(row => row.Id == build).Select(row => row.Slug).SingleAsync();
+        // Reading them first leaves them in the caches.
+        using HttpResponseMessage guideBefore = await admin.GetAsync($"/api/guides/{guideSlug}");
+        using HttpResponseMessage buildBefore = await admin.GetAsync($"/api/builds/{buildSlug}");
+
+        using HttpResponseMessage response = await admin.PostAsJsonAsync(BanUrl(target), new BanRequest(false, true));
+        using HttpResponseMessage guideAfter = await admin.GetAsync($"/api/guides/{guideSlug}");
+        using HttpResponseMessage buildAfter = await admin.GetAsync($"/api/builds/{buildSlug}");
 
         using (Assert.EnterMultipleScope())
         {
@@ -332,7 +334,7 @@ public class BanTests
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-        Guide guide = new Guide { AuthorId = author.Id, Title = "Guide", Summary = "Summary", Body = "Body", PublishedAt = Morning };
+        Guide guide = new Guide { Slug = Guid.NewGuid().ToString(), AuthorId = author.Id, Title = "Guide", Summary = "Summary", Body = "Body", PublishedAt = Morning };
         db.Guides.Add(guide);
         await db.SaveChangesAsync();
         return guide.Id;
@@ -345,6 +347,7 @@ public class BanTests
         Dictionary<string, int> items = await db.Items.ToDictionaryAsync(item => item.Slug, item => item.Id);
         Build build = new Build
         {
+            Slug = Guid.NewGuid().ToString(),
             AuthorId = author.Id,
             PatchId = await db.Patches.Select(patch => patch.Id).FirstAsync(),
             Name = "Shadow Hunter",

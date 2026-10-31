@@ -13,6 +13,16 @@ namespace Tower.Server.Accessors;
 
 public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache buildCache, TimeProvider time) : RankedSortingAccessor<Build>(time)
 {
+    /// <summary>The Id of the build with the slug, ignoring case. Null when there's no such build.</summary>
+    public async Task<int?> FindIdAsync(string slug, CancellationToken cancellationToken)
+    {
+        string lowered = slug.ToLowerInvariant();
+        return await db.Builds.AsNoTracking()
+            .Where(build => build.Slug.ToLower() == lowered)
+            .Select(build => (int?)build.Id)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     /// <summary>Null when there's no such build. The user is null when no one is signed in.</summary>
     public async Task<BuildDetails?> GetAsync(int id, CurrentUser? user, CancellationToken cancellationToken)
     {
@@ -88,16 +98,16 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
             .OrderByDescending(build => build.PublishedAt)
             .ThenByDescending(build => build.Id)
             .Take(take)
-            .Select(build => new SearchResult(SearchResultKind.Build, build.Name, null, build.Id))
+            .Select(build => new SearchResult(SearchResultKind.Build, build.Name, build.Slug))
             .ToListAsync(cancellationToken);
     }
 
     /// <summary>Used to feed the sitemap.</summary>
-    public async Task<List<int>> GetIdsAsync(CancellationToken cancellationToken)
+    public async Task<List<string>> GetSlugsAsync(CancellationToken cancellationToken)
     {
         return await db.Builds.AsNoTracking()
             .OrderBy(build => build.Id)
-            .Select(build => build.Id)
+            .Select(build => build.Slug)
             .ToListAsync(cancellationToken);
     }
 
@@ -113,11 +123,14 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
     /// <summary>Publishes the build now, locked to the patch, and returns its Id.</summary>
     public async Task<int> CreateAsync(BuildRequest request, BuildItems items, int patchId, int authorId, CancellationToken cancellationToken)
     {
+        string name = request.Name.Trim();
+        HashSet<string> slugs = await db.Builds.GetTakenSlugsAsync(name, BuildExtensions.FallbackSlug, BuildExtensions.ReservedSlugs, cancellationToken);
         Build build = new()
         {
+            Slug = Slugs.Claim(name, slugs, BuildExtensions.FallbackSlug),
             AuthorId = authorId,
             PatchId = patchId,
-            Name = request.Name.Trim(),
+            Name = name,
             Summary = request.Summary.Trim(),
             CrownId = items.Crown,
             AmuletId = items.Amulet,

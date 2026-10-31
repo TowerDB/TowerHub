@@ -17,21 +17,24 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
 import { GuideForm } from './GuideForm';
+import { findGuideTemplate } from './templates/guideTemplates';
 
 export function GuidePage() {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const { id } = useParams();
+  const { slug } = useParams();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: guide, error, isLoading, setData: setGuide } = useApi(
-    (signal) => api.guides.get(id, signal),
-    id,
+    (signal) => api.guides.get(slug, signal),
+    slug,
   );
   const isMissing = error?.status === 404;
   const { user } = useCurrentUser();
   const canEdit = Boolean(guide?.canEdit && user);
-  const isEditing = canEdit && searchParams.has('edit');
+  // A draft has no page of its own: only its author gets it, and they get the editor.
+  const isDraft = Boolean(guide && !guide.isPublished);
+  const isEditing = isDraft || (canEdit && searchParams.has('edit'));
 
   function startEditing() {
     setSearchParams({ edit: 'true' });
@@ -47,27 +50,27 @@ export function GuidePage() {
   }
 
   async function deleteGuide() {
-    await api.guides.remove(id);
-    navigate('/guides');
+    await api.guides.remove(guide.slug);
+    navigate(isDraft ? '/profile' : '/guides');
   }
 
   return isMissing
     ? <NotFoundPage />
     : (
         <Stack sx={styles.root}>
-          <PageMeta title={guide?.title} description={guide?.summary} />
+          <PageMeta title={guide?.title} description={guide?.summary} noIndex={isDraft} />
           <Box sx={styles.toolbar}>
             <Button component={RouterLink} to="/guides" startIcon={<ArrowBackIcon />} sx={styles.button}>
               All guides
             </Button>
             {
               canEdit
-                ? !isEditing && (
+                ? (!isEditing || isDraft) && (
                     <ArticleControls
                       title={guide.title}
-                      noun="guide"
-                      onEdit={startEditing}
-                      onDelete={deleteGuide}
+                      noun={isDraft ? 'draft' : 'guide'}
+                      onEdit={isEditing ? undefined : startEditing}
+                      onDelete={guide.canDelete ? deleteGuide : undefined}
                     />
                   )
                 : guide && canReport(user, guide.authorId) && (
@@ -80,7 +83,15 @@ export function GuidePage() {
               ? <GuideSkeleton />
               : guide
                 ? isEditing
-                  ? <GuideForm guide={guide} onSaved={saved} onCancel={stopEditing} />
+                  ? (
+                      <GuideForm
+                        guide={guide}
+                        subcategory={findGuideTemplate(guide).value}
+                        onSaved={saved}
+                        onDraftSaved={setGuide}
+                        onCancel={isDraft ? () => navigate('/profile') : stopEditing}
+                      />
+                    )
                   : (
                       <>
                         <GuideArticle guide={guide} />
@@ -118,17 +129,8 @@ function GuideArticle({ guide }) {
         {guide.readingMinutes} min read
       </Typography>
       <Typography variant="h1" id="guide-title" sx={styles.title}>{guide.title}</Typography>
-      <Typography sx={styles.summary}>{guide.summary}</Typography>
-      <Box sx={styles.categoryRow}>
-        {
-          guide.eternal
-            ? (
-                <Box component={RouterLink} to={`/eternals/${guide.eternal.slug}`} sx={[styles.category, styles.categoryLink]}>
-                  {guide.eternal.name}
-                </Box>
-              )
-            : <Box sx={styles.category}>General</Box>
-        }
+      <Box sx={styles.summaryRow}>
+        <Typography sx={styles.summary}>{guide.summary}</Typography>
         <RatingAverage rating={rating} target="guides" targetId={guide.id} noun="guide" />
       </Box>
       <Divider component="div" sx={styles.divider} />
@@ -184,38 +186,20 @@ function getStyles(theme) {
       overflowWrap: 'anywhere',
       ...entrance(theme, 2),
     },
-    summary: {
+    // The rating sits under the summary on a phone, and beside its last line from sm up.
+    summaryRow: {
+      display: 'flex',
+      flexDirection: { xs: 'column', sm: 'row' },
+      alignItems: { sm: 'flex-end' },
+      gap: { xs: 1, sm: 3 },
       mt: 1.5,
+      ...entrance(theme, 3),
+    },
+    summary: {
+      flex: { sm: 1 },
+      minWidth: 0,
       color: theme.palette.text.secondary,
       lineHeight: 1.65,
-      ...entrance(theme, 3),
-    },
-    // The eternal on the left and the rating on the right, or under it on a narrow screen.
-    categoryRow: {
-      display: 'flex',
-      flexWrap: 'wrap',
-      alignItems: 'flex-end',
-      justifyContent: 'space-between',
-      gap: 1,
-      mt: 1,
-      ...entrance(theme, 3),
-    },
-    category: {
-      ...theme.typography.overline,
-      display: 'inline-flex',
-      alignItems: 'center',
-      px: 1,
-      py: 0.25,
-      borderRadius: theme.tokens.radius.sm,
-      bgcolor: theme.palette.background.default,
-      border: `1px solid ${theme.palette.divider}`,
-      color: theme.palette.secondary.main,
-    },
-    categoryLink: {
-      'textDecoration': 'none',
-      '&:hover': {
-        borderColor: theme.palette.secondary.main,
-      },
     },
     divider: {
       mt: 1.5,

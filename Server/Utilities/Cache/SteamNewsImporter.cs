@@ -35,7 +35,8 @@ public class SteamNewsImporter(TowerDbContext db, SteamNewsClient steam, ILogger
             .Where(article => article.SteamGid != null && gids.Contains(article.SteamGid))
             .ToDictionaryAsync(article => article.SteamGid!, cancellationToken);
         Dictionary<long, string> covers = await GetCoverImagesAsync(cancellationToken);
-        HashSet<string> slugs = await db.NewsArticles.GetTakenSlugsAsync(cancellationToken);
+        // Slugs claimed in this import, which the database doesn't have yet.
+        HashSet<string> claimed = [];
 
         // Oldest first, so of two announcements with the same title, the first keeps the plain slug.
         foreach (SteamNewsItem announcement in announcements.OrderBy(announcement => announcement.Date))
@@ -60,7 +61,7 @@ public class SteamNewsImporter(TowerDbContext db, SteamNewsClient steam, ILogger
             {
                 db.NewsArticles.Add(new NewsArticle
                 {
-                    Slug = Slugs.Claim(title, slugs),
+                    Slug = await ClaimSlugAsync(title, claimed, cancellationToken),
                     Category = category,
                     AuthorId = authorId,
                     Title = title,
@@ -88,6 +89,15 @@ public class SteamNewsImporter(TowerDbContext db, SteamNewsClient steam, ILogger
 
         await db.SaveChangesAsync(cancellationToken);
         return changed;
+    }
+
+    private async Task<string> ClaimSlugAsync(string title, HashSet<string> claimed, CancellationToken cancellationToken)
+    {
+        HashSet<string> taken = await db.NewsArticles.GetTakenSlugsAsync(title, string.Empty, NewsArticleExtensions.ReservedSlugs, cancellationToken);
+        taken.UnionWith(claimed);
+        string slug = Slugs.Claim(title, taken);
+        claimed.Add(slug);
+        return slug;
     }
 
     // Cover art is a nicety, so when Steam's events page can't be read, the articles are imported without it.

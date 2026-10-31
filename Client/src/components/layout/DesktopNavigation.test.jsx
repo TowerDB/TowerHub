@@ -6,8 +6,8 @@ import { DesktopNavigation } from './DesktopNavigation';
 
 const trendingBuilds = {
   items: [
-    { id: 7, name: 'Ravah burst', items: [{ slug: 'crown-of-thorns', name: 'Crown of Thorns' }] },
-    { id: 3, name: 'Vaton tank', items: [] },
+    { id: 7, slug: 'ravah-burst', name: 'Ravah burst', items: [{ slug: 'crown-of-thorns', name: 'Crown of Thorns' }] },
+    { id: 3, slug: 'vaton-tank', name: 'Vaton tank', items: [] },
   ],
   total: 2,
 };
@@ -230,9 +230,9 @@ describe('DesktopNavigation', () => {
       expect(fetchMock.mock.calls[0][0]).toBe('/api/builds?sort=trending&pageSize=3');
       const first = screen.getByRole('link', { name: /Ravah burst/ });
       const second = screen.getByRole('link', { name: /Vaton tank/ });
-      expect(first).toHaveAttribute('href', '/builds/7');
+      expect(first).toHaveAttribute('href', '/builds/ravah-burst');
       expect(first.textContent).toBe('1Ravah burst');
-      expect(second).toHaveAttribute('href', '/builds/3');
+      expect(second).toHaveAttribute('href', '/builds/vaton-tank');
       expect(second.textContent).toBe('2Vaton tank');
 
       fireEvent.mouseLeave(builds);

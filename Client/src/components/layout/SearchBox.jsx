@@ -15,6 +15,13 @@ const visibleRows = 5;
 // In theme spacing units.
 const rowHeight = 5;
 const listPadding = 1;
+const sectionPaths = {
+  Eternal: 'eternals',
+  Item: 'items',
+  Guide: 'guides',
+  Build: 'builds',
+  News: 'news',
+};
 
 // The header's search: eternals, items, guides, builds and news by name. The request waits until
 // typing pauses.
@@ -115,31 +122,18 @@ export function SearchBox({ inputRef, showShortcut = false, sx }) {
 }
 
 function getKey(result) {
-  return `${result.kind}:${result.id ?? result.slug}`;
+  return `${result.kind}:${result.slug}`;
 }
 
 function getPath(result) {
-  switch (result.kind) {
-    case 'Eternal':
-      return `/eternals/${result.slug}`;
-    case 'Item':
-      return `/items/${result.slug}`;
-    case 'Build':
-      return `/builds/${result.id}`;
-    case 'News':
-      return `/news/${result.slug}`;
-    default:
-      return `/guides/${result.id}`;
-  }
+  return `/${sectionPaths[result.kind]}/${result.slug}`;
 }
 
-// A guide shows its eternal's thumbnail. A general guide, a build and a news article have no icon.
+// A guide, a build and a news article have no icon.
 function getIcon(result) {
-  if (!result.slug || result.kind === 'News') {
-    return undefined;
-  }
-
-  return result.kind === 'Item' ? getItemIcon(result.slug) : getEternalIcon(result.slug);
+  return result.kind === 'Item'
+    ? getItemIcon(result.slug)
+    : result.kind === 'Eternal' ? getEternalIcon(result.slug) : undefined;
 }
 
 function getStyles(theme) {

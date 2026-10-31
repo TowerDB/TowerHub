@@ -1,48 +1,101 @@
-import { MenuItem, TextField } from '@mui/material';
-import { useState } from 'react';
+import { cloneElement } from 'react';
 import { ArticleForm } from '../../components/articles/ArticleForm';
+import { ArticleHeader } from '../../components/articles/ArticleHeader';
 import { api } from '../../utilities/api/api';
-import { useAppContext } from '../../utilities/hooks/useAppContext';
+import { ArticleContext } from '../../utilities/context/articleContext';
+import { useArticle } from '../../utilities/hooks/useArticle';
+import { useToast } from '../../utilities/hooks/useToast';
+import { GuideAutocomplete } from './GuideAutocomplete';
+import {
+  getSectionTitles,
+  getSubcategories,
+  guideCategories,
+  guideTemplates,
+} from './templates/guideTemplates';
 
-const general = 'General';
+export function GuideForm({ guide, category, subcategory, onSaved, onDraftSaved, onCancel }) {
+  const showToast = useToast();
+  const fixedTemplate = guideTemplates.find((template) => template.value === subcategory);
+  const form = useArticle(guide, fixedTemplate && getSectionTitles(fixedTemplate));
+  const chosenCategory = category ?? fixedTemplate?.category ?? form.values.category;
+  const subcategories = getSubcategories(chosenCategory);
+  const template = fixedTemplate ?? (
+    subcategories.length === 1
+      ? subcategories[0]
+      : subcategories.find(({ value }) => value === form.values.subcategory)
+  );
+  const isDraft = Boolean(guide && !guide.isPublished);
 
-export function GuideForm({ guide, onSaved, onCancel }) {
-  const { eternals } = useAppContext();
-  const eternalOptions = eternals ?? (guide?.eternal ? [guide.eternal] : []);
-  const initialEternalSlug = guide?.eternal?.slug ?? general;
-  const [eternalSlug, setEternalSlug] = useState(initialEternalSlug);
-
-  async function save(contents) {
-    const withEternal = { ...contents, eternalSlug: eternalSlug === general ? null : eternalSlug };
+  async function publish() {
     const saved = guide
-      ? await api.guides.update(guide.id, withEternal)
-      : await api.guides.create(withEternal);
+      ? await api.guides.update(guide.slug, form.contents)
+      : await api.guides.create({ ...form.contents, category: template.category });
     onSaved(saved);
   }
 
+  async function saveDraft() {
+    const saved = guide
+      ? await api.guides.saveDraft(guide.slug, form.contents)
+      : await api.guides.createDraft({ ...form.contents, category: template.category });
+    showToast('Draft saved. Find it under My Drafts on your profile.', 'success');
+    onDraftSaved(saved);
+  }
+
   return (
-    <ArticleForm
-      article={guide}
-      heading={guide ? 'Edit your guide' : 'Write a guide'}
-      summaryHint="Shown on the guide's card and under its title."
-      hasOtherChanges={eternalSlug !== initialEternalSlug}
-      onSave={save}
-      onCancel={onCancel}
-    >
-      <TextField
-        select
-        label="Topic"
-        value={eternalSlug}
-        onChange={(event) => setEternalSlug(event.target.value)}
-        helperText="Shown on the guide's card. Choose General for a guide that isn't about one eternal."
-      >
-        <MenuItem value={general}>General</MenuItem>
-        {
-          eternalOptions.map((eternal) => (
-            <MenuItem key={eternal.slug} value={eternal.slug}>{eternal.name}</MenuItem>
-          ))
+    <ArticleContext value={form}>
+      <ArticleForm
+        heading={guide ? (isDraft ? 'Edit your draft' : 'Edit your guide') : 'Write a guide'}
+        saveLabel={guide?.isPublished ? 'Save changes' : 'Publish'}
+        markdown={form.body}
+        isChanged={form.isChanged}
+        canSaveDraft={form.hasContent}
+        validate={form.validate}
+        Header={
+          (
+            <GuideHeader
+              canChooseCategory={!category && !fixedTemplate}
+              subcategories={fixedTemplate ? [] : subcategories}
+              onChoose={form.clearBody}
+            />
+          )
         }
-      </TextField>
-    </ArticleForm>
+        Body={
+          template && cloneElement(template.Template, { key: template.value })
+        }
+        onInsertItem={form.insertItem}
+        onSave={publish}
+        onSaveDraft={guide?.isPublished ? undefined : saveDraft}
+        onCancel={onCancel}
+      />
+    </ArticleContext>
+  );
+}
+
+function GuideHeader({ canChooseCategory, subcategories, onChoose }) {
+  return (
+    <ArticleHeader summaryHint="Shown on the guide's card and under its title.">
+      {
+        canChooseCategory && (
+          <GuideAutocomplete
+            name="category"
+            label="Category"
+            hint="Can't be changed later"
+            options={guideCategories}
+            onChoose={onChoose}
+          />
+        )
+      }
+      {
+        subcategories.length > 1 && (
+          <GuideAutocomplete
+            name="subcategory"
+            label="Subcategory"
+            hint="Sets the sections you'll write"
+            options={subcategories}
+            onChoose={onChoose}
+          />
+        )
+      }
+    </ArticleHeader>
   );
 }

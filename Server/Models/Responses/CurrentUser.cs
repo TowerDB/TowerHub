@@ -1,4 +1,5 @@
 using Tower.Server.Enums;
+using Tower.Server.Models.Guides;
 
 namespace Tower.Server.Models.Responses;
 
@@ -31,16 +32,22 @@ public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role
         return !IsBanned && (Role == Role.Admin || authorId == Id);
     }
 
-    /// <summary>Creators and admins write guides, unless they're banned.</summary>
-    public bool CanWrite()
+    /// <summary>Anyone who can publish writes community guides, and only an admin the General and Eternal ones.</summary>
+    public bool CanWriteGuide(GuideCategory category)
     {
-        return !IsBanned && Role >= Role.Creator;
+        return CanPublish() && (category == GuideCategory.Community || Role == Role.Admin);
     }
 
-    /// <summary>A user edits and deletes their own guides, and an admin anyone's.</summary>
-    public bool CanEdit(int authorId)
+    /// <summary>A user edits their own guides and an admin anyone's, unless they're banned. A draft is only its author's.</summary>
+    public bool CanEditGuide(GuideOwner guide)
     {
-        return CanWrite() && (Role == Role.Admin || authorId == Id);
+        return guide.IsPublished ? CanManage(guide.AuthorId) : !IsBanned && guide.AuthorId == Id;
+    }
+
+    /// <summary>Whoever can edit a community guide or a draft can delete it, but only an admin deletes a published General or Eternal guide.</summary>
+    public bool CanDeleteGuide(GuideOwner guide)
+    {
+        return guide.Category == GuideCategory.Community || !guide.IsPublished ? CanEditGuide(guide) : IsAdmin();
     }
 
     /// <summary>Only a comment's author edits it, and not while banned.</summary>

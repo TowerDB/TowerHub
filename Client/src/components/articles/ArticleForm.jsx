@@ -1,60 +1,72 @@
 import PublishIcon from '@mui/icons-material/Publish';
-import { Box, Button, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
-import { useMemo, useRef, useState } from 'react';
+import SaveIcon from '@mui/icons-material/Save';
+import { Box, Button, Stack, Tab, Tabs, Typography } from '@mui/material';
+import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog';
 import { ItemLinkCard } from '../markdown/ItemLinkCard';
 import { MarkdownPreview } from '../markdown/MarkdownPreview';
 import { MarkdownReference } from '../markdown/MarkdownReference';
-import { maxSummaryLength, maxTitleLength } from '../../utilities/content/articles';
 import { findUnresolvedLinks } from '../../utilities/content/links';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-// Writes or edits the title, summary and Markdown body that guides and news share. `children` are
-// the caller's own fields, shown under the title, and `hasOtherChanges` says whether they've
-// changed. `onSave` gets the trimmed contents; when it throws, the form can be saved again.
 export function ArticleForm({
-  article,
   heading,
-  summaryHint,
-  hasOtherChanges = false,
+  saveLabel = 'Publish',
+  markdown,
+  isChanged,
+  canSaveDraft = true,
+  validate = () => true,
+  Header,
+  Body,
+  onInsertItem,
   onSave,
+  onSaveDraft,
   onCancel,
-  children,
 }) {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const [title, setTitle] = useState(article?.title ?? '');
-  const [summary, setSummary] = useState(article?.summary ?? '');
-  const [body, setBody] = useState(article?.body ?? '');
-  const bodyRef = useRef(null);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isConfirmingDiscard, setIsConfirmingDiscard] = useState(false);
-  const unresolvedLinks = useMemo(() => findUnresolvedLinks(body), [body]);
-  const isChanged = hasOtherChanges
-    || title !== (article?.title ?? '')
-    || summary !== (article?.summary ?? '')
-    || body !== (article?.body ?? '');
-  const canSave = title.trim() && summary.trim() && body.trim() && !isSaving;
+  const unresolvedLinks = useMemo(() => findUnresolvedLinks(markdown), [markdown]);
+  const isBusy = isSaving || isSavingDraft;
 
-  // Goes at the cursor, or the end while previewing, set off from the text around it.
-  function insertItem(slug) {
-    const start = bodyRef.current?.selectionStart ?? body.length;
-    const end = bodyRef.current?.selectionEnd ?? body.length;
-    const before = body.slice(0, start);
-    const after = body.slice(end);
-    const lead = before && !/\s$/.test(before) ? ' ' : '';
-    const trail = after && !/^\s/.test(after) ? ' ' : '';
-    setBody(`${before}${lead}@${slug}${trail}${after}`);
+  function canStart(mode) {
+    const isValid = validate(mode);
+    if (!isValid) {
+      setIsPreviewing(false);
+    }
+
+    return isValid;
   }
 
   async function save() {
+    if (!canStart('publish')) {
+      return;
+    }
+
     setIsSaving(true);
     try {
-      await onSave({ title: title.trim(), summary: summary.trim(), body: body.trim() });
+      await onSave();
     }
     catch {
       setIsSaving(false);
+    }
+  }
+
+  async function saveDraft() {
+    if (!canStart('draft')) {
+      return;
+    }
+
+    setIsSavingDraft(true);
+    try {
+      await onSaveDraft();
+      setIsSavingDraft(false);
+    }
+    catch {
+      setIsSavingDraft(false);
     }
   }
 
@@ -65,53 +77,24 @@ export function ArticleForm({
       </Typography>
       <Box sx={styles.layout}>
         <Stack sx={styles.fields}>
-          <TextField
-            label="Title"
-            value={title}
-            onChange={(event) => setTitle(event.target.value)}
-            required
-            autoFocus
-            helperText={`${title.length}/${maxTitleLength}`}
-            slotProps={{ htmlInput: { maxLength: maxTitleLength } }}
-          />
-          {children}
-          <TextField
-            label="Summary"
-            value={summary}
-            onChange={(event) => setSummary(event.target.value)}
-            required
-            multiline
-            minRows={2}
-            helperText={`${summaryHint} ${summary.length}/${maxSummaryLength}`}
-            slotProps={{ htmlInput: { maxLength: maxSummaryLength } }}
-          />
-          <Box>
-            <Tabs
-              value={isPreviewing ? 1 : 0}
-              onChange={(event, value) => setIsPreviewing(value === 1)}
-              sx={styles.tabs}
-            >
-              <Tab label="Write" />
-              <Tab label="Preview" />
-            </Tabs>
-            {
-              isPreviewing
-                ? <MarkdownPreview markdown={body} />
-                : (
-                    <TextField
-                      label="Body"
-                      value={body}
-                      onChange={(event) => setBody(event.target.value)}
-                      inputRef={bodyRef}
-                      required
-                      fullWidth
-                      multiline
-                      minRows={12}
-                      helperText="Markdown. The reference below shows what you can use."
-                    />
-                  )
-            }
-          </Box>
+          {Header}
+          {
+            Body && (
+              <Box>
+                <Tabs
+                  value={isPreviewing ? 1 : 0}
+                  onChange={(event, value) => setIsPreviewing(value === 1)}
+                  sx={styles.tabs}
+                >
+                  <Tab label="Write" />
+                  <Tab label="Preview" />
+                </Tabs>
+                {/* Stays mounted while previewing, as a guide's inputs count only when mounted. */}
+                <Box hidden={isPreviewing}>{Body}</Box>
+                {isPreviewing && <MarkdownPreview markdown={markdown} />}
+              </Box>
+            )
+          }
           {
             unresolvedLinks.length > 0 && (
               <Typography variant="body2" sx={styles.warning}>
@@ -120,29 +103,50 @@ export function ArticleForm({
             )
           }
         </Stack>
-        <Stack sx={styles.reference}>
-          <MarkdownReference />
-          <ItemLinkCard onChange={insertItem} />
-        </Stack>
-        <Box sx={styles.actions}>
-          <Button
-            onClick={save}
-            variant="contained"
-            disabled={!canSave}
-            loading={isSaving}
-            loadingPosition="start"
-            startIcon={<PublishIcon />}
-            sx={styles.button}
-          >
-            {article ? 'Save changes' : 'Publish'}
-          </Button>
-          <Button
-            onClick={() => (isChanged ? setIsConfirmingDiscard(true) : onCancel())}
-            sx={[styles.button, styles.cancel]}
-          >
-            Cancel
-          </Button>
-        </Box>
+        {
+          Body && (
+            <>
+              <Stack sx={styles.reference}>
+                <MarkdownReference />
+                <ItemLinkCard onChange={onInsertItem} />
+              </Stack>
+              <Box sx={styles.actions}>
+                <Button
+                  onClick={save}
+                  variant="contained"
+                  disabled={isBusy}
+                  loading={isSaving}
+                  loadingPosition="start"
+                  startIcon={<PublishIcon />}
+                  sx={styles.button}
+                >
+                  {saveLabel}
+                </Button>
+                {
+                  onSaveDraft && (
+                    <Button
+                      onClick={saveDraft}
+                      variant="outlined"
+                      disabled={!canSaveDraft || isBusy}
+                      loading={isSavingDraft}
+                      loadingPosition="start"
+                      startIcon={<SaveIcon />}
+                      sx={styles.button}
+                    >
+                      Save draft
+                    </Button>
+                  )
+                }
+                <Button
+                  onClick={() => (isChanged ? setIsConfirmingDiscard(true) : onCancel())}
+                  sx={[styles.button, styles.cancel]}
+                >
+                  Cancel
+                </Button>
+              </Box>
+            </>
+          )
+        }
       </Box>
       <ConfirmDialog
         open={isConfirmingDiscard}
@@ -159,7 +163,11 @@ export function ArticleForm({
 function getStyles(theme) {
   return {
     root: {
-      maxWidth: theme.breakpoints.values.lg,
+      'maxWidth': theme.breakpoints.values.lg,
+      // Keeps a section's heading clear of the sticky header when a refused save focuses it.
+      '& input, & textarea': {
+        scrollMarginTop: `calc(${theme.tokens.layout.headerHeight}px + ${theme.spacing(8)})`,
+      },
     },
     layout: {
       display: 'grid',

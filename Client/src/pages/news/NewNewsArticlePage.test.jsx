@@ -118,7 +118,7 @@ describe('NewNewsArticlePage', () => {
     renderAt('/news/new', { 'GET /api/users/me': ok({ ...admin, username: null }) });
 
     expect(await screen.findByRole('heading', { name: 'Post news' })).toBeInTheDocument();
-    expect(screen.getByText(/Published as TowerHub Official/)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText(/Published as TowerHub Official/)).toBeInTheDocument();
   });
 
   it('publishes what was written, trimmed, and lands on the new article', async () => {

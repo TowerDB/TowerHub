@@ -9,6 +9,7 @@ namespace Tower.Server.Models.Responses;
 /// <param name="SetBonuses">The set bonus of each eternal that at least two of the build's items belong to.</param>
 public record BuildSummary(
     int Id,
+    string Slug,
     string Name,
     string Author,
     List<Tag> Tags,

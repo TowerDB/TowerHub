@@ -23,6 +23,7 @@ namespace Tower.Server.Models.Responses;
 /// <param name="CanEdit">Whether the signed-in user can edit and delete the build.</param>
 public record BuildDetails(
     int Id,
+    string Slug,
     string Name,
     string Summary,
     int AuthorId,

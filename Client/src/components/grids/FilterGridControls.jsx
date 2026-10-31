@@ -45,14 +45,14 @@ export function FilterGridControls({ search, sort, count, isFiltered, onClear, c
               aria-expanded={isOpen}
               endIcon={isOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
               onClick={toggle}
-              sx={styles.toggle(isOpen)}
+              sx={[styles.action, styles.toggle(isOpen)]}
             >
               {isOpen ? 'Fewer filters' : 'More filters'}
               {!isOpen && hiddenActiveCount > 0 && ` (${hiddenActiveCount})`}
             </Button>
           )
         }
-        {isFiltered && <Button onClick={onClear} sx={styles.clear}>Clear filters</Button>}
+        {isFiltered && <Button onClick={onClear} sx={styles.action}>Clear filters</Button>}
         {
           count !== undefined && (
             <Typography variant="body2" sx={styles.count}>
@@ -80,14 +80,11 @@ function getStyles(theme) {
     controls: {
       display: 'flex',
       flexDirection: 'column',
-      gap: 1,
+      gap: 2,
       p: 2,
       bgcolor: theme.palette.background.paper,
       border: `1px solid ${theme.palette.divider}`,
       borderRadius: 1,
-      [theme.breakpoints.up('sm')]: {
-        gap: 2,
-      },
     },
     // Stacked on phones. Wider screens put the inputs side by side, wrapping when they run out of
     // room.
@@ -128,24 +125,23 @@ function getStyles(theme) {
         alignSelf: 'center',
       },
     },
+    // Hangs into the gap above and the padding below, so the row is only as tall as the count and
+    // the results don't shift when the buttons come and go.
+    action: {
+      my: -1,
+    },
     toggle: (isOpen) => ({
       flexShrink: 0,
-      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
       color: isOpen ? theme.palette.primary.main : theme.palette.text.secondary,
     }),
-    // As tall as the clear button, so the results below don't shift when it comes and goes.
     summary: {
       display: 'flex',
       alignItems: 'center',
       gap: 2,
-      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
     count: {
       ml: 'auto',
       color: theme.palette.text.secondary,
-    },
-    clear: {
-      minHeight: theme.spacing(theme.tokens.layout.buttonHeight),
     },
   };
 }

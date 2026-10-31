@@ -13,7 +13,7 @@ import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
 import { NotFoundPage } from '../errors/NotFoundPage';
-import { NewsArticleForm } from './NewsArticleForm';
+import { NewsForm } from './NewsForm';
 
 export function NewsArticlePage() {
   const theme = useTheme();
@@ -73,7 +73,7 @@ export function NewsArticlePage() {
               ? <ArticleSkeleton />
               : article
                 ? isEditing
-                  ? <NewsArticleForm article={article} onSaved={saved} onCancel={stopEditing} />
+                  ? <NewsForm article={article} onSaved={saved} onCancel={stopEditing} />
                   : (
                       <>
                         <Article article={article} />

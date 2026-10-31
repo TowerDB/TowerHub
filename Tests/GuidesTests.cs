@@ -14,6 +14,7 @@ using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
+using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Tests;
 
@@ -28,7 +29,7 @@ public class GuidesTests
 
     private TowerApiFactory _factory = null!;
 
-    // Guides need eternals with versions, so the game is seeded once and only guides and users are cleared between tests.
+    // Search and the sitemap read the game, so it's seeded once and only guides and users are cleared between tests.
     [OneTimeSetUp]
     public async Task CreateFactoryAsync()
     {
@@ -78,10 +79,9 @@ public class GuidesTests
     }
 
     [Test]
-    public async Task Search_FindsGuides_ByTitle_AndByTheirEternalsName()
+    public async Task Search_FindsGuides_ByTitle()
     {
         User author = await AddUserAsync("Vaton");
-        await AddGuideAsync(author, "Opening moves", Morning.AddDays(1), eternalSlug: "ravah");
         await AddGuideAsync(author, "Ravah tips", Morning);
         await AddGuideAsync(author, "Ranked basics", Morning.AddDays(2));
         using HttpClient client = CreateClient();
@@ -89,20 +89,8 @@ public class GuidesTests
         List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=ravah", Json);
 
         Assert.That(
-            results!.Where(result => result.Kind == SearchResultKind.Guide).Select(result => result.Name),
-            Is.EqualTo(new[] { "Opening moves", "Ravah tips" }));
-    }
-
-    [Test]
-    public async Task Search_DoesNotMatchAGuide_ByTheMiddleOfItsEternalsName()
-    {
-        User author = await AddUserAsync("Vaton");
-        await AddGuideAsync(author, "Opening moves", Morning, eternalSlug: "ravah");
-        using HttpClient client = CreateClient();
-
-        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=avah", Json);
-
-        Assert.That(results!.Where(result => result.Kind == SearchResultKind.Guide), Is.Empty);
+            results!.Where(result => result.Kind == SearchResultKind.Guide),
+            Is.EqualTo(new[] { new SearchResult(SearchResultKind.Guide, "Ravah tips", "ravah-tips") }));
     }
 
     [Test]
@@ -140,10 +128,10 @@ public class GuidesTests
     }
 
     [Test]
-    public async Task GetList_GivesEachGuideItsByline_Eternal_AndReadingTime()
+    public async Task GetList_GivesEachGuideItsByline_Category_AndReadingTime()
     {
         User author = await AddUserAsync("Ravah");
-        await AddGuideAsync(author, "Ravah 101", Morning.AddDays(1), eternalSlug: "ravah", body: Words(500));
+        await AddGuideAsync(author, "Ravah 101", Morning.AddDays(1), category: GuideCategory.Eternal, body: Words(500));
         await AddGuideAsync(author, "Ranked basics", Morning, body: "Play safe.");
         using HttpClient client = CreateClient();
 
@@ -152,10 +140,10 @@ public class GuidesTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(guides[0].Author, Is.EqualTo("Ravah"));
-            Assert.That(guides[0].Eternal, Is.EqualTo(new GuideEternal("ravah", "Ravah")));
+            Assert.That(guides[0].Category, Is.EqualTo(GuideCategory.Eternal));
             // 500 words at 200 a minute is 2.5, which rounds up.
             Assert.That(guides[0].ReadingMinutes, Is.EqualTo(3));
-            Assert.That(guides[1].Eternal, Is.Null);
+            Assert.That(guides[1].Category, Is.EqualTo(GuideCategory.Community));
             Assert.That(guides[1].ReadingMinutes, Is.EqualTo(1));
         }
     }
@@ -180,7 +168,7 @@ public class GuidesTests
     public async Task GetList_KeepsGuides_ByTitleOnly_IgnoringCase_AndTreatingWildcardsAsText()
     {
         User author = await AddUserAsync("Vaton");
-        await AddGuideAsync(author, "Opening moves", Morning.AddDays(3), eternalSlug: "ravah");
+        await AddGuideAsync(author, "Opening moves", Morning.AddDays(3));
         await AddGuideAsync(author, "RAVAH tips", Morning.AddDays(2));
         await AddGuideAsync(author, "100% wins", Morning.AddDays(1));
         await AddGuideAsync(author, "1000 ways", Morning);
@@ -188,7 +176,7 @@ public class GuidesTests
 
         using (Assert.EnterMultipleScope())
         {
-            // Neither a guide's eternal nor its summary ("Opening moves, in short.") is searched.
+            // A guide's summary ("Opening moves, in short.") isn't searched.
             Assert.That(await TitlesOfAsync(client, "?search=ravah"), Is.EqualTo(new[] { "RAVAH tips" }));
             Assert.That(await TitlesOfAsync(client, "?search=short"), Is.Empty);
             Assert.That(await TitlesOfAsync(client, "?search=%20TIPS%20"), Is.EqualTo(new[] { "RAVAH tips" }));
@@ -198,21 +186,31 @@ public class GuidesTests
     }
 
     [Test]
-    public async Task GetList_KeepsGuides_ByCategory_GeneralEternalOrAnEternalsSlug()
+    public async Task GetList_KeepsGuides_ByCategory_IgnoringCase()
     {
         User author = await AddUserAsync("Vaton");
-        await AddGuideAsync(author, "Ravah 101", Morning.AddDays(2), eternalSlug: "ravah");
-        await AddGuideAsync(author, "Vaton 101", Morning.AddDays(1), eternalSlug: "vaton");
-        await AddGuideAsync(author, "Ranked basics", Morning);
+        await AddGuideAsync(author, "Ravah 101", Morning.AddDays(3), category: GuideCategory.Eternal);
+        await AddGuideAsync(author, "Vaton 101", Morning.AddDays(2));
+        await AddGuideAsync(author, "Ranked basics", Morning.AddDays(1), category: GuideCategory.General);
+        await AddGuideAsync(author, "Fun stuff", Morning);
         using HttpClient client = CreateClient();
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(await TitlesOfAsync(client, "?category=general"), Is.EqualTo(new[] { "Ranked basics" }));
-            Assert.That(await TitlesOfAsync(client, "?category=Eternal"), Is.EqualTo(new[] { "Ravah 101", "Vaton 101" }));
-            Assert.That(await TitlesOfAsync(client, "?category=vaton"), Is.EqualTo(new[] { "Vaton 101" }));
-            Assert.That(await TitlesOfAsync(client, "?category=nobody"), Is.Empty);
+            Assert.That(await TitlesOfAsync(client, "?category=Eternal"), Is.EqualTo(new[] { "Ravah 101" }));
+            Assert.That(await TitlesOfAsync(client, "?category=community"), Is.EqualTo(new[] { "Vaton 101", "Fun stuff" }));
         }
+    }
+
+    [Test]
+    public async Task GetList_Returns400_ForAnUnknownCategory()
+    {
+        using HttpClient client = CreateClient();
+
+        using HttpResponseMessage response = await client.GetAsync("/api/guides?category=ravah");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
     [Test]
@@ -220,13 +218,13 @@ public class GuidesTests
     {
         User ravah = await AddUserAsync("Ravah");
         User vaton = await AddUserAsync("Vaton");
-        await AddGuideAsync(ravah, "Combo one", Morning.AddDays(2), eternalSlug: "ravah");
-        await AddGuideAsync(ravah, "Combo two", Morning.AddDays(1), eternalSlug: "ravah");
-        await AddGuideAsync(vaton, "Combo three", Morning, eternalSlug: "ravah");
-        await AddGuideAsync(ravah, "Combo general", Morning);
+        await AddGuideAsync(ravah, "Combo one", Morning.AddDays(2));
+        await AddGuideAsync(ravah, "Combo two", Morning.AddDays(1));
+        await AddGuideAsync(vaton, "Combo three", Morning);
+        await AddGuideAsync(ravah, "Combo general", Morning, category: GuideCategory.General);
         using HttpClient client = CreateClient();
 
-        PagedResults<GuideSummary>? page = await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?search=combo&category=ravah&author=ravah&pageSize=1", Json);
+        PagedResults<GuideSummary>? page = await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?search=combo&category=community&author=ravah&pageSize=1", Json);
 
         using (Assert.EnterMultipleScope())
         {
@@ -300,11 +298,28 @@ public class GuidesTests
     }
 
     [Test]
+    public async Task Get_FindsAGuideBySlug_IgnoringCase_ButNotByItsId()
+    {
+        int id = await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
+        using HttpClient client = CreateClient();
+
+        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/RAVAH-101", Json);
+        using HttpResponseMessage byId = await client.GetAsync($"/api/guides/{id}");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(guide?.Id, Is.EqualTo(id));
+            Assert.That(guide?.Slug, Is.EqualTo("ravah-101"));
+            Assert.That(byId.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+    }
+
+    [Test]
     public async Task Get_Returns404_ForAnUnknownGuide()
     {
         using HttpClient client = CreateClient();
 
-        using HttpResponseMessage response = await client.GetAsync("/api/guides/999999");
+        using HttpResponseMessage response = await client.GetAsync("/api/guides/no-such-guide");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
@@ -313,10 +328,10 @@ public class GuidesTests
     public async Task Get_ReturnsTheWholeGuide_ThatNoOneSignedOutCanEdit()
     {
         User author = await AddUserAsync("Ravah");
-        int id = await AddGuideAsync(author, "Ravah 101", Morning, eternalSlug: "ravah", body: "## Opening\nUse **The Parliament**.");
+        await AddGuideAsync(author, "Ravah 101", Morning, body: "## Opening\nUse **The Parliament**.");
         using HttpClient client = CreateClient();
 
-        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>($"/api/guides/{id}", Json);
+        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/ravah-101", Json);
 
         using (Assert.EnterMultipleScope())
         {
@@ -324,25 +339,27 @@ public class GuidesTests
             Assert.That(guide?.Summary, Is.EqualTo("Ravah 101, in short."));
             Assert.That(guide?.Body, Is.EqualTo("## Opening\nUse **The Parliament**."));
             Assert.That(guide?.Author, Is.EqualTo("Ravah"));
-            Assert.That(guide?.Eternal, Is.EqualTo(new GuideEternal("ravah", "Ravah")));
             Assert.That(guide?.PublishedAt, Is.EqualTo(Morning));
             Assert.That(guide?.UpdatedAt, Is.Null);
+            Assert.That(guide?.Category, Is.EqualTo(GuideCategory.Community));
+            Assert.That(guide?.IsPublished, Is.True);
             Assert.That(guide?.CanEdit, Is.False);
+            Assert.That(guide?.CanDelete, Is.False);
         }
     }
 
+    [TestCase(Role.User, false, true)]
     [TestCase(Role.Creator, false, true)]
     [TestCase(Role.Admin, false, true)]
-    // Demoted, or banned, after writing it.
-    [TestCase(Role.User, false, false)]
-    [TestCase(Role.Creator, true, false)]
+    // Banned after writing it.
+    [TestCase(Role.User, true, false)]
     public async Task Get_SaysWhetherTheAuthorCanEdit(Role role, bool isBanned, bool canEdit)
     {
         User author = await AddUserAsync("Ravah", role, isBanned);
-        int id = await AddGuideAsync(author, "Ravah 101", Morning);
+        await AddGuideAsync(author, "Ravah 101", Morning);
         using HttpClient client = CreateClient(author);
 
-        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>($"/api/guides/{id}", Json);
+        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/ravah-101", Json);
 
         Assert.That(guide?.CanEdit, Is.EqualTo(canEdit));
     }
@@ -352,12 +369,32 @@ public class GuidesTests
     public async Task Get_LetsOnlyAnAdminEditSomeoneElsesGuide(Role role, bool canEdit)
     {
         User author = await AddUserAsync("Ravah");
-        int id = await AddGuideAsync(author, "Ravah 101", Morning);
+        await AddGuideAsync(author, "Ravah 101", Morning);
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", role));
 
-        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>($"/api/guides/{id}", Json);
+        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/ravah-101", Json);
 
         Assert.That(guide?.CanEdit, Is.EqualTo(canEdit));
+    }
+
+    [TestCase(GuideCategory.Community, Role.User, true)]
+    [TestCase(GuideCategory.General, Role.User, false)]
+    [TestCase(GuideCategory.Eternal, Role.Creator, false)]
+    [TestCase(GuideCategory.General, Role.Admin, true)]
+    [TestCase(GuideCategory.Eternal, Role.Admin, true)]
+    public async Task Get_LetsTheAuthorDeleteACommunityGuide_ButOnlyAnAdminAGeneralOrEternalOne(GuideCategory category, Role role, bool canDelete)
+    {
+        User author = await AddUserAsync("Ravah", role);
+        await AddGuideAsync(author, "Ravah 101", Morning, category: category);
+        using HttpClient client = CreateClient(author);
+
+        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/ravah-101", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(guide?.CanEdit, Is.True);
+            Assert.That(guide?.CanDelete, Is.EqualTo(canDelete));
+        }
     }
 
     [Test]
@@ -371,7 +408,7 @@ public class GuidesTests
             title = "  Ravah 101  ",
             summary = " Getting started. ",
             body = "\n## Opening\nUse **The Parliament**.\n\n",
-            eternalSlug = "ravah",
+            category = "Community",
         });
         GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
         GuideDetails? read = await client.GetFromJsonAsync<GuideDetails>(response.Headers.Location!.ToString(), Json);
@@ -383,7 +420,8 @@ public class GuidesTests
             Assert.That(created?.Summary, Is.EqualTo("Getting started."));
             Assert.That(created?.Body, Is.EqualTo("## Opening\nUse **The Parliament**."));
             Assert.That(created?.Author, Is.EqualTo("Ravah"));
-            Assert.That(created?.Eternal, Is.EqualTo(new GuideEternal("ravah", "Ravah")));
+            Assert.That(created?.Category, Is.EqualTo(GuideCategory.Community));
+            Assert.That(created?.IsPublished, Is.True);
             Assert.That(created?.PublishedAt, Is.EqualTo(_factory.Clock.GetUtcNow()).Within(TimeSpan.FromMinutes(1)));
             Assert.That(created?.UpdatedAt, Is.Null);
             Assert.That(created?.CanEdit, Is.True);
@@ -391,18 +429,39 @@ public class GuidesTests
         }
     }
 
-    [Test]
-    public async Task Create_PublishesAGeneralGuide_WithNoEternal()
+    [TestCase("Ravah's 101: The Basics!", "ravahs-101-the-basics")]
+    [TestCase("Ракета", "guide")]
+    [TestCase("New", "new-2")]
+    [TestCase("Drafts", "drafts-2")]
+    [TestCase("Authors", "authors-2")]
+    public async Task Create_MakesTheSlugFromTheTitle(string title, string expected)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(eternalSlug: null));
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title, summary = "Summary", body = "Body", category = "Community" });
         GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-            Assert.That(created?.Eternal, Is.Null);
+            Assert.That(created?.Slug, Is.EqualTo(expected));
+            Assert.That(response.Headers.Location?.ToString(), Is.EqualTo($"/api/guides/{expected}"));
+        }
+    }
+
+    [Test]
+    public async Task Create_AppendsANumberToATakenSlug_EvenADrafts()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Ranked basics", Morning, isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage second = await client.PostAsJsonAsync("/api/guides", NewGuide());
+        using HttpResponseMessage third = await client.PostAsJsonAsync("/api/guides", NewGuide());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await second.Content.ReadFromJsonAsync<GuideDetails>(Json))?.Slug, Is.EqualTo("ranked-basics-2"));
+            Assert.That((await third.Content.ReadFromJsonAsync<GuideDetails>(Json))?.Slug, Is.EqualTo("ranked-basics-3"));
         }
     }
 
@@ -416,16 +475,50 @@ public class GuidesTests
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
     }
 
-    [TestCase(Role.User, false)]
-    [TestCase(Role.Creator, true)]
-    [TestCase(Role.Admin, true)]
-    public async Task Create_Returns404_ForAnyoneButACreatorOrAdminInGoodStanding(Role role, bool isBanned)
+    [TestCase(Role.User)]
+    [TestCase(Role.Creator)]
+    [TestCase(Role.Admin)]
+    public async Task Create_LetsAnyoneWriteACommunityGuide(Role role)
     {
-        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role, isBanned));
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide());
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+    }
+
+    [TestCase(Role.User)]
+    [TestCase(Role.Admin)]
+    public async Task Create_Returns404_ForABannedUser(Role role)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role, isBanned: true));
 
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide());
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [TestCase(Role.User, "General", HttpStatusCode.NotFound)]
+    [TestCase(Role.Creator, "Eternal", HttpStatusCode.NotFound)]
+    [TestCase(Role.Admin, "General", HttpStatusCode.Created)]
+    [TestCase(Role.Admin, "Eternal", HttpStatusCode.Created)]
+    public async Task Create_LetsOnlyAnAdminWriteAGeneralOrEternalGuide(Role role, string category, HttpStatusCode expected)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(category));
+
+        Assert.That(response.StatusCode, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task Create_Returns400_WithNoCategory()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
 
     [Test]
@@ -452,7 +545,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title, summary, body });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title, summary, body, category = "Community" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
@@ -469,34 +562,42 @@ public class GuidesTests
             title = new string('t', titleLength),
             summary = new string('s', summaryLength),
             body = "Body",
+            category = "Community",
+        });
+
+        Assert.That(response.StatusCode, Is.EqualTo(isCreated ? HttpStatusCode.Created : HttpStatusCode.BadRequest));
+    }
+
+    [TestCase(20000, true)]
+    [TestCase(20001, false)]
+    public async Task Create_CapsTheBodyAt20000(int bodyLength, bool isCreated)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new
+        {
+            title = "Ravah 101",
+            summary = "Summary",
+            body = new string('b', bodyLength),
+            category = "Community",
         });
 
         Assert.That(response.StatusCode, Is.EqualTo(isCreated ? HttpStatusCode.Created : HttpStatusCode.BadRequest));
     }
 
     [Test]
-    public async Task Create_Returns400_ForAnUnknownEternal()
-    {
-        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
-
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(eternalSlug: "nobody"));
-
-        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
-    }
-
-    [Test]
-    public async Task Update_ReplacesTheContents_AndKeepsTheAuthorAndPublishDate()
+    public async Task Update_ReplacesTheContents_AndKeepsTheAuthorCategoryAndPublishDate()
     {
         User author = await AddUserAsync("Ravah");
-        int id = await AddGuideAsync(author, "Ravah 101", Morning, eternalSlug: "ravah");
+        int id = await AddGuideAsync(author, "Ravah 101", Morning);
         using HttpClient client = CreateClient(author);
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/guides/{id}", new
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", new
         {
             title = " Ranked basics ",
             summary = "What to know first.",
             body = "Play safe.",
-            eternalSlug = "vaton",
+            category = "General",
         });
         GuideDetails? updated = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
 
@@ -504,10 +605,11 @@ public class GuidesTests
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(updated?.Id, Is.EqualTo(id));
+            Assert.That(updated?.Slug, Is.EqualTo("ravah-101"));
             Assert.That(updated?.Title, Is.EqualTo("Ranked basics"));
             Assert.That(updated?.Summary, Is.EqualTo("What to know first."));
             Assert.That(updated?.Body, Is.EqualTo("Play safe."));
-            Assert.That(updated?.Eternal?.Slug, Is.EqualTo("vaton"));
+            Assert.That(updated?.Category, Is.EqualTo(GuideCategory.Community));
             Assert.That(updated?.Author, Is.EqualTo("Ravah"));
             Assert.That(updated?.PublishedAt, Is.EqualTo(Morning));
             Assert.That(updated?.UpdatedAt, Is.EqualTo(_factory.Clock.GetUtcNow()).Within(TimeSpan.FromMinutes(1)));
@@ -515,26 +617,25 @@ public class GuidesTests
     }
 
     [Test]
-    public async Task Update_CanMakeAGuideGeneral()
+    public async Task Update_LetsAnAuthorWithNoSpecialRoleEditTheirGuide_EvenAGeneralOne()
     {
-        User author = await AddUserAsync("Ravah");
-        int id = await AddGuideAsync(author, "Ravah 101", Morning, eternalSlug: "ravah");
+        User author = await AddUserAsync("Ravah", Role.User);
+        await AddGuideAsync(author, "Ravah 101", Morning, category: GuideCategory.General);
         using HttpClient client = CreateClient(author);
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/guides/{id}", NewGuide(eternalSlug: null));
-        GuideDetails? updated = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide());
 
-        Assert.That(updated?.Eternal, Is.Null);
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
     }
 
     [Test]
     public async Task Update_Returns404_ForAnotherCreatorsGuide_AndChangesNothing()
     {
-        int id = await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
+        await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
         using HttpClient client = CreateClient(await AddUserAsync("Vaton"));
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/guides/{id}", NewGuide());
-        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>($"/api/guides/{id}", Json);
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide());
+        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/ravah-101", Json);
 
         using (Assert.EnterMultipleScope())
         {
@@ -546,10 +647,10 @@ public class GuidesTests
     [Test]
     public async Task Update_LetsAnAdminEditAnyGuide()
     {
-        int id = await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
+        await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
         using HttpClient client = CreateClient(await AddUserAsync("Admin", Role.Admin));
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/guides/{id}", NewGuide());
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide());
         GuideDetails? updated = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
 
         using (Assert.EnterMultipleScope())
@@ -565,7 +666,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/999999", NewGuide());
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/no-such-guide", NewGuide());
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
@@ -574,10 +675,10 @@ public class GuidesTests
     public async Task Update_ValidatesLikeCreate()
     {
         User author = await AddUserAsync("Ravah");
-        int id = await AddGuideAsync(author, "Ravah 101", Morning);
+        await AddGuideAsync(author, "Ravah 101", Morning);
         using HttpClient client = CreateClient(author);
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/guides/{id}", new { title = "", summary = "Summary", body = "Body" });
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", new { title = "", summary = "Summary", body = "Body" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
@@ -586,11 +687,11 @@ public class GuidesTests
     public async Task Delete_RemovesTheGuide()
     {
         User author = await AddUserAsync("Ravah");
-        int id = await AddGuideAsync(author, "Ravah 101", Morning);
+        await AddGuideAsync(author, "Ravah 101", Morning);
         using HttpClient client = CreateClient(author);
 
-        using HttpResponseMessage response = await client.DeleteAsync($"/api/guides/{id}");
-        using HttpResponseMessage read = await client.GetAsync($"/api/guides/{id}");
+        using HttpResponseMessage response = await client.DeleteAsync("/api/guides/ravah-101");
+        using HttpResponseMessage read = await client.GetAsync("/api/guides/ravah-101");
 
         using (Assert.EnterMultipleScope())
         {
@@ -603,10 +704,24 @@ public class GuidesTests
     [TestCase(Role.Admin, HttpStatusCode.NoContent)]
     public async Task Delete_LetsOnlyAnAdminDeleteSomeoneElsesGuide(Role role, HttpStatusCode expected)
     {
-        int id = await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
+        await AddGuideAsync(await AddUserAsync("Ravah"), "Ravah 101", Morning);
         using HttpClient client = CreateClient(await AddUserAsync("Vaton", role));
 
-        using HttpResponseMessage response = await client.DeleteAsync($"/api/guides/{id}");
+        using HttpResponseMessage response = await client.DeleteAsync("/api/guides/ravah-101");
+
+        Assert.That(response.StatusCode, Is.EqualTo(expected));
+    }
+
+    [TestCase(GuideCategory.General, Role.User, HttpStatusCode.NotFound)]
+    [TestCase(GuideCategory.Eternal, Role.Creator, HttpStatusCode.NotFound)]
+    [TestCase(GuideCategory.General, Role.Admin, HttpStatusCode.NoContent)]
+    public async Task Delete_LetsOnlyAnAdminDeleteAGeneralOrEternalGuide_NotItsAuthor(GuideCategory category, Role role, HttpStatusCode expected)
+    {
+        User author = await AddUserAsync("Ravah", role);
+        await AddGuideAsync(author, "Ravah 101", Morning, category: category);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.DeleteAsync("/api/guides/ravah-101");
 
         Assert.That(response.StatusCode, Is.EqualTo(expected));
     }
@@ -616,14 +731,268 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.DeleteAsync("/api/guides/999999");
+        using HttpResponseMessage response = await client.DeleteAsync("/api/guides/no-such-guide");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
-    private static object NewGuide(string? eternalSlug = "ravah")
+    [Test]
+    public async Task CreateDraft_SavesItUnfinished_ForItsAuthorAlone()
     {
-        return new { title = "Ranked basics", summary = "What to know first.", body = "Play safe.", eternalSlug };
+        User author = await AddUserAsync("Ravah", Role.User);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title = " Half a guide ", body = " Some of it. ", category = "Community" });
+        GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
+        using HttpClient stranger = CreateClient();
+        using HttpResponseMessage read = await stranger.GetAsync($"/api/guides/{created?.Slug}");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(created?.IsPublished, Is.False);
+            Assert.That(created?.Title, Is.EqualTo("Half a guide"));
+            Assert.That(created?.Summary, Is.Empty);
+            Assert.That(created?.Body, Is.EqualTo("Some of it."));
+            Assert.That(created?.CanEdit, Is.True);
+            Assert.That(created?.CanDelete, Is.True);
+            Assert.That(read.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+    }
+
+    [TestCase("", "Some of it.")]
+    [TestCase("   ", "Some of it.")]
+    [TestCase("Half a guide", "")]
+    public async Task CreateDraft_Returns400_WithNoTitleOrBody(string title, string body)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title, body, category = "Community" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task CreateDraft_Returns404_ForAGeneralGuide_UnlessAnAdminStartsIt()
+    {
+        object draft = new { title = "Half a guide", body = "Some of it.", category = "General" };
+        using HttpClient user = CreateClient(await AddUserAsync("Ravah", Role.User));
+        using HttpClient admin = CreateClient(await AddUserAsync("Admin", Role.Admin));
+
+        using HttpResponseMessage refused = await user.PostAsJsonAsync("/api/guides/drafts", draft);
+        using HttpResponseMessage allowed = await admin.PostAsJsonAsync("/api/guides/drafts", draft);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(refused.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(allowed.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+        }
+    }
+
+    [Test]
+    public async Task GetDrafts_ListsTheUsersOwn_MostRecentlySavedFirst()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Published", Morning.AddDays(3));
+        await AddGuideAsync(author, "Older", Morning, isPublished: false);
+        int saved = await AddGuideAsync(author, "Saved last", Morning.AddDays(1), isPublished: false);
+        await AddGuideAsync(author, "Newer", Morning.AddDays(2), isPublished: false);
+        await AddGuideAsync(await AddUserAsync("Vaton"), "Someone else's", Morning.AddDays(4), isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage save = await client.PutAsJsonAsync("/api/guides/drafts/saved-last", new { title = "Saved last", body = "More of it." });
+        List<GuideSummary>? drafts = await client.GetFromJsonAsync<List<GuideSummary>>("/api/guides/drafts", Json);
+
+        Assert.That(drafts!.Select(draft => draft.Title), Is.EqualTo(new[] { "Saved last", "Newer", "Older" }));
+    }
+
+    [Test]
+    public async Task GetDrafts_Returns401_WhenNoOneIsSignedIn()
+    {
+        using HttpClient client = CreateClient();
+
+        using HttpResponseMessage response = await client.GetAsync("/api/guides/drafts");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
+    [Test]
+    public async Task Drafts_StayOutOfEveryListSearchAndTheSitemap()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Secret plans", Morning, isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        string sitemap = await client.GetStringAsync("/sitemap.xml");
+        List<SearchResult>? results = await client.GetFromJsonAsync<List<SearchResult>>("/api/system/search?q=secret", Json);
+        List<string>? authors = await client.GetFromJsonAsync<List<string>>("/api/guides/authors", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await TitlesOfAsync(client, ""), Is.Empty);
+            Assert.That(await TitlesOfAsync(client, "?author=Ravah"), Is.Empty);
+            Assert.That(await TitlesOfAsync(client, "?category=community"), Is.Empty);
+            Assert.That(await TitlesOfAsync(client, "?search=secret"), Is.Empty);
+            Assert.That(results, Is.Empty);
+            Assert.That(authors, Is.Empty);
+            Assert.That(sitemap, Does.Not.Contain("/guides/secret-plans<"));
+        }
+    }
+
+    [TestCase(Role.User, false)]
+    [TestCase(Role.Admin, false)]
+    public async Task Get_ShowsADraftOnlyToItsAuthor_NotEvenAnAdmin(Role role, bool isBanned)
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Half a guide", Morning, isPublished: false);
+        using HttpClient mine = CreateClient(author);
+        using HttpClient theirs = CreateClient(await AddUserAsync("Vaton", role, isBanned));
+
+        // The author's read fills the cache, which mustn't hand it on.
+        using HttpResponseMessage first = await mine.GetAsync("/api/guides/half-a-guide");
+        using HttpResponseMessage second = await theirs.GetAsync("/api/guides/half-a-guide");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+    }
+
+    [Test]
+    public async Task Get_HidesADraftFromItsBannedAuthor()
+    {
+        User author = await AddUserAsync("Ravah", isBanned: true);
+        await AddGuideAsync(author, "Half a guide", Morning, isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.GetAsync("/api/guides/half-a-guide");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task SaveDraft_ReplacesTheContents_AndKeepsItADraft()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Half a guide", Morning, isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/drafts/half-a-guide", new { title = "Most of a guide", summary = "", body = "More of it." });
+        GuideDetails? saved = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(saved?.Slug, Is.EqualTo("half-a-guide"));
+            Assert.That(saved?.Title, Is.EqualTo("Most of a guide"));
+            Assert.That(saved?.Body, Is.EqualTo("More of it."));
+            Assert.That(saved?.IsPublished, Is.False);
+            Assert.That(await TitlesOfAsync(client, ""), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task SaveDraft_Returns404_ForAPublishedGuide_WhichCanNotBecomeADraftAgain()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Ravah 101", Morning);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/drafts/ravah-101", new { title = "Half a guide", body = "Some of it." });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [TestCase(Role.Creator)]
+    [TestCase(Role.Admin)]
+    public async Task WritingToADraft_Returns404_ForAnyoneButItsAuthor(Role role)
+    {
+        await AddGuideAsync(await AddUserAsync("Ravah"), "Half a guide", Morning, isPublished: false);
+        using HttpClient client = CreateClient(await AddUserAsync("Vaton", role));
+
+        using HttpResponseMessage save = await client.PutAsJsonAsync("/api/guides/drafts/half-a-guide", new { title = "Mine", body = "Mine." });
+        using HttpResponseMessage publish = await client.PutAsJsonAsync("/api/guides/half-a-guide", NewGuide());
+        using HttpResponseMessage delete = await client.DeleteAsync("/api/guides/half-a-guide");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(save.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(delete.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+    }
+
+    [Test]
+    public async Task Update_PublishesADraft_AsNew()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Half a guide", Morning, isPublished: false);
+        using HttpClient client = CreateClient(author);
+        using HttpResponseMessage save = await client.PutAsJsonAsync("/api/guides/drafts/half-a-guide", new { title = "Most of a guide", body = "More of it." });
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/half-a-guide", NewGuide());
+        GuideDetails? published = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
+        using HttpClient stranger = CreateClient();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(published?.IsPublished, Is.True);
+            Assert.That(published?.Slug, Is.EqualTo("half-a-guide"));
+            Assert.That(published?.Title, Is.EqualTo("Ranked basics"));
+            Assert.That(published?.PublishedAt, Is.EqualTo(_factory.Clock.GetUtcNow()).Within(TimeSpan.FromMinutes(1)));
+            Assert.That(published?.UpdatedAt, Is.Null);
+            Assert.That(await TitlesOfAsync(stranger, ""), Is.EqualTo(new[] { "Ranked basics" }));
+            Assert.That(await client.GetFromJsonAsync<List<GuideSummary>>("/api/guides/drafts", Json), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task Update_NeedsAWholeGuide_ToPublishADraft()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "Half a guide", Morning, isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/half-a-guide", new { title = "Half a guide", summary = "", body = "Some of it." });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task Delete_LetsAnAdminsAuthorDeleteTheirGeneralDraft()
+    {
+        User author = await AddUserAsync("Ravah", Role.User);
+        await AddGuideAsync(author, "Half a guide", Morning, category: GuideCategory.General, isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.DeleteAsync("/api/guides/half-a-guide");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+    }
+
+    [Test]
+    public async Task ADraft_CanNotBeCommentedOn_Rated_OrReported()
+    {
+        int id = await AddGuideAsync(await AddUserAsync("Ravah"), "Half a guide", Morning, isPublished: false);
+        using HttpClient client = CreateClient(await AddUserAsync("Vaton"));
+
+        using HttpResponseMessage comment = await client.PostAsJsonAsync($"/api/comments/guides/{id}", new { body = "Hi" });
+        using HttpResponseMessage rating = await client.PutAsJsonAsync($"/api/ratings/guides/{id}", new { value = 5 });
+        using HttpResponseMessage report = await client.PostAsync($"/api/reports/guides/{id}", null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(comment.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(rating.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(report.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        }
+    }
+
+    private static object NewGuide(string category = "Community")
+    {
+        return new { title = "Ranked basics", summary = "What to know first.", body = "Play safe.", category };
     }
 
     private static string Words(int count)
@@ -653,17 +1022,19 @@ public class GuidesTests
         return user;
     }
 
-    private async Task<int> AddGuideAsync(User author, string title, DateTimeOffset publishedAt, string? eternalSlug = null, string body = "Body")
+    private async Task<int> AddGuideAsync(User author, string title, DateTimeOffset publishedAt, string body = "Body", GuideCategory category = GuideCategory.Community, bool isPublished = true)
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         Guide guide = new Guide
         {
-            EternalId = eternalSlug is null ? null : await db.Eternals.Where(eternal => eternal.Slug == eternalSlug).Select(eternal => eternal.Id).SingleAsync(),
+            Slug = title.ToSlug(),
             AuthorId = author.Id,
             Title = title,
             Summary = $"{title}, in short.",
             Body = body,
+            Category = category,
+            IsPublished = isPublished,
             PublishedAt = publishedAt,
         };
         db.Guides.Add(guide);
@@ -699,6 +1070,7 @@ public class GuidesTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         db.Guides.AddRange(Enumerable.Range(0, count).Select(index => new Guide
         {
+            Slug = $"guide-{index}",
             AuthorId = author.Id,
             Title = $"Guide {index}",
             Summary = "Summary",

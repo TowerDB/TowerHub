@@ -35,6 +35,7 @@ const eternals = [{ slug: 'ravah', name: 'Ravah', title: 'The Fading Huntress', 
 
 const shadowHunter = {
   id: 7,
+  slug: 'shadow-hunter',
   name: 'Shadow Hunter',
   summary: 'Pick targets off\nfrom the smoke.',
   authorId: 1,
@@ -86,11 +87,11 @@ const author = { id: 1, username: 'NightOwl', avatarUrl: null, role: 'User', isB
 
 // Answers each request from `api`, keyed by method and path. The build is the Shadow Hunter
 // unless given, and /api/users/me is signed out unless `me` is given.
-function renderPage({ build = shadowHunter, me, api = {}, path = '/builds/7' } = {}) {
+function renderPage({ build = shadowHunter, me, api = {}, path = '/builds/shadow-hunter' } = {}) {
   const routes = {
     'GET /api/system/gamedata': ok({ eternals, items: gameItems }),
     'GET /api/users/me': me ? ok(me) : status(401),
-    'GET /api/builds/7': ok(build),
+    'GET /api/builds/shadow-hunter': ok(build),
     'GET /api/comments/builds/7?page=1': ok({ items: [], total: 0, count: 0 }),
     'GET /api/ratings/builds/7': ok({ average: null, count: 0, mine: null, canRate: false }),
     ...api,
@@ -106,7 +107,7 @@ function renderPage({ build = shadowHunter, me, api = {}, path = '/builds/7' } =
             <MemoryRouter initialEntries={[path]}>
               <Routes>
                 <Route path="builds" element={<p>All builds</p>} />
-                <Route path="builds/:id" element={<BuildPage />} />
+                <Route path="builds/:slug" element={<BuildPage />} />
               </Routes>
             </MemoryRouter>
           </CurrentUserProvider>
@@ -254,7 +255,7 @@ describe('BuildPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Share build' }));
 
     expect(await screen.findByText('Link copied.')).toBeInTheDocument();
-    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/builds/7`);
+    expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/builds/shadow-hunter`);
   });
 
   it('opens the share sheet where the device has one', async () => {
@@ -265,17 +266,17 @@ describe('BuildPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Share build' }));
     await settle();
 
-    expect(share).toHaveBeenCalledWith({ title: 'Shadow Hunter', url: `${window.location.origin}/builds/7` });
+    expect(share).toHaveBeenCalledWith({ title: 'Shadow Hunter', url: `${window.location.origin}/builds/shadow-hunter` });
   });
 
   it('shows a skeleton while the build loads', () => {
-    renderPage({ api: { 'GET /api/builds/7': () => new Promise(() => {}) } });
+    renderPage({ api: { 'GET /api/builds/shadow-hunter': () => new Promise(() => {}) } });
 
     expect(screen.getByRole('progressbar', { name: 'Loading build' })).toBeInTheDocument();
   });
 
   it('shows the not found page for a build that doesn\'t exist', async () => {
-    renderPage({ api: { 'GET /api/builds/7': status(404) } });
+    renderPage({ api: { 'GET /api/builds/shadow-hunter': status(404) } });
 
     expect(await screen.findByRole('heading', { name: 'Lost in the tower' })).toBeInTheDocument();
   });
@@ -325,7 +326,7 @@ describe('BuildPage', () => {
     renderPage({
       build: { ...shadowHunter, patch: '0.20b', changes: [potionChanges], canEdit: true },
       me: author,
-      path: '/builds/7?edit=true',
+      path: '/builds/shadow-hunter?edit=true',
     });
 
     const notice = /created on patch 0.20b and is currently outdated/;
@@ -342,7 +343,7 @@ describe('BuildPage', () => {
         canEdit: true,
       },
       me: author,
-      path: '/builds/7?edit=true',
+      path: '/builds/shadow-hunter?edit=true',
     });
 
     const picker = await screen.findByRole('combobox', { name: /^Healing consumable/ });

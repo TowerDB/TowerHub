@@ -138,7 +138,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     /// </summary>
     public async Task<List<string>> GetGuideAuthorsAsync(string? search, int take, CancellationToken cancellationToken)
     {
-        return await GetUsernamesAsync(db.Users.Where(user => db.Guides.Any(guide => guide.AuthorId == user.Id)), search, take, cancellationToken);
+        return await GetUsernamesAsync(db.Users.Where(user => db.Guides.Any(guide => guide.AuthorId == user.Id && guide.IsPublished)), search, take, cancellationToken);
     }
 
     /// <summary>

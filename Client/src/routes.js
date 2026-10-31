@@ -58,7 +58,7 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/builds/NewBuildPage')).NewBuildPage },
           },
           {
-            path: 'builds/:id',
+            path: 'builds/:slug',
             lazy: { Component: async () => (await import('./pages/builds/BuildPage')).BuildPage },
           },
           {
@@ -82,7 +82,7 @@ export const routes = [
             lazy: { Component: async () => (await import('./pages/guides/NewGuidePage')).NewGuidePage },
           },
           {
-            path: 'guides/:id',
+            path: 'guides/:slug',
             lazy: { Component: async () => (await import('./pages/guides/GuidePage')).GuidePage },
           },
           {

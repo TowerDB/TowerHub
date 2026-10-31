@@ -39,6 +39,7 @@ public class SitemapTests
         List<string> itemSlugs;
         Guide guide = new Guide
         {
+            Slug = "ravah-101",
             Author = new User { SteamId = 76561198000000001, Username = "Ravah", UserRole = Role.Creator },
             Title = "Ravah 101",
             Summary = "Getting started with Ravah.",
@@ -48,6 +49,7 @@ public class SitemapTests
         // Its items and patch are filled in once the seed has loaded.
         Build build = new Build
         {
+            Slug = "shadow-hunter",
             Name = "Shadow Hunter",
             Summary = "Pick targets off from the smoke.",
             PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
@@ -95,8 +97,8 @@ public class SitemapTests
                     .Select(path => $"https://towerhub.io{path}")
                     .Concat(slugs.Select(slug => $"https://towerhub.io/eternals/{slug}"))
                     .Concat(itemSlugs.Select(slug => $"https://towerhub.io/items/{slug}"))
-                    .Append($"https://towerhub.io/guides/{guide.Id}")
-                    .Append($"https://towerhub.io/builds/{build.Id}")
+                    .Append($"https://towerhub.io/guides/{guide.Slug}")
+                    .Append($"https://towerhub.io/builds/{build.Slug}")
                     .Append("https://towerhub.io/news/0-23-0-patch-notes")));
         }
     }

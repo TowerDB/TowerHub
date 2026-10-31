@@ -7,6 +7,7 @@ namespace Tower.Server.Models.Builds;
 /// <param name="Tags">In the order the Tag enum declares them.</param>
 public record BuildRow(
     int Id,
+    string Slug,
     int AuthorId,
     string Author,
     string Name,
