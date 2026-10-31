@@ -144,6 +144,17 @@ describe('MarkdownBody', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
+  it.each([
+    ['www.arkheron.com', 'https://www.arkheron.com/'],
+    ['arkheron.com', 'https://arkheron.com/'],
+  ])('opens a link to %s, written with no protocol, in a new tab', (address, href) => {
+    renderMarkdown(`[Arkheron](${address})`);
+
+    const link = screen.getByRole('link', { name: 'Arkheron' });
+    expect(link).toHaveAttribute('href', href);
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('keeps mailto and anchor links', () => {
     renderMarkdown('[Mail](mailto:hi@example.com) and [Jump](#items)');
 

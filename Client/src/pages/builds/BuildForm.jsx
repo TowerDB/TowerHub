@@ -4,11 +4,13 @@ import { ArticleForm } from '../../components/articles/ArticleForm';
 import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { api } from '../../utilities/api/api';
 import { markdownHint } from '../../utilities/content/articles';
+import { canUseRichMarkdown } from '../../utilities/content/permissions';
 import { ArticleContext } from '../../utilities/context/articleContext';
 import { consumableSlots, gearSlots, maxNameLength, maxSummaryLength } from '../../utilities/game/builds';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useArticle } from '../../utilities/hooks/useArticle';
 import { useArticleSection } from '../../utilities/hooks/useArticleSection';
+import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { ItemAutocomplete } from './ItemAutocomplete';
 import { TagPicker } from './TagPicker';
@@ -20,8 +22,10 @@ export function BuildForm({ build, onSaved, onCancel }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { items } = useAppContext();
+  const { user } = useCurrentUser();
+  const isRestricted = !canUseRichMarkdown(user);
   const initial = toFormValues(build);
-  const form = useArticle(build && { body: build.summary });
+  const form = useArticle(build && { body: build.summary }, { isRestricted });
   const [name, setName] = useState(initial.name);
   const [tags, setTags] = useState(initial.tags);
   const [loadout, setLoadout] = useState(initial.loadout);
@@ -75,6 +79,8 @@ export function BuildForm({ build, onSaved, onCancel }) {
         markdown={form.body}
         isChanged={isChanged}
         canSave={canSave}
+        isRestricted={isRestricted}
+        validate={form.validate}
         Header={
           (
             <>

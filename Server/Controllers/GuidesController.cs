@@ -99,7 +99,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         }
 
         GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
-        if (owner is null || !user.CanEditGuide(owner))
+        if (owner is null || !user.CanEditGuide(owner) || user.IsRestrictedFromGuideBody(owner.Category, request.Body))
         {
             return NotFound();
         }
@@ -135,7 +135,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         }
 
         GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
-        if (owner is null || owner.IsPublished || !user.CanEditGuide(owner))
+        if (owner is null || owner.IsPublished || !user.CanEditGuide(owner) || user.IsRestrictedFromGuideBody(owner.Category, request.Body))
         {
             return NotFound();
         }
@@ -177,7 +177,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         {
             return Unauthorized();
         }
-        else if (!user.CanWriteGuide(category))
+        else if (!user.CanWriteGuide(category) || user.IsRestrictedFromGuideBody(category, contents.Body))
         {
             return NotFound();
         }

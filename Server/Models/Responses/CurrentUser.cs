@@ -1,5 +1,6 @@
 using Tower.Server.Enums;
 using Tower.Server.Models.Guides;
+using Tower.Server.Utilities;
 
 namespace Tower.Server.Models.Responses;
 
@@ -36,6 +37,18 @@ public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role
     public bool CanWriteGuide(GuideCategory category)
     {
         return CanPublish() && (category == GuideCategory.Community || Role == Role.Admin);
+    }
+
+    /// <summary>Whether the Markdown has images, embeds or links off this site, which only a creator or an admin saves in a build or a community guide. The one saving counts, not the author.</summary>
+    public bool IsRestrictedFrom(string markdown)
+    {
+        return Role < Role.Creator && RichMarkdown.IsIn(markdown);
+    }
+
+    /// <summary>General and Eternal guides have no limit on their Markdown, whoever an admin made their author.</summary>
+    public bool IsRestrictedFromGuideBody(GuideCategory category, string body)
+    {
+        return category == GuideCategory.Community && IsRestrictedFrom(body);
     }
 
     /// <summary>A user edits their own guides and an admin anyone's, unless they're banned. A draft is only its author's.</summary>

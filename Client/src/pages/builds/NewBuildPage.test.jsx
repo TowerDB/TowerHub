@@ -32,6 +32,7 @@ const items = [
 ];
 
 const user = { id: 1, username: 'NightOwl', avatarUrl: null, role: 'User', isBanned: false };
+const creator = { ...user, role: 'Creator' };
 
 function ok(data, status = 200) {
   return () => Promise.resolve(Response.json(data, { status }));
@@ -228,12 +229,68 @@ describe('NewBuildPage', () => {
   });
 
   it('embeds an item in the summary', async () => {
-    renderPage();
+    renderPage({ 'GET /api/users/me': ok(creator) });
 
     await screen.findByRole('heading', { name: 'Publish a build' });
     await chooseItem('Item', 'Ringblade');
 
     expect(screen.getByRole('textbox', { name: /^Summary/ })).toHaveValue('@item:ringblade');
+  });
+
+  describe('what a regular user can\'t use', () => {
+    const elsewhere = '[Arkheron](https://www.arkheron.com)';
+
+    async function fillBuild(summary) {
+      await screen.findByRole('heading', { name: 'Publish a build' });
+      fireEvent.change(screen.getByRole('textbox', { name: /^Name/ }), { target: { value: 'Shadow Hunter' } });
+      await fillLoadout();
+      fireEvent.change(screen.getByRole('textbox', { name: /^Summary/ }), { target: { value: summary } });
+    }
+
+    it('keeps embeds, images and links to other sites out of the editor', async () => {
+      renderPage();
+
+      await screen.findByRole('heading', { name: 'Publish a build' });
+      expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Link to another site/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Image, from a web address/)).not.toBeInTheDocument();
+      expect(screen.getByText('Link to a page on this site')).toBeInTheDocument();
+    });
+
+    it.each(['Creator', 'Admin'])('offers them to a user with the role %s', async (role) => {
+      renderPage({ 'GET /api/users/me': ok({ ...user, role }) });
+
+      await screen.findByRole('heading', { name: 'Publish a build' });
+      expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
+      expect(screen.getByText(/^Link to another site/)).toBeInTheDocument();
+      expect(screen.getByText(/^Image, from a web address/)).toBeInTheDocument();
+    });
+
+    it('says what to remove, and sends nothing', async () => {
+      renderPage();
+      await fillBuild(elsewhere);
+
+      const summary = screen.getByRole('textbox', { name: /^Summary/ });
+      expect(summary).toBeInvalid();
+      expect(screen.getByText(/Only creators and admins can use/)).toHaveTextContent(elsewhere);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+      expect(summary).toHaveFocus();
+      expect(fetch.mock.calls.filter(([, request]) => request?.method === 'POST')).toHaveLength(0);
+    });
+
+    it('lets a creator publish them', async () => {
+      renderPage({
+        'GET /api/users/me': ok(creator),
+        'POST /api/builds': ok({ slug: 'shadow-hunter' }, 201),
+      });
+      await fillBuild(elsewhere);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+      expect(await screen.findByText('Build shadow-hunter')).toBeInTheDocument();
+    });
   });
 
   it('asks before discarding a changed summary', async () => {

@@ -4,6 +4,10 @@
 // guide passes through.
 const safeExternalProtocols = new Set(['http:', 'https:', 'mailto:']);
 
+// A web address written without its protocol, which gets https. A path with no dot before its
+// first slash, such as eternals/ravah, isn't one.
+const bareWebAddress = /^(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#:]|$)/i;
+
 export function resolveLink(url) {
   const raw = (url ?? '').trim();
 
@@ -29,7 +33,7 @@ export function resolveLink(url) {
   }
 
   try {
-    const resolved = new URL(raw);
+    const resolved = new URL(bareWebAddress.test(raw) ? `https://${raw}` : raw);
     return safeExternalProtocols.has(resolved.protocol) ? resolved.href : '';
   }
   catch {

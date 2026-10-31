@@ -1,5 +1,117 @@
 import { describe, expect, it } from 'vitest';
-import { stripMarkdown } from './markdown';
+import { findRichMarkdown, getRichMarkdownError, stripMarkdown } from './markdown';
+
+// The API's RichMarkdownTests holds the same cases, as the two must agree.
+describe('findRichMarkdown', () => {
+  it.each([
+    ['Stay near the shards.'],
+    ['[Ravah](/eternals/ravah)'],
+    ['[Jump](#items)'],
+    ['[Ravah][ravah]\n\n[ravah]: /eternals/ravah'],
+    ['**Stay** hidden.\n\n| Item | Slot |\n| --- | --- |\n| Ringblade | Weapon |'],
+    ['Up 5 & down 6, or Q&A'],
+    ['Awww. So close.'],
+    ['Ask @Ravah about it'],
+    ['[Ravah](eternals/ravah)'],
+    ['[Tip]: Stay back. Then run.'],
+    ['Stay.behind the wall, e.g. here'],
+  ])('finds nothing in %j', (markdown) => {
+    expect(findRichMarkdown(markdown)).toEqual([]);
+  });
+
+  it.each([
+    ['[x](https://example.com)'],
+    ['[x](http://example.com)'],
+    ['[x](HTTPS://example.com)'],
+    ['[x](https:example.com)'],
+    ['[x](https:/example.com)'],
+    ['[x](mailto:hi@example.com)'],
+    ['[x](<https://example.com>)'],
+    ['[x](\nhttps://example.com\n)'],
+    ['[x][y]\n\n[y]: https://example.com'],
+    ['[y]\n\n> [y]: https://example.com'],
+    ['<https://example.com>'],
+    ['<hi@example.com>'],
+    ['See https://example.com now'],
+    ['See www.example.com now'],
+    ['See WWW.example.com now'],
+    ['See _www.example.com_ now'],
+    ['Mail hi@example.com now'],
+    ['[x](example.com)'],
+    ['[x](EXAMPLE.COM)'],
+    ['[x](example.com/news)'],
+    ['[x](<example.com>)'],
+    ['[x](\nexample.com\n)'],
+    ['> [x](\n> example.com)'],
+    ['[x][y]\n\n[y]: example.com'],
+    ['[y]\n\n> [y]:\n> example.com'],
+  ])('finds the link off this site in %j', (markdown) => {
+    expect(findRichMarkdown(markdown)).not.toEqual([]);
+  });
+
+  it.each([
+    ['http\\://example.com'],
+    ['www\\.example.com'],
+    ['hi\\@example.com'],
+    ['[x](https\\://example.com)'],
+    ['\\@item:ringblade'],
+    ['http&#58;//example.com'],
+    ['http&#x3a;//example.com'],
+    ['http&colon;//example.com'],
+    ['www&period;example.com'],
+    ['hi&commat;example.com'],
+    ['[x](h&#116;tps://example.com)'],
+    ['[x](example\\.com)'],
+    ['[x](example&#46;com)'],
+    ['&#64;item:ringblade'],
+  ])('sees through the escape or character reference in %j', (markdown) => {
+    expect(findRichMarkdown(markdown)).not.toEqual([]);
+  });
+
+  it.each([
+    ['![Shot](https://example.com/shot.png)'],
+    ['![The map](/images/map.webp)'],
+    ['![Map][map]\n\n[map]: /images/map.webp'],
+    ['[![Map](/images/map.webp)](/eternals)'],
+  ])('finds the image in %j, even one on this site', (markdown) => {
+    expect(findRichMarkdown(markdown)).not.toEqual([]);
+  });
+
+  it.each([
+    ['Use @item:ringblade first.'],
+    ['Try @build:ravah-tank'],
+    ['**@item:ringblade**'],
+    ['## @item:ringblade'],
+    ['| Item |\n| --- |\n| @item:ringblade |'],
+  ])('finds the embed in %j', (markdown) => {
+    expect(findRichMarkdown(markdown)).not.toEqual([]);
+  });
+
+  it('finds too much rather than too little, so code counts', () => {
+    expect(findRichMarkdown('`https://example.com`')).not.toEqual([]);
+  });
+
+  it('lists each word once, in the order written', () => {
+    const markdown = 'Use @item:ringblade then @build:ravah-tank and @item:ringblade, not [this](/eternals)';
+
+    expect(findRichMarkdown(markdown)).toEqual(['@item:ringblade', '@build:ravah-tank', '@item:ringblade,']);
+  });
+
+  it('finds nothing in nothing', () => {
+    expect(findRichMarkdown('')).toEqual([]);
+    expect(findRichMarkdown(null)).toEqual([]);
+  });
+});
+
+describe('getRichMarkdownError', () => {
+  it('says what to remove', () => {
+    expect(getRichMarkdownError('See www.example.com now')).toMatch(/Remove: www\.example\.com$/);
+  });
+
+  it('has nothing to say about Markdown that stays on this site', () => {
+    expect(getRichMarkdownError('[Ravah](/eternals/ravah)')).toBe('');
+  });
+});
 
 describe('stripMarkdown', () => {
   it.each([

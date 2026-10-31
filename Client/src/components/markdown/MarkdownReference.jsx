@@ -12,6 +12,10 @@ const syntaxHelp = [
   ['---', 'Horizontal rule'],
   ['| Item      | Slot   |\n| --------- | ------ |\n| Ringblade | Weapon |', 'Table'],
   ['[text](/eternals/ravah)', 'Link to a page on this site'],
+];
+
+// Left out for a user who can't save these.
+const richSyntaxHelp = [
   ['[text](https://www.arkheron.com)', 'Link to another site, which opens in a new tab'],
   [
     '![Caption](https://example.com/shot.png)',
@@ -21,7 +25,7 @@ const syntaxHelp = [
 
 // A cheat sheet for the editor's body field: a collapsible accordion on a phone, always open beside
 // the form on desktop.
-export function MarkdownReference() {
+export function MarkdownReference({ isRestricted }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -40,20 +44,21 @@ export function MarkdownReference() {
         </Typography>
       </AccordionSummary>
       <AccordionDetails>
-        <CheatSheet />
+        <CheatSheet isRestricted={isRestricted} />
       </AccordionDetails>
     </Accordion>
   );
 }
 
-function CheatSheet() {
+function CheatSheet({ isRestricted }) {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const entries = isRestricted ? syntaxHelp : [...syntaxHelp, ...richSyntaxHelp];
 
   return (
     <Box component="dl" sx={styles.cheatSheet}>
       {
-        syntaxHelp.map(([syntax, description]) => (
+        entries.map(([syntax, description]) => (
           <Fragment key={syntax}>
             <Box component="dt" sx={styles.syntax}>{syntax}</Box>
             <Box component="dd" sx={styles.description}>{description}</Box>

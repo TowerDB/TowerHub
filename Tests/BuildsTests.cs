@@ -578,6 +578,85 @@ public class BuildsTests
     }
 
     // Leodin is out of rotation, but his items are still in the game.
+    [TestCase("![Shot](https://example.com/shot.png)")]
+    [TestCase("![The map](/images/map.webp)")]
+    [TestCase("[Arkheron](https://www.arkheron.com)")]
+    [TestCase("[Arkheron](arkheron.com)")]
+    [TestCase("See www.arkheron.com")]
+    [TestCase("Use @item:ringblade first.")]
+    [TestCase("Try @build:ravah-tank")]
+    public async Task Create_Returns404_WithNoReason_ForARegularUsersRichMarkdown(string summary)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild(summary: summary));
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        PagedResults<BuildSummary>? results = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
+            Assert.That(results!.Items, Is.Empty);
+        }
+    }
+
+    [TestCase(Role.Creator)]
+    [TestCase(Role.Admin)]
+    public async Task Create_LetsACreatorOrAdminUseRichMarkdown(Role role)
+    {
+        const string summary = "![Shot](https://example.com/shot.png)\n\n[Arkheron](https://www.arkheron.com)\n\nUse @item:ringblade first.";
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild(summary: summary));
+        BuildDetails? created = await response.Content.ReadFromJsonAsync<BuildDetails>(Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(created?.Summary, Is.EqualTo(summary));
+        }
+    }
+
+    [Test]
+    public async Task Create_LetsARegularUserLinkWithinThisSite()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild(summary: "Read [Ravah](/eternals/ravah) first."));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+    }
+
+    [Test]
+    public async Task Update_Returns404_ForARegularUsersRichMarkdown_AndChangesNothing()
+    {
+        User author = await AddUserAsync("Ravah", Role.User);
+        int id = await AddBuildAsync(author, "0.19.0.2");
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/builds/{id}", NewBuild(summary: "Use @item:ringblade first."));
+        BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(build?.Summary, Is.EqualTo("Pick targets off\nfrom the smoke."));
+            Assert.That(build?.Patch, Is.EqualTo("0.19.0.2"));
+        }
+    }
+
+    [Test]
+    public async Task Update_LetsAnAdminUseRichMarkdownInARegularUsersBuild()
+    {
+        int id = await AddBuildAsync(await AddUserAsync("Ravah", Role.User), CurrentPatch);
+        using HttpClient client = CreateClient(await AddUserAsync("Admin", Role.Admin));
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/builds/{id}", NewBuild(summary: "![Shot](/shot.png)"));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
     [Test]
     public async Task Create_AcceptsTheItemsOfAnEternalOutOfRotation()
     {

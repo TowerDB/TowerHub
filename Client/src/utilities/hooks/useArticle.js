@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinSections, splitSections } from '../content/guideSections';
 import { insertEmbed } from '../content/links';
+import { getRichMarkdownError } from '../content/markdown';
 
 const requiredError = 'This is required.';
 // What's chosen rather than written, which is no loss to leave and nothing to save.
@@ -25,11 +26,14 @@ function sanitize({ name, sanitizers }, values) {
 }
 
 // What's wrong with an input's text even in a draft, or '' when nothing is.
-function getRuleError({ validators }, text) {
-  return validators.map((validator) => validator(text)).find(Boolean) ?? '';
+function getRuleError({ validators, isBody }, text, isRestricted) {
+  const error = validators.map((validator) => validator(text)).find(Boolean);
+
+  return error ?? (isBody && isRestricted ? getRichMarkdownError(text) : '');
 }
 
-export function useArticle(article, sectionTitles) {
+// `isRestricted` refuses images, embeds and links off this site in the body.
+export function useArticle(article, { sectionTitles, isRestricted = false } = {}) {
   const saved = getSavedValues(article, sectionTitles);
   const [values, setValues] = useState(saved);
   const [sections, setSections] = useState([]);
@@ -64,7 +68,7 @@ export function useArticle(article, sectionTitles) {
       || (mode === 'publish' && section.required)
       || (section === bodySections[0] && !body);
 
-    return mode && isRequired && !text ? requiredError : getRuleError(section, text);
+    return mode && isRequired && !text ? requiredError : getRuleError(section, text, isRestricted);
   }
 
   function change(name, text) {

@@ -194,7 +194,6 @@ describe('NewGuidePage', () => {
       expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
-      expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
     });
 
     it('goes back to only the header when a new category has no subcategory yet', async () => {
@@ -424,6 +423,93 @@ describe('NewGuidePage', () => {
 
       expect(field('Title')).toBeInvalid();
       expect(saves()).toHaveLength(0);
+    });
+  });
+
+  describe('what a regular user can\'t use', () => {
+    const elsewhere = '[Arkheron](https://www.arkheron.com)';
+
+    function expectAllOffered() {
+      expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
+      expect(screen.getByText(/^Link to another site/)).toBeInTheDocument();
+      expect(screen.getByText(/^Image, from a web address/)).toBeInTheDocument();
+    }
+
+    it('keeps embeds, images and links to other sites out of the editor', async () => {
+      await renderFreeform();
+
+      expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Link to another site/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/^Image, from a web address/)).not.toBeInTheDocument();
+      expect(screen.getByText('Link to a page on this site')).toBeInTheDocument();
+    });
+
+    it('offers them to a creator', async () => {
+      await renderFreeform({ 'GET /api/users/me': ok({ ...reader, role: 'Creator' }) });
+
+      expectAllOffered();
+    });
+
+    it('offers them to an admin', async () => {
+      renderAsAdmin();
+      await choose('Category', 'Community');
+      await choose('Subcategory', 'General');
+      await screen.findByRole('textbox', { name: /^Body/ });
+
+      expectAllOffered();
+    });
+
+    it('says what to remove as it\'s written, and sends nothing', async () => {
+      await renderFreeform();
+      fill('Title', 'Ranked basics');
+      fill('Summary', 'What to know first.');
+
+      fill('Body', elsewhere);
+      expect(field('Body')).toBeInvalid();
+      expect(screen.getByText(/Only creators and admins can use/)).toHaveTextContent(elsewhere);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+
+      expect(field('Body')).toHaveFocus();
+      expect(saves()).toHaveLength(0);
+    });
+
+    it('checks every section of a template', async () => {
+      await renderCommunityEternal();
+
+      fillSection('Use @item:ringblade first.');
+
+      expect(field(sectionTitle)).toBeInvalid();
+    });
+
+    it.each([
+      ['https://www.arkheron.com', 'https://www.arkheron.com/'],
+      ['www.arkheron.com', 'https://www.arkheron.com/'],
+      ['arkheron.com', 'https://arkheron.com/'],
+    ])('still previews a link to %s, as only saving is refused', async (address, href) => {
+      await renderFreeform();
+      fill('Body', `[Arkheron](${address})`);
+
+      expect(field('Body')).toBeInvalid();
+      fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+
+      expect(screen.getByRole('link', { name: 'Arkheron' })).toHaveAttribute('href', href);
+    });
+
+    it('lets a creator publish them', async () => {
+      await renderFreeform({
+        'GET /api/users/me': ok({ ...reader, role: 'Creator' }),
+        'POST /api/guides': ok(ravah101, 201),
+      });
+      fill('Title', 'Ranked basics');
+      fill('Summary', 'What to know first.');
+      fill('Body', elsewhere);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+      await screen.findByText('Guide ravah-101');
+      expect(sentBody('POST', '/api/guides').body).toBe(elsewhere);
     });
   });
 

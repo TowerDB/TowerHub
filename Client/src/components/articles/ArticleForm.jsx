@@ -16,6 +16,7 @@ export function ArticleForm({
   isChanged,
   canSave = true,
   canSaveDraft = true,
+  isRestricted = false,
   validate = () => true,
   Header,
   Body,
@@ -108,8 +109,8 @@ export function ArticleForm({
           Body && (
             <>
               <Stack sx={styles.reference}>
-                <MarkdownReference />
-                <EmbedCard onChange={onInsertEmbed} />
+                <MarkdownReference isRestricted={isRestricted} />
+                {!isRestricted && <EmbedCard onChange={onInsertEmbed} />}
               </Stack>
               <Box sx={styles.actions}>
                 <Button

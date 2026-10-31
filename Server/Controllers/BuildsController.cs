@@ -77,7 +77,7 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         {
             return Unauthorized();
         }
-        else if (!user.CanPublish())
+        else if (!user.CanPublish() || user.IsRestrictedFrom(request.Summary))
         {
             return NotFound();
         }
@@ -107,7 +107,7 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         }
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
-        if (authorId is null || !user.CanManage(authorId.Value))
+        if (authorId is null || !user.CanManage(authorId.Value) || user.IsRestrictedFrom(request.Summary))
         {
             return NotFound();
         }

@@ -990,9 +990,164 @@ public class GuidesTests
         }
     }
 
-    private static object NewGuide(string category = "Community")
+    [TestCase("![Shot](https://example.com/shot.png)")]
+    [TestCase("![The map](/images/map.webp)")]
+    [TestCase("[Arkheron](https://www.arkheron.com)")]
+    [TestCase("[Arkheron](arkheron.com)")]
+    [TestCase("See www.arkheron.com")]
+    [TestCase("Use @item:ringblade first.")]
+    [TestCase("Try @build:ravah-tank")]
+    public async Task Create_Returns404_WithNoReason_ForARegularUsersRichMarkdown(string body)
     {
-        return new { title = "Ranked basics", summary = "What to know first.", body = "Play safe.", category };
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(body: body));
+        JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(problem.TryGetProperty("detail", out _), Is.False);
+            Assert.That(await TitlesOfAsync(client, ""), Is.Empty);
+        }
+    }
+
+    [TestCase(Role.Creator)]
+    [TestCase(Role.Admin)]
+    public async Task Create_LetsACreatorOrAdminUseRichMarkdown(Role role)
+    {
+        const string body = "![Shot](https://example.com/shot.png)\n\n[Arkheron](https://www.arkheron.com)\n\nUse @item:ringblade first.";
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(body: body));
+        GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(created?.Body, Is.EqualTo(body));
+        }
+    }
+
+    [Test]
+    public async Task Create_LetsARegularUserLinkWithinThisSite()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(body: "Read [Ravah](/eternals/ravah) first."));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+    }
+
+    [Test]
+    public async Task CreateDraft_Returns404_ForARegularUsersRichMarkdown()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title = "Half a guide", body = "![Shot](/shot.png)", category = "Community" });
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(await client.GetFromJsonAsync<List<GuideSummary>>("/api/guides/drafts", Json), Is.Empty);
+        }
+    }
+
+    [Test]
+    public async Task SaveDraft_Returns404_ForARegularUsersRichMarkdown_AndChangesNothing()
+    {
+        User author = await AddUserAsync("Ravah", Role.User);
+        await AddGuideAsync(author, "Half a guide", Morning, isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/drafts/half-a-guide", new { title = "Half a guide", body = "See https://example.com" });
+        GuideDetails? draft = await client.GetFromJsonAsync<GuideDetails>("/api/guides/half-a-guide", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(draft?.Body, Is.EqualTo("Body"));
+        }
+    }
+
+    [Test]
+    public async Task Update_Returns404_ForARegularUsersRichMarkdown_AndChangesNothing()
+    {
+        User author = await AddUserAsync("Ravah", Role.User);
+        await AddGuideAsync(author, "Ravah 101", Morning);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide(body: "Use @item:ringblade first."));
+        GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/ravah-101", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(guide?.Body, Is.EqualTo("Body"));
+        }
+    }
+
+    [Test]
+    public async Task Update_Returns404_WhenARegularUserPublishesADraftWithRichMarkdown()
+    {
+        User author = await AddUserAsync("Ravah", Role.User);
+        await AddGuideAsync(author, "Half a guide", Morning, body: "![Shot](/shot.png)", isPublished: false);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/half-a-guide", NewGuide(body: "![Shot](/shot.png)"));
+        GuideDetails? draft = await client.GetFromJsonAsync<GuideDetails>("/api/guides/half-a-guide", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(draft?.IsPublished, Is.False);
+        }
+    }
+
+    [Test]
+    public async Task Update_NeedsARegularUserToRemoveRichMarkdownAlreadyInTheirGuide()
+    {
+        User author = await AddUserAsync("Ravah", Role.User);
+        await AddGuideAsync(author, "Ravah 101", Morning, body: "![Shot](/shot.png)");
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage kept = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide(body: "![Shot](/shot.png)\n\nPlay safe."));
+        using HttpResponseMessage removed = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide(body: "Play safe."));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(kept.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+    }
+
+    [Test]
+    public async Task Update_LetsAnAdminUseRichMarkdownInARegularUsersGuide()
+    {
+        await AddGuideAsync(await AddUserAsync("Ravah", Role.User), "Ravah 101", Morning);
+        using HttpClient client = CreateClient(await AddUserAsync("Admin", Role.Admin));
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide(body: "![Shot](/shot.png)"));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    [TestCase(GuideCategory.General)]
+    [TestCase(GuideCategory.Eternal)]
+    public async Task Update_LimitsOnlyCommunityGuides_SoARegularAuthorKeepsTheirImages(GuideCategory category)
+    {
+        User author = await AddUserAsync("Ravah", Role.User);
+        await AddGuideAsync(author, "Ravah 101", Morning, category: category);
+        using HttpClient client = CreateClient(author);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide(body: "![Shot](/shot.png)"));
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+    }
+
+    private static object NewGuide(string category = "Community", string body = "Play safe.")
+    {
+        return new { title = "Ranked basics", summary = "What to know first.", body, category };
     }
 
     private static string Words(int count)
