@@ -3,7 +3,7 @@ import { getHeadingError } from '../../../utilities/content/guideSections';
 import { useArticleSection } from '../../../utilities/hooks/useArticleSection';
 import { useTheme } from '../../../utilities/hooks/useTheme';
 
-export const defaultMaxLength = 2000;
+const defaultMaxLength = 2000;
 
 // An untitled section has no heading above it, so its author may use any.
 const headingValidators = [getHeadingError];

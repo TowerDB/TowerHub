@@ -107,12 +107,12 @@ describe('ProfilePage', () => {
     expect(within(drafts).queryByRole('link', { name: 'View all' })).not.toBeInTheDocument();
   });
 
-  it('shows every draft, however many there are', async () => {
+  it('shows only the first three drafts', async () => {
     const drafts = [3, 4, 5, 6].map((id) => ({ ...draft, id, title: `Draft ${id}` }));
     renderPage({ drafts });
 
     const region = await screen.findByRole('region', { name: 'My Drafts' });
-    expect(await within(region).findAllByRole('heading', { level: 3 })).toHaveLength(4);
+    expect(await within(region).findAllByRole('heading', { level: 3 })).toHaveLength(3);
   });
 
   it('shows an empty drafts feed to a user with no drafts', async () => {

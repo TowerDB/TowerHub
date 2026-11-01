@@ -1,26 +1,22 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Authorize]
+[SignedIn]
 public class ReportsController(ReportAccessor reports, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     /// <summary>Admins only. A page of the guides, builds and comments users have reported, most reported first. Page counts from 1.</summary>
     [HttpGet]
     public async Task<ActionResult<PagedResults<ReportedContent>>> GetPageAsync(int? page, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.IsAdmin())
+        CurrentUser user = SignedInUser;
+        if (!user.IsAdmin())
         {
             return NotFound();
         }
@@ -32,12 +28,8 @@ public class ReportsController(ReportAccessor reports, UserAccessor userAccessor
     [HttpPost("{target}/{targetId:int}")]
     public async Task<IActionResult> ReportAsync(ReportTarget target, int targetId, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (user.IsBanned)
+        CurrentUser user = SignedInUser;
+        if (user.IsBanned)
         {
             return NotFound();
         }
@@ -57,12 +49,8 @@ public class ReportsController(ReportAccessor reports, UserAccessor userAccessor
     [HttpDelete("{target}/{targetId:int}")]
     public async Task<IActionResult> DismissAsync(ReportTarget target, int targetId, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.IsAdmin())
+        CurrentUser user = SignedInUser;
+        if (!user.IsAdmin())
         {
             return NotFound();
         }

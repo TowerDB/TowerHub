@@ -3,6 +3,7 @@ using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
+using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
@@ -47,6 +48,25 @@ public class RatingAccessor(TowerDbContext db, TimeProvider time)
 
     /// <summary>Sets the user's rating, replacing their earlier one.</summary>
     public async Task SetAsync(RatingTarget target, int targetId, int userId, short value, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await SaveAsync(target, targetId, userId, value, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // The user's other request inserted first, so this one replaces that rating.
+            db.ChangeTracker.Clear();
+            await SaveAsync(target, targetId, userId, value, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsForeignKeyViolation())
+        {
+            // The guide or build was deleted mid-request, which the caller sees when it reads the summary.
+            db.ChangeTracker.Clear();
+        }
+    }
+
+    private async Task SaveAsync(RatingTarget target, int targetId, int userId, short value, CancellationToken cancellationToken)
     {
         DateTimeOffset now = time.GetUtcNow();
 

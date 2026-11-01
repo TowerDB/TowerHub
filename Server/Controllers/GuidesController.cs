@@ -1,10 +1,10 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Guides;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
@@ -42,15 +42,11 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     }
 
     /// <summary>The signed-in user's drafts, most recently saved first, without their bodies.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpGet("drafts")]
     public async Task<ActionResult<List<GuideSummary>>> GetDraftsAsync(CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         return await guides.GetDraftsAsync(user.Id, cancellationToken);
     }
@@ -70,7 +66,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     }
 
     /// <summary>Publishes a guide under the signed-in user's username.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPost]
     public async Task<ActionResult<GuideDetails>> CreateAsync(GuideRequest request, CancellationToken cancellationToken)
     {
@@ -79,7 +75,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     }
 
     /// <summary>Starts a draft that only the signed-in user can see.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPost("drafts")]
     public async Task<ActionResult<GuideDetails>> CreateDraftAsync(NewGuideDraftRequest request, CancellationToken cancellationToken)
     {
@@ -88,15 +84,11 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     }
 
     /// <summary>Replaces the contents of a published guide, whose author and publish date stay the same, or publishes a draft with them.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPut("{slug}")]
     public async Task<ActionResult<GuideDetails>> UpdateAsync(string slug, ArticleRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
         if (owner is null || !user.CanEditGuide(owner) || user.IsRestrictedFromGuideBody(owner.Category, request.Body))
@@ -124,15 +116,11 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     }
 
     /// <summary>Saves a draft, which stays a draft. A published guide can't become one again.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPut("drafts/{slug}")]
     public async Task<ActionResult<GuideDetails>> SaveDraftAsync(string slug, GuideDraftRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
         if (owner is null || owner.IsPublished || !user.CanEditGuide(owner) || user.IsRestrictedFromGuideBody(owner.Category, request.Body))
@@ -150,15 +138,11 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         return guide;
     }
 
-    [Authorize]
+    [SignedIn]
     [HttpDelete("{slug}")]
     public async Task<IActionResult> DeleteAsync(string slug, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         GuideOwner? owner = await guides.GetOwnerAsync(slug, cancellationToken);
         if (owner is null || !user.CanDeleteGuide(owner))
@@ -172,12 +156,8 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
 
     private async Task<ActionResult<GuideDetails>> AddAsync(GuideContents contents, GuideCategory category, bool isPublished, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.CanWriteGuide(category) || user.IsRestrictedFromGuideBody(category, contents.Body))
+        CurrentUser user = SignedInUser;
+        if (!user.CanWriteGuide(category) || user.IsRestrictedFromGuideBody(category, contents.Body))
         {
             return NotFound();
         }

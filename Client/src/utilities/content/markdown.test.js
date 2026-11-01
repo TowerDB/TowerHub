@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { findRichMarkdown, getRichMarkdownError, stripMarkdown } from './markdown';
+import { getRichMarkdownError, stripMarkdown } from './markdown';
 
 // The API's RichMarkdownTests holds the same cases, as the two must agree.
-describe('findRichMarkdown', () => {
+describe('finding rich Markdown', () => {
   it.each([
     ['Stay near the shards.'],
     ['[Ravah](/eternals/ravah)'],
@@ -16,7 +16,7 @@ describe('findRichMarkdown', () => {
     ['[Tip]: Stay back. Then run.'],
     ['Stay.behind the wall, e.g. here'],
   ])('finds nothing in %j', (markdown) => {
-    expect(findRichMarkdown(markdown)).toEqual([]);
+    expect(getRichMarkdownError(markdown)).toBe('');
   });
 
   it.each([
@@ -46,7 +46,7 @@ describe('findRichMarkdown', () => {
     ['[x][y]\n\n[y]: example.com'],
     ['[y]\n\n> [y]:\n> example.com'],
   ])('finds the link off this site in %j', (markdown) => {
-    expect(findRichMarkdown(markdown)).not.toEqual([]);
+    expect(getRichMarkdownError(markdown)).not.toBe('');
   });
 
   it.each([
@@ -65,7 +65,7 @@ describe('findRichMarkdown', () => {
     ['[x](example&#46;com)'],
     ['&#64;item:ringblade'],
   ])('sees through the escape or character reference in %j', (markdown) => {
-    expect(findRichMarkdown(markdown)).not.toEqual([]);
+    expect(getRichMarkdownError(markdown)).not.toBe('');
   });
 
   it.each([
@@ -74,7 +74,7 @@ describe('findRichMarkdown', () => {
     ['![Map][map]\n\n[map]: /images/map.webp'],
     ['[![Map](/images/map.webp)](/eternals)'],
   ])('finds the image in %j, even one on this site', (markdown) => {
-    expect(findRichMarkdown(markdown)).not.toEqual([]);
+    expect(getRichMarkdownError(markdown)).not.toBe('');
   });
 
   it.each([
@@ -84,22 +84,23 @@ describe('findRichMarkdown', () => {
     ['## @item:ringblade'],
     ['| Item |\n| --- |\n| @item:ringblade |'],
   ])('finds the embed in %j', (markdown) => {
-    expect(findRichMarkdown(markdown)).not.toEqual([]);
+    expect(getRichMarkdownError(markdown)).not.toBe('');
   });
 
   it('finds too much rather than too little, so code counts', () => {
-    expect(findRichMarkdown('`https://example.com`')).not.toEqual([]);
+    expect(getRichMarkdownError('`https://example.com`')).not.toBe('');
   });
 
   it('lists each word once, in the order written', () => {
     const markdown = 'Use @item:ringblade then @build:ravah-tank and @item:ringblade, not [this](/eternals)';
 
-    expect(findRichMarkdown(markdown)).toEqual(['@item:ringblade', '@build:ravah-tank', '@item:ringblade,']);
+    expect(getRichMarkdownError(markdown))
+      .toMatch(/Remove: @item:ringblade, @build:ravah-tank, @item:ringblade,$/);
   });
 
   it('finds nothing in nothing', () => {
-    expect(findRichMarkdown('')).toEqual([]);
-    expect(findRichMarkdown(null)).toEqual([]);
+    expect(getRichMarkdownError('')).toBe('');
+    expect(getRichMarkdownError(null)).toBe('');
   });
 });
 

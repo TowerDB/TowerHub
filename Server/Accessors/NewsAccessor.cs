@@ -36,9 +36,8 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
         }
 
         int total = await articles.CountAsync(cancellationToken);
-        int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
         List<NewsArticleSummary> items = await Sorted(articles, sort)
-            .Skip(skip)
+            .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .Select(article => new NewsArticleSummary(article.Slug, article.Category, article.Title, article.Summary, article.Author.Username!, article.PublishedAt, article.ImageUrl, ReadingTime.Minutes(article.Body)))
             .ToListAsync(cancellationToken);
@@ -98,19 +97,18 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
     {
         string title = request.Title.Trim();
         int authorId = await db.Users.Where(user => user.Username == TowerHubOfficial).Select(user => user.Id).SingleAsync(cancellationToken);
-        HashSet<string> slugs = await db.NewsArticles.GetTakenSlugsAsync(title, string.Empty, NewsArticleExtensions.ReservedSlugs, cancellationToken);
-        NewsArticle article = new()
-        {
-            Slug = Slugs.Claim(title, slugs),
-            Category = NewsCategory.News,
-            AuthorId = authorId,
-            Title = title,
-            Summary = request.Summary.Trim(),
-            Body = request.Body.Trim(),
-            PublishedAt = Time.GetUtcNow(),
-        };
-        db.NewsArticles.Add(article);
-        await db.SaveChangesAsync(cancellationToken);
+        NewsArticle article = await db.AddWithClaimedSlugAsync(
+            async token => new NewsArticle
+            {
+                Slug = Slugs.Claim(title, await db.NewsArticles.GetTakenSlugsAsync(title, string.Empty, NewsArticleExtensions.ReservedSlugs, token)),
+                Category = NewsCategory.News,
+                AuthorId = authorId,
+                Title = title,
+                Summary = request.Summary.Trim(),
+                Body = request.Body.Trim(),
+                PublishedAt = Time.GetUtcNow(),
+            },
+            cancellationToken);
         return article.Slug;
     }
 

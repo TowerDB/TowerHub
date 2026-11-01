@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
@@ -26,16 +26,12 @@ public class RatingsController(RatingAccessor ratings, UserAccessor userAccessor
     }
 
     /// <summary>Sets the signed-in user's rating, replacing their earlier one.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPut("{target}/{targetId:int}")]
     public async Task<ActionResult<RatingSummary>> SetAsync(RatingTarget target, int targetId, RatingRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (user.IsBanned)
+        CurrentUser user = SignedInUser;
+        if (user.IsBanned)
         {
             return NotFound();
         }

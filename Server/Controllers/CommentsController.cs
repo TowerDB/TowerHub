@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
@@ -42,16 +42,12 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
     }
 
     /// <summary>Publishes a comment under the signed-in user's username. A reply to a reply lands under the top-level comment.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPost("{target}/{targetId:int}")]
     public async Task<ActionResult<CommentDetails>> CreateAsync(CommentTarget target, int targetId, CommentRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.CanPublish() || !await comments.TargetExistsAsync(target, targetId, cancellationToken))
+        CurrentUser user = SignedInUser;
+        if (!user.CanPublish() || !await comments.TargetExistsAsync(target, targetId, cancellationToken))
         {
             return NotFound();
         }
@@ -71,21 +67,22 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
             replyToId = parent.ParentId is null ? null : request.ParentId;
         }
 
-        int id = await comments.CreateAsync(target, targetId, parentId, replyToId, user.Id, request.Body, cancellationToken);
-        CommentDetails? comment = await comments.GetAsync(target, targetId, id, user, cancellationToken);
+        int? id = await comments.CreateAsync(target, targetId, parentId, replyToId, user.Id, request.Body, cancellationToken);
+        if (id is null)
+        {
+            return NotFound();
+        }
+
+        CommentDetails? comment = await comments.GetAsync(target, targetId, id.Value, user, cancellationToken);
         return Created($"/api/comments/{target.ToString().ToLowerInvariant()}/{targetId}", comment);
     }
 
     /// <summary>Replaces the comment's text. Its author, parent and publish date stay the same.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPut("{target}/{targetId:int}/{id:int}")]
     public async Task<ActionResult<CommentDetails>> UpdateAsync(CommentTarget target, int targetId, int id, CommentEditRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         CommentLookup? comment = await comments.FindAsync(target, targetId, id, cancellationToken);
         if (comment is null || !user.CanEditComment(comment.AuthorId))
@@ -104,15 +101,11 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
     }
 
     /// <summary>Deletes the comment, and with it every reply that answers it, and theirs in turn.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpDelete("{target}/{targetId:int}/{id:int}")]
     public async Task<ActionResult<CommentRemoval>> DeleteAsync(CommentTarget target, int targetId, int id, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         CommentLookup? comment = await comments.FindAsync(target, targetId, id, cancellationToken);
         if (comment is null || !user.CanManage(comment.AuthorId))

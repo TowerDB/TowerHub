@@ -164,7 +164,7 @@ public class NewsTests
     }
 
     [Test]
-    public async Task GetArticle_ServesTheCachedArticle_For24Hours()
+    public async Task GetArticle_ServesTheCachedArticle_For4Hours()
     {
         await AddArticleAsync("Cached", Morning, NewsCategory.News);
         using HttpClient client = _factory.CreateClient();
@@ -172,7 +172,7 @@ public class NewsTests
 
         await SetBodyAsync("cached", "Edited");
         string whileCached = await GetBodyAsync(client, "cached");
-        _factory.Clock.Advance(TimeSpan.FromHours(24) - TimeSpan.FromMinutes(1));
+        _factory.Clock.Advance(TimeSpan.FromHours(4) - TimeSpan.FromMinutes(1));
         string justBeforeExpiry = await GetBodyAsync(client, "CACHED");
         _factory.Clock.Advance(TimeSpan.FromMinutes(1));
         string afterExpiry = await GetBodyAsync(client, "cached");

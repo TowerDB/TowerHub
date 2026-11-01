@@ -103,6 +103,20 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     /// </summary>
     public async Task<int> SignInAsync(SteamProfile profile, CancellationToken cancellationToken)
     {
+        try
+        {
+            return await SaveSignInAsync(profile, cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // A second sign-in from the same Steam account created the user first, so this one finds them.
+            db.ChangeTracker.Clear();
+            return await SaveSignInAsync(profile, cancellationToken);
+        }
+    }
+
+    private async Task<int> SaveSignInAsync(SteamProfile profile, CancellationToken cancellationToken)
+    {
         User? user = await db.Users.SingleOrDefaultAsync(existing => existing.SteamId == profile.SteamId, cancellationToken);
         if (user is null)
         {
@@ -116,14 +130,21 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     }
 
     /// <summary>
-    /// Gives the user a username, and returns false when they already have one. It never changes after. Callers check
-    /// <see cref="IsReserved"/> and <see cref="IsTakenAsync"/> first.
+    /// Gives the user a username unless they already have one, which never changes after. Callers check
+    /// <see cref="IsReserved"/> and <see cref="IsTakenAsync"/> first, but someone can still take it in between.
     /// </summary>
-    public async Task<bool> SetUsernameAsync(int id, string username, CancellationToken cancellationToken)
+    public async Task<SetUsernameResult> SetUsernameAsync(int id, string username, CancellationToken cancellationToken)
     {
-        int updated = await db.Users.Where(user => user.Id == id && user.Username == null)
-            .ExecuteUpdateAsync(set => set.SetProperty(user => user.Username, username), cancellationToken);
-        return updated == 1;
+        try
+        {
+            int updated = await db.Users.Where(user => user.Id == id && user.Username == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(user => user.Username, username), cancellationToken);
+            return updated == 1 ? SetUsernameResult.Set : SetUsernameResult.AlreadySet;
+        }
+        catch (Exception exception) when (exception.IsUniqueViolation())
+        {
+            return SetUsernameResult.Taken;
+        }
     }
 
     /// <summary>Dipshit prevention</summary>
@@ -134,7 +155,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
 
     /// <summary>
     /// The usernames of those who have published a guide, once each and in alphabetical order. The search, which can be null, keeps
-    /// those containing it, ignoring case.
+    /// those starting with it, ignoring case.
     /// </summary>
     public async Task<List<string>> GetGuideAuthorsAsync(string? search, int take, CancellationToken cancellationToken)
     {
@@ -143,7 +164,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
 
     /// <summary>
     /// The usernames of those who have published a build, once each and in alphabetical order. The search, which can be null, keeps
-    /// those containing it, ignoring case.
+    /// those starting with it, ignoring case.
     /// </summary>
     public async Task<List<string>> GetBuildAuthorsAsync(string? search, int take, CancellationToken cancellationToken)
     {
@@ -161,8 +182,8 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
         IQueryable<User> named = users.AsNoTracking().Where(user => user.Username != null);
         if (search is not null)
         {
-            string pattern = search.ToLikePattern();
-            named = named.Where(user => EF.Functions.ILike(user.Username!, pattern, StringExtensions.LikeEscape));
+            string lowered = search.ToLowerInvariant();
+            named = named.Where(user => user.Username!.ToLower().StartsWith(lowered));
         }
 
         return await named

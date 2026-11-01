@@ -11,6 +11,7 @@ import { IconTile } from '../items/IconTile';
 
 const debounceMilliseconds = 250;
 const minLength = 3;
+const maxLength = 20;
 const visibleRows = 5;
 // In theme spacing units.
 const rowHeight = 5;
@@ -78,7 +79,7 @@ export function SearchBox({ inputRef, showShortcut = false, sx }) {
           placeholder="Search guides, builds, Eternals..."
           slotProps={{
             ...params.slotProps,
-            htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Search' },
+            htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Search', maxLength },
             input: {
               ...params.slotProps.input,
               endAdornment: showShortcut

@@ -187,6 +187,37 @@ public class AuthTests
     }
 
     [Test]
+    public async Task SetUsername_Returns404_ForABannedUser()
+    {
+        ClaimsPrincipal principal = await SignInThroughSteamAsync();
+        using HttpClient client = CreateClient(CookieFor(principal));
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            await db.Users.Where(user => user.SteamId > 2).ExecuteUpdateAsync(set => set.SetProperty(user => user.IsBanned, true));
+        }
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username = "Ravah" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task SetUsername_Returns401_WhenTheAccountWasDeletedButTheCookieStillWorks()
+    {
+        using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+        }
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username = "Ravah" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+    }
+
+    [Test]
     public async Task SetUsername_Returns403_OnceTheUsernameIsSet()
     {
         using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));

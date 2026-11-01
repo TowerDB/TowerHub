@@ -16,23 +16,6 @@ public static class Expressions
             .Select(stat => new AbilityStatValue(stat.Stat.Name, stat.Stat.Unit, stat.Value))
             .ToList());
 
-    // Whether the user can edit or delete the comment, and who a reply answers, is filled in afterwards.
-    public static readonly Expression<Func<Comment, CommentDetails>> ToCommentDetails = comment => new CommentDetails(
-        comment.Id,
-        comment.ParentId,
-        comment.ReplyToId ?? comment.ParentId,
-        null,
-        null,
-        null,
-        comment.AuthorId,
-        comment.Author.Username,
-        comment.Author.AvatarUrl,
-        comment.Body,
-        comment.PublishedAt,
-        comment.UpdatedAt,
-        false,
-        false);
-
     // Declared after ToAbilityLevelDetails, as static fields initialize in order.
     public static readonly Expression<Func<AbilityVersion, AbilityDetails>> ToAbilityDetails = ability => new AbilityDetails(
         ability.Name,

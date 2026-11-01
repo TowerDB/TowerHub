@@ -16,6 +16,17 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
     /// <summary>One page of the published guides that pass the filters, in the sort's order.</summary>
     public async Task<PagedResults<GuideSummary>> GetPageAsync(GuideFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
+        // Trending and Top are the sorts that are costly, and a search is too varied to be worth holding.
+        bool isCacheable = page == 1 && filters.Search is null && sort is Sort.Trending or Sort.Top;
+        if (isCacheable)
+        {
+            PagedResults<GuideSummary>? cached = guideCache.GetPage(filters, sort, pageSize);
+            if (cached is not null)
+            {
+                return cached;
+            }
+        }
+
         IQueryable<Guide> guides = db.Guides.AsNoTracking().Where(guide => guide.IsPublished);
         if (filters.Search is not null)
         {
@@ -35,13 +46,18 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
         }
 
         int total = await guides.CountAsync(cancellationToken);
-        int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
         List<GuideSummary> items = await Sorted(guides, sort)
-            .Skip(skip)
+            .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .SelectSummaries()
             .ToListAsync(cancellationToken);
-        return new PagedResults<GuideSummary>(items, total);
+        PagedResults<GuideSummary> results = new(items, total);
+        if (isCacheable)
+        {
+            guideCache.SetPage(filters, sort, pageSize, results);
+        }
+
+        return results;
     }
 
     /// <summary>The user's drafts, most recently saved first.</summary>
@@ -122,20 +138,19 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
     /// <summary>Saves a new guide, as a draft or published now, and returns its slug.</summary>
     public async Task<string> CreateAsync(GuideContents contents, GuideCategory category, int authorId, bool isPublished, CancellationToken cancellationToken)
     {
-        HashSet<string> slugs = await db.Guides.GetTakenSlugsAsync(contents.Title, GuideExtensions.FallbackSlug, GuideExtensions.ReservedSlugs, cancellationToken);
-        Guide guide = new()
-        {
-            Slug = Slugs.Claim(contents.Title, slugs, GuideExtensions.FallbackSlug),
-            AuthorId = authorId,
-            Category = category,
-            Title = contents.Title,
-            Summary = contents.Summary,
-            Body = contents.Body,
-            IsPublished = isPublished,
-            PublishedAt = Time.GetUtcNow(),
-        };
-        db.Guides.Add(guide);
-        await db.SaveChangesAsync(cancellationToken);
+        Guide guide = await db.AddWithClaimedSlugAsync(
+            async token => new Guide
+            {
+                Slug = Slugs.Claim(contents.Title, await db.Guides.GetTakenSlugsAsync(contents.Title, GuideExtensions.FallbackSlug, GuideExtensions.ReservedSlugs, token), GuideExtensions.FallbackSlug),
+                AuthorId = authorId,
+                Category = category,
+                Title = contents.Title,
+                Summary = contents.Summary,
+                Body = contents.Body,
+                IsPublished = isPublished,
+                PublishedAt = Time.GetUtcNow(),
+            },
+            cancellationToken);
         return guide.Slug;
     }
 

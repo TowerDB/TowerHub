@@ -1,0 +1,35 @@
+version: 2
+
+# Every ecosystem waits two weeks after a release before it is proposed.
+updates:
+  - package-ecosystem: npm
+    directory: /Client
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+
+  - package-ecosystem: nuget
+    directories:
+      - /Server
+      - /Tests
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /Database
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
