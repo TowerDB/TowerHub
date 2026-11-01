@@ -26,8 +26,7 @@ import {
 const keyartSizes = '(min-width: 900px) min(85vw, 1150px), 94vw';
 const slotOrder = ['Crown', 'Amulet', 'Ability', 'Weapon'];
 const feedSize = 4;
-// Phones and tablets show fewer, so the feed stays short.
-const compactFeedSize = 3;
+const mobileFeedSize = 5;
 
 export function EternalPage() {
   const theme = useTheme();
@@ -107,7 +106,7 @@ export function EternalPage() {
                   title="Builds"
                   to={`/builds?eternal=${encodeURIComponent(slug)}`}
                   count={feedSize}
-                  compactCount={compactFeedSize}
+                  mobileCount={mobileFeedSize}
                   initialSort="trending"
                   loadingLabel="Loading builds"
                   list={(query, signal) => api.builds.list({ ...query, eternal: slug }, signal)}

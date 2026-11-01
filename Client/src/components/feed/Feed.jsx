@@ -16,7 +16,7 @@ export function Feed({
   to,
   list,
   count = 3,
-  compactCount = count,
+  mobileCount = count,
   sortOptions = defaultSortOptions,
   initialSort = sortOptions[0].value,
   loadingLabel = `Loading ${title.toLowerCase()}`,
@@ -28,9 +28,9 @@ export function Feed({
   const [revealRef, isRevealed] = useInView();
   const styles = getStyles(theme, isRevealed);
   const { Card, Skeleton } = cardKinds[kind];
-  // Read on the first render, so a desktop doesn't load the compact count and then the full one.
+  // Read on the first render, so a desktop doesn't load the mobile count and then the full one.
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
-  const size = isDesktop ? count : compactCount;
+  const size = isDesktop ? count : mobileCount;
   const headingId = useId();
   const [sort, setSort] = useState(initialSort);
   const { data: items, isLoading } = useApi(

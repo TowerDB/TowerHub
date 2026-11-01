@@ -102,9 +102,9 @@ describe('HomePage', () => {
     renderPage({ isDesktop: false });
 
     expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
-      '/api/builds?sort=latest&pageSize=3',
-      '/api/guides?sort=latest&pageSize=3',
-      '/api/news?sort=latest&pageSize=3',
+      '/api/builds?sort=latest&pageSize=5',
+      '/api/guides?sort=latest&pageSize=5',
+      '/api/news?sort=latest&pageSize=5',
     ]);
   });
 

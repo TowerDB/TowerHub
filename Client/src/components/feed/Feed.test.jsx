@@ -126,11 +126,11 @@ describe('Feed', () => {
   it.each([
     ['a phone', false, 3],
     ['a desktop', true, 5],
-  ])('loads only what %s shows when it has a compact count', (name, isDesktop, pageSize) => {
+  ])('loads only what %s shows when it has a mobile count', (name, isDesktop, pageSize) => {
     stubScreen(isDesktop);
     const load = renderFeed({
       count: 5,
-      compactCount: 3,
+      mobileCount: 3,
       load: vi.fn(() => new Promise(() => {})),
     });
 
