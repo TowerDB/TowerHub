@@ -141,7 +141,7 @@ describe('NewsArticlePage', () => {
     })));
     await screen.findByRole('heading', { name: 'Crossplay Beta is Live!' });
 
-    expect(screen.getByRole('presentation').getAttribute('src')).toContain('TowerBackground');
+    expect(screen.getByRole('presentation').getAttribute('src')).toContain('TowerNews');
   });
 
   it('asks for the article\'s comments by its Id', async () => {

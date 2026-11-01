@@ -112,6 +112,15 @@ const eternalColors = {
   vaton: ['#c8283a', '#8a1a2c', 1.1],
 };
 
+// The glow behind each monster's art, taken from it. Keyed by the art's file name.
+const monsterColors = {
+  Remnants: '#e6425a',
+  Oracle: '#4aa3c0',
+  Scorcher: '#ee6a1f',
+  Reaver: '#2a9d8a',
+  Destroyer: '#7a4fc0',
+};
+
 // Marks what an item or ability gains at each level past the first.
 const levelColors = {
   2: colors.gold,
@@ -158,6 +167,7 @@ export const tokens = {
   shadows,
   gradients,
   eternalColors,
+  monsterColors,
   levelColors,
   motion,
 };

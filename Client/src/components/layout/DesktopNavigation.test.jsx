@@ -118,6 +118,8 @@ describe('DesktopNavigation', () => {
       expect(screen.getByRole('link', { name: 'Items' })).toHaveFocus();
 
       press('ArrowDown');
+      expect(screen.getByRole('link', { name: 'Monsters' })).toHaveFocus();
+      press('ArrowDown');
       expect(screen.getByRole('link', { name: 'Maps' })).toHaveFocus();
       press('ArrowRight');
       expect(screen.getByRole('link', { name: 'Join our Discord' })).toHaveFocus();

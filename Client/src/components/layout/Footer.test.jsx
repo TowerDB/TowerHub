@@ -19,6 +19,7 @@ describe('Footer', () => {
     ['Eternals', '/eternals'],
     ['Items', '/explore/items'],
     ['Maps', '/explore/maps'],
+    ['Monsters', '/explore/monsters'],
     ['Terminology', '/explore/terminology'],
     ['Guides', '/guides'],
     ['Builds', '/builds'],

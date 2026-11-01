@@ -9,8 +9,9 @@ const sections = [
     links: [
       { label: 'Eternals', to: '/eternals' },
       { label: 'Items', to: '/explore/items' },
-      { label: 'Maps', to: '/explore/maps' },
       { label: 'Terminology', to: '/explore/terminology' },
+      { label: 'Maps', to: '/explore/maps' },
+      { label: 'Monsters', to: '/explore/monsters' },
     ],
   },
   {

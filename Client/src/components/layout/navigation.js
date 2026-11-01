@@ -181,7 +181,6 @@ export const navigationLinks = [
             to: '/explore/monsters',
             icon: destroyerIcon,
             iconZoom: 0.7,
-            isComingSoon: true,
           },
           {
             label: 'Maps',

@@ -15,6 +15,7 @@ describe('ExplorePage', () => {
     expect(screen.getByRole('link', { name: 'Items' })).toHaveAttribute('href', '/explore/items');
     expect(screen.getByRole('link', { name: 'Maps' })).toHaveAttribute('href', '/explore/maps');
     expect(screen.getByRole('link', { name: 'Terminology' })).toHaveAttribute('href', '/explore/terminology');
+    expect(screen.getByRole('link', { name: 'Monsters' })).toHaveAttribute('href', '/explore/monsters');
     const discord = screen.getByRole('link', { name: 'Join our Discord' });
     expect(discord).toHaveAttribute('href', 'https://discord.gg/XxHMzADqUE');
     expect(discord).toHaveAttribute('target', '_blank');
