@@ -123,18 +123,27 @@ function getStyles(theme, isRevealed) {
       color: theme.palette.text.secondary,
       textAlign: 'center',
     },
-    // Stacked on phones, at most three to a row on tablets, and all in one row on wider screens.
+    // A swipable row on phones, with the next card peeking in. At most three to a row on
+    // tablets, and all in one row on wider screens.
     grid: (count) => ({
-      display: 'grid',
-      gridTemplateColumns: {
-        xs: 'minmax(0, 1fr)',
+      'display': 'grid',
+      'gridTemplateColumns': {
+        xs: 'none',
         sm: `repeat(${Math.min(count, 3)}, minmax(0, 1fr))`,
         md: `repeat(${count}, minmax(0, 1fr))`,
       },
-      gap: 1,
-      m: 0,
-      p: 0,
-      listStyle: 'none',
+      'gridAutoFlow': { xs: 'column', sm: 'row' },
+      'gridAutoColumns': { xs: '85%', sm: 'auto' },
+      'overflowX': { xs: 'auto', sm: 'visible' },
+      'scrollSnapType': { xs: 'x mandatory', sm: 'none' },
+      'overscrollBehaviorX': 'contain',
+      'scrollbarWidth': 'none',
+      '&::-webkit-scrollbar': { display: 'none' },
+      '& > *': { scrollSnapAlign: 'start' },
+      'gap': 1,
+      'm': 0,
+      'p': 0,
+      'listStyle': 'none',
     }),
     viewAll: {
       alignSelf: 'flex-end',
