@@ -18,7 +18,7 @@ COPY Server/ Server/
 COPY --from=client /src/Client/dist/ Server/wwwroot/
 RUN dotnet publish Server/Tower.Server.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.9
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.14
 WORKDIR /app
 # The hosting platform terminates HTTPS; trust its X-Forwarded-* headers.
 ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true
