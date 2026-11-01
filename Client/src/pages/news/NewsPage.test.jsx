@@ -156,7 +156,7 @@ describe('NewsPage', () => {
   });
 
   it('says so in a toast when the news can\'t be loaded', async () => {
-    renderPage({ response: Promise.resolve(new Response(null, { status: 500 })) });
+    renderPage({ response: Promise.resolve(new Response(null, { status: 400 })) });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });

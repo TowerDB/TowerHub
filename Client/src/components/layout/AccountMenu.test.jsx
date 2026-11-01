@@ -94,7 +94,7 @@ describe('AccountMenu', () => {
   });
 
   it('stays signed in and shows a toast when signing out fails', async () => {
-    renderMenu({ me: signedIn(), logout: Promise.resolve(new Response(null, { status: 500 })) });
+    renderMenu({ me: signedIn(), logout: Promise.resolve(new Response(null, { status: 400 })) });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Account menu for Ravah' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Sign out' }));
@@ -105,7 +105,7 @@ describe('AccountMenu', () => {
   });
 
   it('shows a toast and offers to sign in when the account can\'t be loaded', async () => {
-    renderMenu({ me: Promise.resolve(new Response(null, { status: 500 })) });
+    renderMenu({ me: Promise.resolve(new Response(null, { status: 400 })) });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.getByRole('link', { name: 'Sign in' })).toBeInTheDocument();

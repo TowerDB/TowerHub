@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -69,6 +70,28 @@ public class MechanicsTests
             Assert.That(cached!.Single(term => term.Name == "Stun").Definition, Is.EqualTo("Can't act."));
             Assert.That(reloaded!.Single(term => term.Name == "Stun").Definition, Is.EqualTo("Changed."));
         }
+    }
+
+    [Test]
+    public async Task Get_ReturnsTheTerm_WhoseNameMakesTheSlug()
+    {
+        await AddTermsAsync();
+
+        using HttpClient client = _factory.CreateClient();
+        MechanicDetails? term = await client.GetFromJsonAsync<MechanicDetails>("/api/mechanics/aoe");
+
+        Assert.That(term, Is.EqualTo(new MechanicDetails("AoE", "Area of Effect.")));
+    }
+
+    [Test]
+    public async Task Get_Returns404_ForASlugNoTermMakes()
+    {
+        await AddTermsAsync();
+
+        using HttpClient client = _factory.CreateClient();
+        HttpResponseMessage response = await client.GetAsync("/api/mechanics/no-such-term");
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
     }
 
     // Saved out of order, so the test also checks the API's ordering.

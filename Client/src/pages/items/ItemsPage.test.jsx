@@ -115,7 +115,7 @@ describe('ItemsPage', () => {
   });
 
   it('shows a toast when the items can\'t be loaded', async () => {
-    renderPage({ response: Promise.resolve(new Response(null, { status: 500 })) });
+    renderPage({ response: Promise.resolve(new Response(null, { status: 400 })) });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });

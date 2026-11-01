@@ -47,6 +47,7 @@ function renderPage(api = {}) {
   const routes = {
     'GET /api/users/me': ok(reader),
     'GET /api/system/gamedata': ok({ eternals: [], items: [] }),
+    'GET /api/mechanics': ok([]),
     ...api,
   };
   vi.stubGlobal('fetch', vi.fn((url, options = {}) => (
@@ -709,7 +710,7 @@ describe('NewGuidePage', () => {
   });
 
   it('keeps what was written when a draft can\'t be saved', async () => {
-    await renderFreeform({ 'POST /api/guides/drafts': status(500) });
+    await renderFreeform({ 'POST /api/guides/drafts': status(400) });
     fill('Title', 'Ranked basics');
     fill('Body', 'Play safe.');
 

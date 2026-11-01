@@ -42,7 +42,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     {
         UserProfile? profile = await db.Users.AsNoTracking()
             .Where(user => user.Id == id && user.Username != null)
-            .Select(user => new UserProfile(user.Id, user.Username!, user.AvatarUrl, user.IsBanned, false))
+            .Select(user => new UserProfile(user.Id, user.Username!, user.UserRole, user.AvatarUrl, user.IsBanned, false))
             .SingleOrDefaultAsync(cancellationToken);
         if (profile is null || profile.IsBanned || viewer is null || !viewer.IsAdmin())
         {

@@ -166,7 +166,7 @@ describe('ProfilePage', () => {
   });
 
   it('shows a toast when the username can\'t be saved', async () => {
-    renderPage({ me: newUser, save: new Response(null, { status: 500 }) });
+    renderPage({ me: newUser, save: new Response(null, { status: 400 }) });
 
     await screen.findByRole('textbox', { name: 'Username' });
     type('Ravah');

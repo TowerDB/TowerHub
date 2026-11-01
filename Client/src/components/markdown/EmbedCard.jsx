@@ -1,6 +1,7 @@
 import { Autocomplete, Box, Stack, TextField, Typography } from '@mui/material';
 import { useState } from 'react';
 import { api } from '../../utilities/api/api';
+import { getMechanicSlug } from '../../utilities/game/mechanics';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useDebouncedValue } from '../../utilities/hooks/useDebouncedValue';
@@ -10,7 +11,7 @@ const debounceMilliseconds = 250;
 const minLength = 2;
 const maxBuilds = 10;
 
-// Chooses an item or a build to embed. `onChange(kind, slug)` is told the kind, item or build.
+// Chooses an item, mechanic or build to embed. `onChange(kind, slug)` is told the kind.
 export function EmbedCard({ onChange }) {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -22,6 +23,7 @@ export function EmbedCard({ onChange }) {
       </Typography>
       <Stack sx={styles.fields}>
         <ItemEmbedSearch onChange={(slug) => onChange('item', slug)} />
+        <MechanicEmbedSearch onChange={(slug) => onChange('mechanic', slug)} />
         <BuildEmbedSearch onChange={(slug) => onChange('build', slug)} />
       </Stack>
     </Box>
@@ -50,6 +52,32 @@ function ItemEmbedSearch({ onChange }) {
       disableClearable
       blurOnSelect
       renderInput={(params) => <TextField {...params} label="Item" placeholder="Search..." />}
+    />
+  );
+}
+
+function MechanicEmbedSearch({ onChange }) {
+  const { data: mechanics } = useApi(api.mechanics.list);
+  const [search, setSearch] = useState('');
+
+  return (
+    <Autocomplete
+      options={mechanics ?? []}
+      getOptionLabel={(mechanic) => mechanic.name}
+      getOptionKey={(mechanic) => mechanic.name}
+      value={null}
+      inputValue={search}
+      onInputChange={(event, text) => setSearch(text)}
+      onChange={(event, mechanic) => {
+        if (mechanic) {
+          onChange(getMechanicSlug(mechanic.name));
+          setSearch('');
+        }
+      }}
+      popupIcon={null}
+      disableClearable
+      blurOnSelect
+      renderInput={(params) => <TextField {...params} label="Mechanic" placeholder="Search..." />}
     />
   );
 }

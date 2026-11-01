@@ -10,6 +10,7 @@ public record BuildRow(
     string Slug,
     int AuthorId,
     string Author,
+    Role AuthorRole,
     string Name,
     string Summary,
     int PatchId,

@@ -19,6 +19,8 @@ const gameData = {
   }],
 };
 
+const mechanic = { name: 'Airborne Attack', definition: 'Travels over obstacles.' };
+
 const build = {
   slug: 'ravah-tank',
   name: 'Ravah Tank',
@@ -37,7 +39,9 @@ function renderMarkdown(markdown) {
       ? Response.json(build)
       : String(url).startsWith('/api/builds/')
         ? new Response(null, { status: 404 })
-        : Response.json(gameData),
+        : String(url).startsWith('/api/mechanics/')
+          ? (url === '/api/mechanics/airborne-attack' ? Response.json(mechanic) : new Response(null, { status: 404 }))
+          : Response.json(gameData),
   )));
   const { container } = render(
     <ThemeProvider>
@@ -192,8 +196,19 @@ describe('MarkdownBody', () => {
     expect(await screen.findByText('Forged in anger.')).toBeInTheDocument();
   });
 
+  it('embeds a mechanic as a chip with its definition in a tooltip', async () => {
+    const container = renderMarkdown('Use an @mechanic:airborne-attack here.');
+
+    const chip = await screen.findByRole('button', { name: 'Airborne Attack' });
+    expect(container.querySelector('p')).toContainElement(chip);
+
+    fireEvent.mouseOver(chip);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Travels over obstacles.');
+  });
+
   it.each([
     ['an unknown item', '@item:no-such-item'],
+    ['an unknown mechanic', '@mechanic:no-such-mechanic'],
     ['an unknown build', '@build:no-such-build'],
     ['an email address', 'hi@item:wrath-cleaver.com'],
     ['inline code', '`@item:wrath-cleaver`'],

@@ -55,6 +55,9 @@ function renderPage({ guides = { 'ravah-101': ok(ravah101) }, me, api = {}, path
     else if (url === '/api/system/gamedata') {
       return Promise.resolve(Response.json({ eternals, items: [] }));
     }
+    else if (url === '/api/mechanics') {
+      return Promise.resolve(Response.json([]));
+    }
     else if (url === '/api/users/me') {
       return Promise.resolve(me ? Response.json(me) : new Response(null, { status: 401 }));
     }
@@ -182,7 +185,7 @@ describe('GuidePage', () => {
   });
 
   it('says so in a toast when the guide can\'t be loaded', async () => {
-    renderPage({ guides: { 'ravah-101': () => Promise.resolve(new Response(null, { status: 500 })) } });
+    renderPage({ guides: { 'ravah-101': () => Promise.resolve(new Response(null, { status: 400 })) } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });

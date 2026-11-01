@@ -47,6 +47,7 @@ function renderPage(api = {}) {
   const routes = {
     'GET /api/users/me': ok(user),
     'GET /api/system/gamedata': ok({ eternals: [], items }),
+    'GET /api/mechanics': ok([]),
     ...api,
   };
   vi.stubGlobal('fetch', vi.fn((url, options = {}) => (

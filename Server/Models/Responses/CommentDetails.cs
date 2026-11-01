@@ -1,3 +1,5 @@
+using Tower.Server.Enums;
+
 namespace Tower.Server.Models.Responses;
 
 /// <summary>One comment.</summary>
@@ -7,6 +9,7 @@ namespace Tower.Server.Models.Responses;
 /// <param name="ReplyToAuthor">The username of the author of the comment this answers. Null with ReplyToAuthorId.</param>
 /// <param name="ReplyToAvatarUrl">Null with ReplyToAuthorId, or when that author's Steam profile couldn't be read.</param>
 /// <param name="Author">The author's username.</param>
+/// <param name="AuthorRole">Shown beside the author's name.</param>
 /// <param name="AvatarUrl">On Steam's image servers. Null when the Steam profile couldn't be read.</param>
 /// <param name="Body">Plain text.</param>
 /// <param name="UpdatedAt">Null until the comment is edited.</param>
@@ -21,6 +24,7 @@ public record CommentDetails(
     string? ReplyToAvatarUrl,
     int AuthorId,
     string? Author,
+    Role AuthorRole,
     string? AvatarUrl,
     string Body,
     DateTimeOffset PublishedAt,
