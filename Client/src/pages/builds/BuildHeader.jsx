@@ -22,14 +22,16 @@ export function BuildHeader({ build, rating }) {
         Created by:{' '}
         <UserLink id={build.authorId} name={build.author} role={build.authorRole} />
       </Typography>
-      {
-        build.tags.length > 0 && (
-          <Box sx={[styles.chips, styles.tags, entrance(theme, 4)]}>
-            {build.tags.map((tag) => <Chip key={tag} variant="label" label={tag} size="small" />)}
-          </Box>
-        )
-      }
-      <RatingAverage rating={rating} target="builds" targetId={build.id} noun="build" />
+      <Box sx={[styles.tagRow, entrance(theme, 4)]}>
+        {
+          build.tags.length > 0 && (
+            <Box sx={styles.chips}>
+              {build.tags.map((tag) => <Chip key={tag} variant="label" label={tag} size="small" />)}
+            </Box>
+          )
+        }
+        <RatingAverage rating={rating} target="builds" targetId={build.id} noun="build" />
+      </Box>
     </Box>
   );
 }
@@ -69,15 +71,19 @@ function getStyles() {
     title: {
       overflowWrap: 'anywhere',
     },
+    // The rating wraps below the tags when they leave it no room.
+    tagRow: {
+      display: 'flex',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 1,
+      mt: 1,
+    },
     chips: {
       display: 'flex',
       flexWrap: 'wrap',
       alignItems: 'center',
       gap: 1,
-      mt: 0.5,
-    },
-    tags: {
-      mt: 1,
     },
   };
 }
