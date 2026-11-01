@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Npgsql.NameTranslation;
 using Tower.Server.Accessors;
@@ -7,11 +9,17 @@ using Tower.Server.Enums;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
 using Tower.Server.Utilities.Extensions;
+using Tower.Server.Utilities.Pages;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
-builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails();
+// Over HTTPS too, as Railway's proxy forwards plain HTTP and may not compress. Nothing here echoes a secret beside
+// input a caller controls, which is what makes compressing HTTPS risky (BREACH).
+builder.Services.AddResponseCompression(options => options.EnableForHttps = true);
+builder.Services.Configure<BrotliCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
+builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
 
 NpgsqlNullNameTranslator keepNames = new();
 builder.Services.AddDbContext<TowerDbContext>((services, options) => options.UseNpgsql(
@@ -42,6 +50,9 @@ builder.Services.AddSingleton<GameDataCache>();
 builder.Services.AddSingleton<NewsCache>();
 builder.Services.AddSingleton<BuildCache>();
 builder.Services.AddSingleton<GuideCache>();
+builder.Services.AddSingleton<SitemapCache>();
+builder.Services.AddSingleton<ClientPageRenderer>();
+builder.Services.AddScoped<ClientPageResolver>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<ArkheronClient>((services, client) =>
 {
@@ -79,12 +90,11 @@ forwardedHeaders.KnownIPNetworks.Clear();
 forwardedHeaders.KnownProxies.Clear();
 app.UseForwardedHeaders(forwardedHeaders);
 app.UseHostFiltering();
+app.UseResponseCompression();
+// An unhandled exception answers with a JSON problem and no detail, rather than an empty 500 or, in development, a page of HTML.
+app.UseExceptionHandler();
 
-if (app.Environment.IsDevelopment())
-{
-    app.MapOpenApi();
-}
-else
+if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
@@ -121,10 +131,25 @@ app.MapHealthChecks("/api/health");
 app.MapFallback("/api/{**path}", () => Results.NotFound());
 app.MapFallback("/assets/{**path}", () => Results.NotFound());
 // Browsers check index.html on every visit, so after a deploy they ask for its new /assets files
-// rather than old ones the deploy removed.
-app.MapFallbackToFile("index.html", new StaticFileOptions
+// rather than old ones the deploy removed. An address that names nothing, such as an unknown guide,
+// still gets the client, which shows its own not found page, but with the status crawlers need.
+app.MapFallback(async (HttpContext context, ClientPageResolver resolver, ClientPageRenderer renderer) =>
 {
-    OnPrepareResponse = file => file.Context.Response.Headers.CacheControl = "no-cache",
+    if (!HttpMethods.IsGet(context.Request.Method) && !HttpMethods.IsHead(context.Request.Method))
+    {
+        return Results.NotFound();
+    }
+
+    string path = context.Request.Path.Value ?? "/";
+    PageHead head = await resolver.ResolveAsync(path, context.RequestAborted);
+    string? html = renderer.Render(head, path);
+    if (html is null)
+    {
+        return Results.NotFound();
+    }
+
+    context.Response.Headers.CacheControl = "no-cache";
+    return Results.Text(html, "text/html; charset=utf-8", statusCode: head.Exists ? StatusCodes.Status200OK : StatusCodes.Status404NotFound);
 });
 
 app.Run();

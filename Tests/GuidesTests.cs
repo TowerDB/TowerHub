@@ -247,10 +247,13 @@ public class GuidesTests
         List<string>? everyone = await client.GetFromJsonAsync<List<string>>("/api/guides/authors", Json);
         List<string>? narrowed = await client.GetFromJsonAsync<List<string>>("/api/guides/authors?search=VAT", Json);
 
+        List<string>? middle = await client.GetFromJsonAsync<List<string>>("/api/guides/authors?search=ato", Json);
+
         using (Assert.EnterMultipleScope())
         {
             Assert.That(everyone, Is.EqualTo(new[] { "Ravah", "Vaton" }));
             Assert.That(narrowed, Is.EqualTo(new[] { "Vaton" }));
+            Assert.That(middle, Is.Empty);
         }
     }
 

@@ -4,12 +4,14 @@ import { describe, expect, it } from 'vitest';
 import { ThemeProvider } from '../../../components/providers/ThemeProvider';
 import { ArticleContext } from '../../../utilities/context/articleContext';
 import { useArticle } from '../../../utilities/hooks/useArticle';
-import { defaultMaxLength, GuideSection } from './GuideSection';
+import { GuideSection } from './GuideSection';
 import { GuideTemplate } from './GuideTemplate';
 import { findGuideTemplate, getSubcategories, guideCategories, guideTemplates } from './guideTemplates';
 
 // ArticleRequest.MaxBodyLength on the server.
 const apiMaxBodyLength = 20000;
+// A section without a maxLength gets GuideSection's default.
+const defaultMaxLength = 2000;
 
 function Form() {
   const form = useArticle(null);

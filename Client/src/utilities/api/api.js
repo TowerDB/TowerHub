@@ -73,7 +73,7 @@ export const api = {
   },
 
   eternals: {
-    changelog: (slug, signal) => request(`/api/eternals/${slug}/changelog`, {
+    changelog: (slug, signal) => request(`/api/eternals/${encodeURIComponent(slug)}/changelog`, {
       signal,
     }),
   },
@@ -91,7 +91,7 @@ export const api = {
         signal,
       });
     },
-    changelog: (slug, signal) => request(`/api/items/${slug}/changelog`, {
+    changelog: (slug, signal) => request(`/api/items/${encodeURIComponent(slug)}/changelog`, {
       signal,
     }),
   },

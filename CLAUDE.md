@@ -110,6 +110,7 @@ function getStyles(theme) {
 - Flow is controller → accessor → `TowerDbContext`. Controllers handle only HTTP (routing, validation, status codes) and never touch the DbContext. Accessors own the queries and are registered with `AddScoped` in `Program.cs`.
 - Accessors project into response models with `Select`, not `Include` plus mapping. A projection used more than once is a static `Expression<Func<...>>` in `Utilities/Expressions.cs`, or an `IQueryable` extension in `Utilities/Extensions/` (e.g. `EternalExtensions.SelectDetails`). Extensions never take the DbContext; they use navigations like `Item.Latest`.
 - Controllers use `[ApiController]` and `[Route("api/[controller]")]`; every route is under `/api` except `SitemapController` (`/sitemap.xml`).
+- An action that needs a user takes `[SignedIn]`, never `[Authorize]`: it answers 401 for no cookie or a deleted account, and the action reads `SignedInUser`. Actions open to everyone call `GetCurrentUserAsync`, which is null when signed out.
 - Content writes (guides, builds, news, comments, ratings) refuse a signed-in user who isn't allowed with a bare `NotFound()`, never a 403 or a reason, so a refusal can't be told from a missing target. The client hides what a user can't do and explains it itself. Signed out stays 401, which `api` relies on.
 - `Models/Entities/` maps 1:1 to tables and views, `Models/Responses/` holds response models, `Models/Arkheron/` the Arkheron API payloads. Never return entities. Enums live in `Enums/`.
 - JSON writes enums by name via `JsonStringEnumConverter` in `Program.cs`.
@@ -154,7 +155,8 @@ function getStyles(theme) {
 ## Deployment
 
 - One container (`Dockerfile`): the API serves the built client from `wwwroot` and returns `index.html` for any non-API, non-file route. Unknown `/api` routes return 404. If Server references a new project, add its `.csproj` to the Dockerfile's restore step.
-- `Client/public/robots.txt`, `PageMeta` and `SitemapController` each write the domain out, so a domain change updates all three.
+- `Client/public/robots.txt`, `Client/index.html` (`og:url`, `og:image`), `PageMeta` and `ClientPageRenderer.SiteUrl` (which `SitemapController` also uses) each write the domain out, so a domain change updates all of them.
+- **Link previews:** crawlers don't run the client, so the fallback route serves `index.html` through `ClientPageRenderer`, which swaps the title and the `og:` tags for the page's own (`ClientPageResolver`: eternals, items, guides, builds and news by slug). An unknown slug or a draft still gets the client but with a 404 status; other addresses stay the client's to judge. `index.html`'s tags must stay on one line with `content` last, and `og-image.webp` in `public/` is the default image.
 - Railway ends HTTPS at its proxy, so the app trusts `X-Forwarded-Proto` and `X-Forwarded-Host` (only that proxy can reach it). Steam's return address and the cookie's `Secure` flag depend on it.
 - Postgres is its own private Railway service, never in the app image. Railway doesn't order services, so a migration may finish after the new code starts. Railway settings are set in the dashboard, not a `railway.json`.
 - Config comes from appsettings plus environment variables (`Section__Key`); there's no `.env`. A new setting gets a key in `appsettings.json` (empty if secret), `dotnet user-secrets` locally, a Railway variable in production, and a row in the README's Configuration table.

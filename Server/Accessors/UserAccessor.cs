@@ -134,7 +134,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
 
     /// <summary>
     /// The usernames of those who have published a guide, once each and in alphabetical order. The search, which can be null, keeps
-    /// those containing it, ignoring case.
+    /// those starting with it, ignoring case.
     /// </summary>
     public async Task<List<string>> GetGuideAuthorsAsync(string? search, int take, CancellationToken cancellationToken)
     {
@@ -143,7 +143,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
 
     /// <summary>
     /// The usernames of those who have published a build, once each and in alphabetical order. The search, which can be null, keeps
-    /// those containing it, ignoring case.
+    /// those starting with it, ignoring case.
     /// </summary>
     public async Task<List<string>> GetBuildAuthorsAsync(string? search, int take, CancellationToken cancellationToken)
     {
@@ -161,8 +161,8 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
         IQueryable<User> named = users.AsNoTracking().Where(user => user.Username != null);
         if (search is not null)
         {
-            string pattern = search.ToLikePattern();
-            named = named.Where(user => EF.Functions.ILike(user.Username!, pattern, StringExtensions.LikeEscape));
+            string lowered = search.ToLowerInvariant();
+            named = named.Where(user => user.Username!.ToLower().StartsWith(lowered));
         }
 
         return await named

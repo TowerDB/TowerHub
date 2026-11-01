@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build the React client.
-FROM node:24-alpine AS client
+FROM node:24.22.0-alpine3.24 AS client
 WORKDIR /src/Client
 COPY Client/package.json Client/package-lock.json ./
 RUN npm ci
@@ -9,7 +9,7 @@ COPY Client/ ./
 RUN npm run build
 
 # Publish the API, with the built client in wwwroot.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS server
+FROM mcr.microsoft.com/dotnet/sdk:10.0.401 AS server
 WORKDIR /src
 COPY global.json ./
 COPY Server/Tower.Server.csproj Server/
@@ -18,7 +18,7 @@ COPY Server/ Server/
 COPY --from=client /src/Client/dist/ Server/wwwroot/
 RUN dotnet publish Server/Tower.Server.csproj -c Release -o /app --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.9
 WORKDIR /app
 # The hosting platform terminates HTTPS; trust its X-Forwarded-* headers.
 ENV ASPNETCORE_FORWARDEDHEADERS_ENABLED=true

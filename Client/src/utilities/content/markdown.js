@@ -15,7 +15,7 @@ const richMarkdown = new RegExp([
 const destinationGap = /(\]\(|\]:)[\s>]+/g;
 
 // Each word with an image, an embed or a link off this site in it, once.
-export function findRichMarkdown(markdown) {
+function findRichMarkdown(markdown) {
   const words = (markdown ?? '')
     .replaceAll('\\', '')
     .replace(destinationGap, '$1')

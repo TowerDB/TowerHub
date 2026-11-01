@@ -1,10 +1,10 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Builds;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Auth;
 using Tower.Server.Utilities.Cache;
 using Tower.Server.Utilities.Changelogs;
 
@@ -68,16 +68,12 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
     }
 
     /// <summary>Publishes a build under the signed-in user's username, locked to the current patch.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPost]
     public async Task<ActionResult<BuildDetails>> CreateAsync(BuildRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.CanPublish() || user.IsRestrictedFrom(request.Summary))
+        CurrentUser user = SignedInUser;
+        if (!user.CanPublish() || user.IsRestrictedFrom(request.Summary))
         {
             return NotFound();
         }
@@ -96,15 +92,11 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
     }
 
     /// <summary>Replaces the build's contents and locks it to the current patch. Its author and publish date stay the same.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<BuildDetails>> UpdateAsync(int id, BuildRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
         if (authorId is null || !user.CanManage(authorId.Value) || user.IsRestrictedFrom(request.Summary))
@@ -129,15 +121,11 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         return build;
     }
 
-    [Authorize]
+    [SignedIn]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
+        CurrentUser user = SignedInUser;
 
         int? authorId = await builds.GetAuthorIdAsync(id, cancellationToken);
         if (authorId is null || !user.CanManage(authorId.Value))

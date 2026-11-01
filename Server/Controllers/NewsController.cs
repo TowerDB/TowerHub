@@ -1,9 +1,9 @@
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities.Auth;
 using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Controllers;
@@ -42,16 +42,12 @@ public class NewsController(NewsAccessor news, UserAccessor userAccessor) : Towe
     }
 
     /// <summary>Publishes TowerHub's own news under TowerHub Official, whichever admin writes it.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPost]
     public async Task<ActionResult<NewsArticleDetails>> CreateAsync(ArticleRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.IsAdmin())
+        CurrentUser user = SignedInUser;
+        if (!user.IsAdmin())
         {
             return NotFound();
         }
@@ -67,16 +63,12 @@ public class NewsController(NewsAccessor news, UserAccessor userAccessor) : Towe
     }
 
     /// <summary>Replaces the contents of one of TowerHub's own articles. Its slug, author and publish date stay the same.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpPut("{id:int}")]
     public async Task<ActionResult<NewsArticleDetails>> UpdateAsync(int id, ArticleRequest request, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.IsAdmin() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
+        CurrentUser user = SignedInUser;
+        if (!user.IsAdmin() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
         {
             return NotFound();
         }
@@ -92,16 +84,12 @@ public class NewsController(NewsAccessor news, UserAccessor userAccessor) : Towe
     }
 
     /// <summary>Deletes one of TowerHub's own articles, and its comments with it.</summary>
-    [Authorize]
+    [SignedIn]
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteAsync(int id, CancellationToken cancellationToken)
     {
-        CurrentUser? user = await GetCurrentUserAsync(cancellationToken);
-        if (user is null)
-        {
-            return Unauthorized();
-        }
-        else if (!user.IsAdmin() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
+        CurrentUser user = SignedInUser;
+        if (!user.IsAdmin() || !await news.IsTowerHubArticleAsync(id, cancellationToken))
         {
             return NotFound();
         }

@@ -187,7 +187,7 @@ public class BuildsTests
     }
 
     [Test]
-    public async Task GetAuthors_ListsEveryoneWhoPublishedABuild_OnceEach_Alphabetically_ContainingTheSearch()
+    public async Task GetAuthors_ListsEveryoneWhoPublishedABuild_OnceEach_Alphabetically_StartingWithTheSearch()
     {
         User vaton = await AddUserAsync("Vaton");
         await AddBuildAsync(vaton, CurrentPatch);
@@ -197,12 +197,14 @@ public class BuildsTests
         using HttpClient client = CreateClient();
 
         List<string>? all = await client.GetFromJsonAsync<List<string>>("/api/builds/authors", Json);
-        List<string>? found = await client.GetFromJsonAsync<List<string>>("/api/builds/authors?search=%20AV%20", Json);
+        List<string>? found = await client.GetFromJsonAsync<List<string>>("/api/builds/authors?search=%20RA%20", Json);
+        List<string>? middle = await client.GetFromJsonAsync<List<string>>("/api/builds/authors?search=av", Json);
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(all, Is.EqualTo(new[] { "Ravah", "Vaton" }));
             Assert.That(found, Is.EqualTo(new[] { "Ravah" }));
+            Assert.That(middle, Is.Empty);
         }
     }
 
