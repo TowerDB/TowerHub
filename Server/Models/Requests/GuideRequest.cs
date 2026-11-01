@@ -3,8 +3,8 @@ using Tower.Server.Enums;
 
 namespace Tower.Server.Models.Requests;
 
-/// <summary>A guide to publish. Its category never changes, so editing it sends only an <see cref="ArticleRequest"/>.</summary>
-public record GuideRequest : ArticleRequest
+/// <summary>A guide to publish. Its category never changes, so editing it sends only a <see cref="GuideEditRequest"/>.</summary>
+public record GuideRequest : GuideEditRequest
 {
     public const string CategoryRule = "A guide needs a category.";
 

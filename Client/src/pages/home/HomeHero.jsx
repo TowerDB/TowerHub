@@ -1,7 +1,7 @@
 import { Box, Container, Typography } from '@mui/material';
 import { useId, useState } from 'react';
-import bannerSmall from '../../assets/hero-small.webp';
-import banner from '../../assets/hero.webp';
+import bannerSmall from '../../assets/artwork/concept-art-5.webp';
+import banner from '../../assets/artwork/hero.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
 

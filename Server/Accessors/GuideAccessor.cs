@@ -147,6 +147,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
                 Title = contents.Title,
                 Summary = contents.Summary,
                 Body = contents.Body,
+                Thumbnail = contents.Thumbnail,
                 IsPublished = isPublished,
                 PublishedAt = Time.GetUtcNow(),
             },
@@ -166,6 +167,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
                     .SetProperty(guide => guide.Title, contents.Title)
                     .SetProperty(guide => guide.Summary, contents.Summary)
                     .SetProperty(guide => guide.Body, contents.Body)
+                    .SetProperty(guide => guide.Thumbnail, contents.Thumbnail)
                     .SetProperty(guide => guide.UpdatedAt, now),
                 cancellationToken);
         guideCache.Remove(slug);
@@ -183,6 +185,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
                     .SetProperty(guide => guide.Title, contents.Title)
                     .SetProperty(guide => guide.Summary, contents.Summary)
                     .SetProperty(guide => guide.Body, contents.Body)
+                    .SetProperty(guide => guide.Thumbnail, contents.Thumbnail)
                     .SetProperty(guide => guide.IsPublished, true)
                     .SetProperty(guide => guide.PublishedAt, now)
                     .SetProperty(guide => guide.UpdatedAt, (DateTimeOffset?)null),

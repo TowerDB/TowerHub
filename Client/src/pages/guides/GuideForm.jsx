@@ -8,6 +8,7 @@ import { useArticle } from '../../utilities/hooks/useArticle';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useToast } from '../../utilities/hooks/useToast';
 import { GuideAutocomplete } from './GuideAutocomplete';
+import { GuideThumbnailPicker } from './GuideThumbnailPicker';
 import {
   getSectionTitles,
   getSubcategories,
@@ -106,6 +107,7 @@ function GuideHeader({ canChooseCategory, subcategories, onChoose }) {
           />
         )
       }
+      <GuideThumbnailPicker />
     </ArticleHeader>
   );
 }

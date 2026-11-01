@@ -1,4 +1,4 @@
-import fallbackImage from '../../assets/fallback.webp';
+import fallbackImage from '../../assets/artwork/fallback.webp';
 import towerNews from '../../assets/TowerNews.webp';
 import { formatDate } from './date';
 import { sortOptions } from './sort';

@@ -275,6 +275,7 @@ describe('GuidePage', () => {
         title: 'Ravah 201',
         summary: 'Getting started with Ravah.',
         body: ravah101.body,
+        thumbnail: '',
       });
       const loads = fetch.mock.calls.filter(([url, options]) => url === '/api/guides/ravah-101' && !options?.method);
       expect(loads).toHaveLength(1);

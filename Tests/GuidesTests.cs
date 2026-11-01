@@ -561,6 +561,86 @@ public class GuidesTests
     }
 
     [Test]
+    public async Task Create_SavesTheThumbnail_AndShowsItInTheListAndTheGuide()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", thumbnail = "eternal/dahla" });
+        GuideDetails? read = await client.GetFromJsonAsync<GuideDetails>(response.Headers.Location!.ToString(), Json);
+        using JsonDocument list = JsonDocument.Parse(await client.GetStringAsync("/api/guides"));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(read?.Thumbnail, Is.EqualTo("eternal/dahla"));
+            Assert.That(list.RootElement.GetProperty("items")[0].GetProperty("thumbnail").GetString(), Is.EqualTo("eternal/dahla"));
+        }
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    public async Task Create_LeavesTheThumbnailNull_WhenItIsEmptyOrLeftOut(string? thumbnail)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", thumbnail });
+        GuideDetails? read = await client.GetFromJsonAsync<GuideDetails>(response.Headers.Location!.ToString(), Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(read?.Thumbnail, Is.Null);
+        }
+    }
+
+    [TestCase("../secret")]
+    [TestCase("Eternal/Dahla")]
+    [TestCase("https://example.com/a.png")]
+    [TestCase("eternal/dahla/extra")]
+    [TestCase("eternal/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task Create_Returns400_ForAThumbnailThatIsNotAKey(string thumbnail)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", thumbnail });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task Update_ChangesTheThumbnail_AndAnEditThatSendsNoneClearsIt()
+    {
+        User author = await AddUserAsync("Ravah");
+        using HttpClient client = CreateClient(author);
+        await AddGuideAsync(author, "Ravah 101", Morning);
+        object edit = new { title = "Ravah 101", summary = "Summary", body = "Body" };
+
+        using HttpResponseMessage chosen = await client.PutAsJsonAsync("/api/guides/ravah-101", new { title = "Ravah 101", summary = "Summary", body = "Body", thumbnail = "map/floor-2" });
+        GuideDetails? withThumbnail = await chosen.Content.ReadFromJsonAsync<GuideDetails>(Json);
+        using HttpResponseMessage cleared = await client.PutAsJsonAsync("/api/guides/ravah-101", edit);
+        GuideDetails? withNone = await cleared.Content.ReadFromJsonAsync<GuideDetails>(Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(withThumbnail?.Thumbnail, Is.EqualTo("map/floor-2"));
+            Assert.That(withNone?.Thumbnail, Is.Null);
+        }
+    }
+
+    [Test]
+    public async Task SaveDraft_KeepsTheThumbnail()
+    {
+        User author = await AddUserAsync("Ravah");
+        using HttpClient client = CreateClient(author);
+        await AddGuideAsync(author, "Ravah 101", Morning, isPublished: false);
+
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/drafts/ravah-101", new { title = "Ravah 101", body = "Body", thumbnail = "artwork/concept-art-5" });
+        GuideDetails? saved = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
+
+        Assert.That(saved?.Thumbnail, Is.EqualTo("artwork/concept-art-5"));
+    }
+
+    [Test]
     public async Task Create_Returns400_WithNoCategory()
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));

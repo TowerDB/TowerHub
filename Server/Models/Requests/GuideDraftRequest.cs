@@ -20,4 +20,9 @@ public record GuideDraftRequest
     [Required(ErrorMessage = ArticleRequest.BodyRule)]
     [StringLength(ArticleRequest.MaxBodyLength, ErrorMessage = ArticleRequest.BodyRule)]
     public string Body { get; init; } = "";
+
+    /// <summary>The key of the image the guide's card shows. Left out for the fallback image.</summary>
+    [StringLength(GuideEditRequest.MaxThumbnailLength, ErrorMessage = GuideEditRequest.ThumbnailRule)]
+    [RegularExpression(GuideEditRequest.ThumbnailPattern, ErrorMessage = GuideEditRequest.ThumbnailRule)]
+    public string? Thumbnail { get; init; }
 }
