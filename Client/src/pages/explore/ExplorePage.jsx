@@ -50,8 +50,8 @@ export function ExplorePage() {
               order={3}
               Icon={PestControlIcon}
               Title="Monsters"
-              Tags={<Chip variant="label" label="Coming soon" size="small" />}
-              description="The monsters of Arkheron are coming soon."
+              description="Meet the monsters that roam the tower."
+              to="/explore/monsters"
             />
           </Box>
         </ExploreSection>

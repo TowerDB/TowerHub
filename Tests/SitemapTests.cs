@@ -93,7 +93,7 @@ public class SitemapTests
             Assert.That(slugs, Is.Not.Empty);
             Assert.That(itemSlugs, Is.Not.Empty);
             Assert.That(locations, Is.EquivalentTo(
-                new[] { "/", "/eternals", "/items", "/builds", "/guides", "/news", "/explore", "/explore/maps", "/explore/terminology", "/draft", "/privacy" }
+                new[] { "/", "/eternals", "/items", "/builds", "/guides", "/news", "/explore", "/explore/maps", "/explore/monsters", "/explore/terminology", "/draft", "/privacy" }
                     .Select(path => $"https://towerhub.io{path}")
                     .Concat(slugs.Select(slug => $"https://towerhub.io/eternals/{slug}"))
                     .Concat(itemSlugs.Select(slug => $"https://towerhub.io/items/{slug}"))
