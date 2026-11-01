@@ -70,7 +70,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     [HttpPost]
     public async Task<ActionResult<GuideDetails>> CreateAsync(GuideRequest request, CancellationToken cancellationToken)
     {
-        GuideContents contents = new(request.Title, request.Summary, request.Body);
+        GuideContents contents = new(request.Title, request.Summary, request.Body, request.Thumbnail);
         return await AddAsync(contents, request.Category!.Value, true, cancellationToken);
     }
 
@@ -79,14 +79,14 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     [HttpPost("drafts")]
     public async Task<ActionResult<GuideDetails>> CreateDraftAsync(NewGuideDraftRequest request, CancellationToken cancellationToken)
     {
-        GuideContents contents = new(request.Title, request.Summary, request.Body);
+        GuideContents contents = new(request.Title, request.Summary, request.Body, request.Thumbnail);
         return await AddAsync(contents, request.Category!.Value, false, cancellationToken);
     }
 
     /// <summary>Replaces the contents of a published guide, whose author and publish date stay the same, or publishes a draft with them.</summary>
     [SignedIn]
     [HttpPut("{slug}")]
-    public async Task<ActionResult<GuideDetails>> UpdateAsync(string slug, ArticleRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<GuideDetails>> UpdateAsync(string slug, GuideEditRequest request, CancellationToken cancellationToken)
     {
         CurrentUser user = SignedInUser;
 
@@ -96,7 +96,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
             return NotFound();
         }
 
-        GuideContents contents = new(request.Title, request.Summary, request.Body);
+        GuideContents contents = new(request.Title, request.Summary, request.Body, request.Thumbnail);
         if (owner.IsPublished)
         {
             await guides.UpdateAsync(slug, contents, cancellationToken);
@@ -128,7 +128,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
             return NotFound();
         }
 
-        await guides.UpdateAsync(slug, new GuideContents(request.Title, request.Summary, request.Body), cancellationToken);
+        await guides.UpdateAsync(slug, new GuideContents(request.Title, request.Summary, request.Body, request.Thumbnail), cancellationToken);
         GuideDetails? guide = await guides.GetAsync(slug, user, cancellationToken);
         if (guide is null)
         {

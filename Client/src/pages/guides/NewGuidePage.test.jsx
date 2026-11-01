@@ -587,6 +587,7 @@ describe('NewGuidePage', () => {
       title: 'Vaton 101',
       summary: 'Getting started.',
       body: `## ${sectionTitle}\n\nPlay safe.`,
+      thumbnail: '',
       category: 'Community',
     });
   });
@@ -604,6 +605,30 @@ describe('NewGuidePage', () => {
       body: 'Play safe.',
       category: 'Community',
     });
+  });
+
+  it('publishes with the thumbnail chosen last', async () => {
+    await renderFreeform({ 'POST /api/guides': ok(ravah101, 201) });
+
+    fill('Title', 'Ranked basics');
+    fill('Summary', 'What to know first.');
+    fill('Body', 'Play safe.');
+    await choose('Thumbnail', 'Dahla');
+    await choose('Thumbnail', 'Floor 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+    await screen.findByText('Guide ravah-101');
+    expect(sentBody('POST', '/api/guides')).toMatchObject({ thumbnail: 'map/floor-2' });
+  });
+
+  it('shows a larger image in a tooltip when hovering a thumbnail option', async () => {
+    await renderFreeform();
+
+    fireEvent.mouseDown(await picker('Thumbnail'));
+    fireEvent.mouseOver(await screen.findByRole('option', { name: /^Floor 2/ }));
+
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip.querySelector('img')).toBeInTheDocument();
   });
 
   it('needs every required section to publish an admin\'s General guide, in that category', async () => {
@@ -677,6 +702,7 @@ describe('NewGuidePage', () => {
       title: 'Ranked basics',
       summary: '',
       body: 'Play safe.',
+      thumbnail: '',
       category: 'Community',
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Draft saved');

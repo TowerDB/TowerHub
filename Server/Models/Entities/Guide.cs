@@ -12,6 +12,8 @@ public class Guide : ISortable, ISlugged
     public required string Title { get; set; }
     public required string Summary { get; set; }
     public required string Body { get; set; }
+    /// <summary>The key of the site image its card shows. Null for the fallback image.</summary>
+    public string? Thumbnail { get; set; }
     /// <summary>False for a draft, which only its author sees.</summary>
     public bool IsPublished { get; set; } = true;
     /// <summary>When a draft was started, until publishing it sets the real date.</summary>

@@ -24,6 +24,7 @@ public static class GuideExtensions
             guide.Category,
             guide.PublishedAt,
             guide.UpdatedAt,
+            guide.Thumbnail,
             ReadingTime.Minutes(guide.Body)));
     }
 
@@ -41,6 +42,7 @@ public static class GuideExtensions
             guide.IsPublished,
             guide.PublishedAt,
             guide.UpdatedAt,
+            guide.Thumbnail,
             ReadingTime.Minutes(guide.Body),
             guide.Body,
             false,

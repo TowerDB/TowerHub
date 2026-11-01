@@ -5,9 +5,10 @@ import { getRichMarkdownError } from '../content/markdown';
 
 const requiredError = 'This is required.';
 // What's chosen rather than written, which is no loss to leave and nothing to save.
-const choices = ['category', 'subcategory'];
+const requiredChoices = ['category', 'subcategory'];
+const choices = [...requiredChoices, 'thumbnail'];
 // Needed to save even a draft, while the rest is needed only to publish.
-export const draftInputs = ['title', ...choices];
+export const draftInputs = ['title', ...requiredChoices];
 
 // A saved article's text by input. A body that doesn't fit `sectionTitles`, or has none as news
 // doesn't, stays whole, as the untitled section's text. Header inputs have lowercase names, as a
@@ -18,7 +19,12 @@ function getSavedValues(article, sectionTitles) {
   }
 
   const texts = sectionTitles && splitSections(article.body, sectionTitles);
-  return { title: article.title, summary: article.summary, ...(texts ?? { body: article.body }) };
+  return {
+    title: article.title,
+    summary: article.summary,
+    thumbnail: article.thumbnail ?? '',
+    ...(texts ?? { body: article.body }),
+  };
 }
 
 function sanitize({ name, sanitizers }, values) {
@@ -124,7 +130,7 @@ export function useArticle(article, { sectionTitles, isRestricted = false } = {}
     values,
     errors,
     body,
-    contents: { title: texts.title, summary: texts.summary, body },
+    contents: { title: texts.title, summary: texts.summary, body, thumbnail: texts.thumbnail },
     isChanged,
     hasContent,
     register,
