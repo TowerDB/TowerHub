@@ -185,7 +185,7 @@ describe('GuidePage', () => {
   });
 
   it('says so in a toast when the guide can\'t be loaded', async () => {
-    renderPage({ guides: { 'ravah-101': () => Promise.resolve(new Response(null, { status: 500 })) } });
+    renderPage({ guides: { 'ravah-101': () => Promise.resolve(new Response(null, { status: 400 })) } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
   });

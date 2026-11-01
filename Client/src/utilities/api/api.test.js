@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { api, setSignedOutHandler } from './api';
+import { api, setErrorHandler, setSignedOutHandler } from './api';
 
 const errorMessage = 'Something went wrong. Try again later.';
 
@@ -59,6 +59,22 @@ describe('api', () => {
     stubFetch(Promise.resolve(new Response('Bad gateway', { status: 502 })));
 
     await expect(api.guides.create({})).rejects.toThrow(errorMessage);
+  });
+
+  it('shows a toast for a refusal but not for a server error', async () => {
+    const showError = vi.fn();
+    setErrorHandler(showError);
+
+    stubFetch(Promise.resolve(new Response(null, { status: 400 })));
+    await expect(api.guides.create({})).rejects.toThrow(errorMessage);
+    expect(showError).toHaveBeenCalledWith(errorMessage);
+
+    showError.mockClear();
+    stubFetch(Promise.resolve(new Response(null, { status: 500 })));
+    await expect(api.guides.create({})).rejects.toThrow(errorMessage);
+    expect(showError).not.toHaveBeenCalled();
+
+    setErrorHandler(null);
   });
 
   it('throws the fallback message when the request never reaches the API', async () => {

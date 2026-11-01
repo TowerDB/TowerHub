@@ -17,7 +17,8 @@ export function setSignedOutHandler(handler) {
 
 // A failed request shows its message through the error handler, then throws it so the caller can
 // reset its state. `expected` lists statuses the caller handles itself, which show nothing, and
-// an aborted request shows nothing either.
+// an aborted request shows nothing either. A server error (5xx) shows nothing, as the user can't
+// act on it.
 async function request(path, { method, body, signal, expected = [] }) {
   let response;
   try {
@@ -49,7 +50,8 @@ async function request(path, { method, body, signal, expected = [] }) {
 }
 
 function fail(error, signal, expected) {
-  if (!signal?.aborted && !expected.includes(error.status)) {
+  const isServerError = error.status >= 500;
+  if (!signal?.aborted && !isServerError && !expected.includes(error.status)) {
     onError?.(error.message);
   }
 

@@ -57,7 +57,7 @@ describe('EternalsPage', () => {
   });
 
   it('shows a toast when the eternals can\'t be loaded', async () => {
-    renderPage(Promise.resolve(new Response(null, { status: 500 })));
+    renderPage(Promise.resolve(new Response(null, { status: 400 })));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();

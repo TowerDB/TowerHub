@@ -710,7 +710,7 @@ describe('NewGuidePage', () => {
   });
 
   it('keeps what was written when a draft can\'t be saved', async () => {
-    await renderFreeform({ 'POST /api/guides/drafts': status(500) });
+    await renderFreeform({ 'POST /api/guides/drafts': status(400) });
     fill('Title', 'Ranked basics');
     fill('Body', 'Play safe.');
 

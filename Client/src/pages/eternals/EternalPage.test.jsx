@@ -258,7 +258,7 @@ describe('EternalPage', () => {
   });
 
   it('shows a toast when the game data can\'t be loaded', async () => {
-    renderPage('ravah', Promise.resolve(new Response(null, { status: 500 })));
+    renderPage('ravah', Promise.resolve(new Response(null, { status: 400 })));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
