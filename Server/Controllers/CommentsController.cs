@@ -67,8 +67,13 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
             replyToId = parent.ParentId is null ? null : request.ParentId;
         }
 
-        int id = await comments.CreateAsync(target, targetId, parentId, replyToId, user.Id, request.Body, cancellationToken);
-        CommentDetails? comment = await comments.GetAsync(target, targetId, id, user, cancellationToken);
+        int? id = await comments.CreateAsync(target, targetId, parentId, replyToId, user.Id, request.Body, cancellationToken);
+        if (id is null)
+        {
+            return NotFound();
+        }
+
+        CommentDetails? comment = await comments.GetAsync(target, targetId, id.Value, user, cancellationToken);
         return Created($"/api/comments/{target.ToString().ToLowerInvariant()}/{targetId}", comment);
     }
 

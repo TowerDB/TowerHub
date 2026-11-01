@@ -35,9 +35,8 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
         }
 
         int total = await guides.CountAsync(cancellationToken);
-        int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
         List<GuideSummary> items = await Sorted(guides, sort)
-            .Skip(skip)
+            .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .SelectSummaries()
             .ToListAsync(cancellationToken);
@@ -122,20 +121,19 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
     /// <summary>Saves a new guide, as a draft or published now, and returns its slug.</summary>
     public async Task<string> CreateAsync(GuideContents contents, GuideCategory category, int authorId, bool isPublished, CancellationToken cancellationToken)
     {
-        HashSet<string> slugs = await db.Guides.GetTakenSlugsAsync(contents.Title, GuideExtensions.FallbackSlug, GuideExtensions.ReservedSlugs, cancellationToken);
-        Guide guide = new()
-        {
-            Slug = Slugs.Claim(contents.Title, slugs, GuideExtensions.FallbackSlug),
-            AuthorId = authorId,
-            Category = category,
-            Title = contents.Title,
-            Summary = contents.Summary,
-            Body = contents.Body,
-            IsPublished = isPublished,
-            PublishedAt = Time.GetUtcNow(),
-        };
-        db.Guides.Add(guide);
-        await db.SaveChangesAsync(cancellationToken);
+        Guide guide = await db.AddWithClaimedSlugAsync(
+            async token => new Guide
+            {
+                Slug = Slugs.Claim(contents.Title, await db.Guides.GetTakenSlugsAsync(contents.Title, GuideExtensions.FallbackSlug, GuideExtensions.ReservedSlugs, token), GuideExtensions.FallbackSlug),
+                AuthorId = authorId,
+                Category = category,
+                Title = contents.Title,
+                Summary = contents.Summary,
+                Body = contents.Body,
+                IsPublished = isPublished,
+                PublishedAt = Time.GetUtcNow(),
+            },
+            cancellationToken);
         return guide.Slug;
     }
 

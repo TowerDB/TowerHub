@@ -22,7 +22,7 @@ public class ReportAccessor(TowerDbContext db, TimeProvider time)
             .ThenByDescending(tally => tally.LastReportedAt)
             .ThenBy(tally => tally.Target)
             .ThenBy(tally => tally.TargetId)
-            .Skip((page - 1) * PageSize)
+            .Skip(Paging.Offset(page, PageSize))
             .Take(PageSize)
             .SelectReportedContent()
             .ToListAsync(cancellationToken);
@@ -76,7 +76,15 @@ public class ReportAccessor(TowerDbContext db, TimeProvider time)
         report.ReporterId = reporterId;
         report.ReportedAt = time.GetUtcNow();
         db.Add(report);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation() || exception.IsForeignKeyViolation())
+        {
+            // Either the same user's report got in first, or the target was deleted. Neither leaves anything to record.
+            db.ChangeTracker.Clear();
+        }
     }
 
     /// <summary>Deletes every report of the guide, build or comment, which itself stays as it is.</summary>

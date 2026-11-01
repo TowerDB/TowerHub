@@ -3,6 +3,7 @@ using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
+using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
@@ -43,7 +44,7 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
         List<CommentDetails> comments = await topLevel
             .OrderByDescending(comment => comment.PublishedAt)
             .ThenByDescending(comment => comment.Id)
-            .Skip((page - 1) * PageSize)
+            .Skip(Paging.Offset(page, PageSize))
             .Take(PageSize)
             .Select(Expressions.ToCommentDetails)
             .ToListAsync(cancellationToken);
@@ -123,8 +124,11 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
             .SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>Publishes the comment now and returns its Id. The parent is null for a top-level comment.</summary>
-    public async Task<int> CreateAsync(CommentTarget target, int targetId, int? parentId, int? replyToId, int authorId, string body, CancellationToken cancellationToken)
+    /// <summary>
+    /// Publishes the comment now and returns its Id. The parent is null for a top-level comment. Null when the target or a
+    /// comment it answers was deleted in the meantime.
+    /// </summary>
+    public async Task<int?> CreateAsync(CommentTarget target, int targetId, int? parentId, int? replyToId, int authorId, string body, CancellationToken cancellationToken)
     {
         string text = body.Trim();
         DateTimeOffset now = time.GetUtcNow();
@@ -139,7 +143,16 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
         comment.AuthorId = authorId;
         comment.PublishedAt = now;
         db.Add(comment);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsForeignKeyViolation())
+        {
+            db.ChangeTracker.Clear();
+            return null;
+        }
+
         return comment.Id;
     }
 

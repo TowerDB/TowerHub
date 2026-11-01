@@ -86,11 +86,11 @@ public class UserAccessorTests
     {
         int id = await NewUserAsync(76561198000000001);
 
-        bool result = await _users.SetUsernameAsync(id, "Ravah", CancellationToken.None);
+        SetUsernameResult result = await _users.SetUsernameAsync(id, "Ravah", CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.True);
+            Assert.That(result, Is.EqualTo(SetUsernameResult.Set));
             Assert.That((await _users.GetCurrentAsync(id, CancellationToken.None))?.Username, Is.EqualTo("Ravah"));
         }
     }
@@ -127,12 +127,27 @@ public class UserAccessorTests
         int id = await NewUserAsync(76561198000000001);
         await _users.SetUsernameAsync(id, "Ravah", CancellationToken.None);
 
-        bool result = await _users.SetUsernameAsync(id, "Vaton", CancellationToken.None);
+        SetUsernameResult result = await _users.SetUsernameAsync(id, "Vaton", CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(result, Is.False);
+            Assert.That(result, Is.EqualTo(SetUsernameResult.AlreadySet));
             Assert.That((await _users.GetCurrentAsync(id, CancellationToken.None))?.Username, Is.EqualTo("Ravah"));
+        }
+    }
+
+    [Test]
+    public async Task SetUsername_ReportsTaken_WhenSomeoneElseHasItInAnyCase()
+    {
+        await _users.SetUsernameAsync(await NewUserAsync(76561198000000001), "Ravah", CancellationToken.None);
+        int other = await NewUserAsync(76561198000000002);
+
+        SetUsernameResult result = await _users.SetUsernameAsync(other, "rAVAH", CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(result, Is.EqualTo(SetUsernameResult.Taken));
+            Assert.That((await _users.GetCurrentAsync(other, CancellationToken.None))?.Username, Is.Null);
         }
     }
 

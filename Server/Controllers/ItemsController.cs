@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Enums;
 using Tower.Server.Models.Items;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
 using Tower.Server.Utilities.Extensions;
 
@@ -29,8 +30,7 @@ public class ItemsController(GameDataCache cache) : ControllerBase
 
         GameData game = await cache.GetAsync(cancellationToken);
         List<ItemDetails> matching = game.Items.Matching(filters).ToList();
-        int skip = (int)Math.Min((long)(pageNumber - 1) * size, int.MaxValue);
-        List<ItemSummary> items = matching.Skip(skip).Take(size).Select(item => item.ToSummary(game.Eternals)).ToList();
+        List<ItemSummary> items = matching.Skip(Paging.Offset(pageNumber, size)).Take(size).Select(item => item.ToSummary(game.Eternals)).ToList();
         return new PagedResults<ItemSummary>(items, matching.Count);
     }
 

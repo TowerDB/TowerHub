@@ -97,7 +97,24 @@ app.UseExceptionHandler();
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
+    app.UseHsts();
 }
+
+// frame-ancestors (with X-Frame-Options for old browsers) stops another site framing this one to trick a signed-in
+// admin into clicking Ban or Dismiss. Scripts come only from this site; styles allow inline because MUI injects them.
+// Images allow any https address, since users link images in Markdown, and data: for the small files Vite inlines.
+const string contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    + "img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; "
+    + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+app.Use(async (context, next) =>
+{
+    context.Response.Headers.ContentSecurityPolicy = contentSecurityPolicy;
+    context.Response.Headers.XFrameOptions = "DENY";
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.Append("Referrer-Policy", "strict-origin-when-cross-origin");
+
+    await next();
+});
 
 app.UseAuthentication();
 // Before authorization, so signed-out writes that get a 401 still count.

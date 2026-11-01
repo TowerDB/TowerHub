@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
+using Tower.Server.Enums;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities.Auth;
@@ -60,7 +61,13 @@ public class UsersController(UserAccessor userAccessor) : TowerController(userAc
         {
             return Problem(statusCode: StatusCodes.Status409Conflict, detail: "That username is taken.");
         }
-        else if (!await Users.SetUsernameAsync(user.Id, request.Username, cancellationToken))
+
+        SetUsernameResult result = await Users.SetUsernameAsync(user.Id, request.Username, cancellationToken);
+        if (result == SetUsernameResult.Taken)
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict, detail: "That username is taken.");
+        }
+        else if (result == SetUsernameResult.AlreadySet)
         {
             return Problem(statusCode: StatusCodes.Status403Forbidden, detail: "A username can't be changed once it's set.");
         }

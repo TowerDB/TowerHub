@@ -77,9 +77,8 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         }
 
         int total = await builds.CountAsync(cancellationToken);
-        int skip = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
         List<BuildRow> rows = await Sorted(builds, sort)
-            .Skip(skip)
+            .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .SelectRows()
             .ToListAsync(cancellationToken);
@@ -124,25 +123,24 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
     public async Task<int> CreateAsync(BuildRequest request, BuildItems items, int patchId, int authorId, CancellationToken cancellationToken)
     {
         string name = request.Name.Trim();
-        HashSet<string> slugs = await db.Builds.GetTakenSlugsAsync(name, BuildExtensions.FallbackSlug, BuildExtensions.ReservedSlugs, cancellationToken);
-        Build build = new()
-        {
-            Slug = Slugs.Claim(name, slugs, BuildExtensions.FallbackSlug),
-            AuthorId = authorId,
-            PatchId = patchId,
-            Name = name,
-            Summary = request.Summary.Trim(),
-            CrownId = items.Crown,
-            AmuletId = items.Amulet,
-            FirstWeaponId = items.FirstWeapon,
-            SecondWeaponId = items.SecondWeapon,
-            AnchorId = items.Anchor,
-            ConsumableId = items.Consumable,
-            PublishedAt = Time.GetUtcNow(),
-            Tags = TagsOf(request).Select(tag => new BuildTag { Tag = tag }).ToList(),
-        };
-        db.Builds.Add(build);
-        await db.SaveChangesAsync(cancellationToken);
+        Build build = await db.AddWithClaimedSlugAsync(
+            async token => new Build
+            {
+                Slug = Slugs.Claim(name, await db.Builds.GetTakenSlugsAsync(name, BuildExtensions.FallbackSlug, BuildExtensions.ReservedSlugs, token), BuildExtensions.FallbackSlug),
+                AuthorId = authorId,
+                PatchId = patchId,
+                Name = name,
+                Summary = request.Summary.Trim(),
+                CrownId = items.Crown,
+                AmuletId = items.Amulet,
+                FirstWeaponId = items.FirstWeapon,
+                SecondWeaponId = items.SecondWeapon,
+                AnchorId = items.Anchor,
+                ConsumableId = items.Consumable,
+                PublishedAt = Time.GetUtcNow(),
+                Tags = TagsOf(request).Select(tag => new BuildTag { Tag = tag }).ToList(),
+            },
+            cancellationToken);
         return build.Id;
     }
 
