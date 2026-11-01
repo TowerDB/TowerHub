@@ -174,7 +174,7 @@ describe('ItemPage', () => {
     const feed = await screen.findByRole('region', { name: 'Builds' });
     expect(await within(feed).findByRole('heading', { name: 'Shadow Hunter' })).toBeInTheDocument();
     expect(fetch).toHaveBeenCalledWith(
-      '/api/builds?item=ringblade&sort=trending&pageSize=3',
+      '/api/builds?item=ringblade&sort=trending&pageSize=5',
       expect.anything(),
     );
     expect(within(feed).getByRole('button', { name: 'Trending' })).toHaveAttribute('aria-pressed', 'true');

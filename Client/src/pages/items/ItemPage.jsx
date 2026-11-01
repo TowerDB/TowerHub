@@ -17,8 +17,7 @@ import { ItemPageHeader } from './ItemPageHeader';
 import { getItemVideo } from '../../utilities/game/gameArt';
 
 const feedSize = 4;
-// Phones and tablets show fewer, so the feed stays short.
-const compactFeedSize = 3;
+const mobileFeedSize = 5;
 
 export function ItemPage() {
   const theme = useTheme();
@@ -61,7 +60,7 @@ export function ItemPage() {
                   title="Builds"
                   to={`/builds?item=${encodeURIComponent(slug)}`}
                   count={feedSize}
-                  compactCount={compactFeedSize}
+                  mobileCount={mobileFeedSize}
                   initialSort="trending"
                   loadingLabel="Loading builds"
                   list={(query, signal) => api.builds.list({ ...query, item: slug }, signal)}

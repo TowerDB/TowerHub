@@ -7,8 +7,7 @@ import { getNewsCard, newsSorts } from '../../utilities/content/news';
 import { HomeHero } from './HomeHero';
 
 const feedSize = 4;
-// Phones and tablets show fewer, so each feed stays short.
-const compactFeedSize = 3;
+const mobileFeedSize = 5;
 
 export function HomePage() {
   const styles = getStyles();
@@ -22,7 +21,7 @@ export function HomePage() {
           title="Latest News"
           to="/news"
           count={feedSize}
-          compactCount={compactFeedSize}
+          mobileCount={mobileFeedSize}
           sortOptions={newsSorts}
           list={api.news.list}
           getKey={(article) => article.slug}
@@ -32,7 +31,7 @@ export function HomePage() {
           title="Latest Builds"
           to="/builds"
           count={feedSize}
-          compactCount={compactFeedSize}
+          mobileCount={mobileFeedSize}
           list={api.builds.list}
           getKey={(build) => build.id}
           getCard={(build) => ({ build })}
@@ -42,7 +41,7 @@ export function HomePage() {
           title="Latest Guides"
           to="/guides"
           count={feedSize}
-          compactCount={compactFeedSize}
+          mobileCount={mobileFeedSize}
           list={api.guides.list}
           getKey={(guide) => guide.id}
           getCard={getGuideCard}
