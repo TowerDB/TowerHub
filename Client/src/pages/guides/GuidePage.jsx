@@ -1,5 +1,5 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { Box, Button, Divider, Link, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Button, Divider, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArticleControls } from '../../components/articles/ArticleControls';
 import { ReportButton } from '../../components/buttons/ReportButton';
@@ -7,6 +7,7 @@ import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
 import { PageMeta } from '../../components/layout/PageMeta';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
+import { UserLink } from '../../components/users/UserLink';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { canReport } from '../../utilities/content/permissions';
 import { api } from '../../utilities/api/api';
@@ -124,7 +125,7 @@ function GuideArticle({ guide }) {
         }
       </Typography>
       <Typography variant="overline" component="p" sx={styles.byline}>
-        <Link component={RouterLink} to={`/users/${guide.authorId}`} color="inherit">{guide.author}</Link>
+        <UserLink id={guide.authorId} name={guide.author} role={guide.authorRole} />
         <Box component="span" aria-hidden="true"> - </Box>
         {guide.readingMinutes} min read
       </Typography>

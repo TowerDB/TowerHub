@@ -1,7 +1,6 @@
 import ReplyIcon from '@mui/icons-material/ReplyOutlined';
-import { Avatar, Box, Button, ButtonBase, Collapse, Link, Stack, Typography } from '@mui/material';
+import { Avatar, Box, Button, ButtonBase, Collapse, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
-import { Link as RouterLink } from 'react-router';
 import { formatNumericDate, toIsoDate } from '../../utilities/content/date';
 import { canReport } from '../../utilities/content/permissions';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
@@ -9,6 +8,7 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { fade, highlight } from '../../utilities/theme/motion';
 import { ReportButton } from '../buttons/ReportButton';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog';
+import { UserLink } from '../users/UserLink';
 import { CommentForm } from './CommentForm';
 
 export function CommentItem({
@@ -63,9 +63,7 @@ export function CommentItem({
       />
       <Stack sx={styles.content}>
         <Typography variant="overline" component="p" sx={styles.meta}>
-          <Link component={RouterLink} to={`/users/${comment.authorId}`} color="inherit">
-            {comment.author}
-          </Link>
+          <UserLink id={comment.authorId} name={comment.author} role={comment.authorRole} />
           <Box component="span" aria-hidden="true" sx={styles.divider}>|</Box>
           <Box component="span" sx={styles.date}>
             <time dateTime={toIsoDate(comment.publishedAt)}>

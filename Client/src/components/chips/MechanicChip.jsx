@@ -5,8 +5,9 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 
 // A mechanic's name, with its glossary definition in a tooltip that opens on hover, focus or tap.
 // A tap keeps it open until the next tap elsewhere, instead of MUI's touch timeout.
-// One unlocked past level 1 is marked with that level.
-export function MechanicChip({ mechanic }) {
+// One unlocked past level 1 is marked with that level. It's a list item unless `component` says
+// otherwise, such as a span in running text.
+export function MechanicChip({ mechanic, component = 'li' }) {
   const theme = useTheme();
   const styles = getStyles(theme, mechanic.unlockedAtLevel);
   const isUnlockedLater = mechanic.unlockedAtLevel > 1;
@@ -48,7 +49,7 @@ export function MechanicChip({ mechanic }) {
         disableTouchListener
       >
         <Chip
-          component="li"
+          component={component}
           label={label}
           size="small"
           tabIndex={0}

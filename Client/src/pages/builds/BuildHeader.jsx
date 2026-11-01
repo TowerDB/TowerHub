@@ -1,7 +1,7 @@
-import { Box, Chip, Link, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router';
+import { Box, Chip, Typography } from '@mui/material';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { ShareButton } from '../../components/buttons/ShareButton';
+import { UserLink } from '../../components/users/UserLink';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
@@ -20,7 +20,7 @@ export function BuildHeader({ build, rating }) {
       </Box>
       <Typography variant="overline" component="p" sx={entrance(theme, 3)}>
         Created by:{' '}
-        <Link component={RouterLink} to={`/users/${build.authorId}`} color="inherit">{build.author}</Link>
+        <UserLink id={build.authorId} name={build.author} role={build.authorRole} />
       </Typography>
       {
         build.tags.length > 0 && (

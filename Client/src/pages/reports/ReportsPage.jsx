@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { StackSkeleton } from '../../components/skeletons/StackSkeleton';
+import { UserLink } from '../../components/users/UserLink';
 import { api } from '../../utilities/api/api';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
 import { isAdmin } from '../../utilities/content/permissions';
@@ -145,9 +146,7 @@ function ReportedItem({ item, order, onDismiss, onDelete }) {
         />
         <Box sx={styles.byline}>
           <Typography variant="overline" component="p" sx={styles.meta}>
-            <Link component={RouterLink} to={`/users/${item.authorId}`} color="inherit">
-              {item.author}
-            </Link>
+            <UserLink id={item.authorId} name={item.author} />
             <Box component="span" aria-hidden="true" sx={styles.divider}>|</Box>
             {kind.label}
           </Typography>

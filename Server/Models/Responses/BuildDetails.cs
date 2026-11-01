@@ -5,6 +5,7 @@ namespace Tower.Server.Models.Responses;
 /// <summary>A whole build, with its items as they were in the patch it's locked to.</summary>
 /// <param name="Summary">Markdown.</param>
 /// <param name="Author">The author's username.</param>
+/// <param name="AuthorRole">Shown beside the author's name.</param>
 /// <param name="Tags">In the order the Tag enum declares them.</param>
 /// <param name="Patch">The version of the patch the build is locked to, which was current when it was last saved.</param>
 /// <param name="UpdatedAt">Null until the build is edited.</param>
@@ -28,6 +29,7 @@ public record BuildDetails(
     string Summary,
     int AuthorId,
     string Author,
+    Role AuthorRole,
     List<Tag> Tags,
     string Patch,
     DateTimeOffset PublishedAt,

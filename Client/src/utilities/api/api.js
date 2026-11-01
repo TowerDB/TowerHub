@@ -101,6 +101,11 @@ export const api = {
     list: (signal) => request('/api/mechanics', {
       signal,
     }),
+    // One glossary term by its slug as { name, definition }; a 404 is for the caller to handle.
+    get: (slug, signal) => request(`/api/mechanics/${encodeURIComponent(slug)}`, {
+      signal,
+      expected: [404],
+    }),
   },
 
   guides: {

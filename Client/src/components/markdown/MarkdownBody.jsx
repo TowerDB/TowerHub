@@ -13,6 +13,7 @@ import { MarkdownBuild } from './MarkdownBuild';
 import { MarkdownLink } from './MarkdownLink';
 import { MarkdownItem } from './MarkdownItem';
 import { MarkdownList } from './MarkdownList';
+import { MarkdownMechanic } from './MarkdownMechanic';
 import { MarkdownParagraph } from './MarkdownParagraph';
 import { MarkdownQuote } from './MarkdownQuote';
 import { MarkdownRule } from './MarkdownRule';
@@ -37,6 +38,7 @@ const components = {
   'pre': MarkdownCodeBlock,
   'item-embed': MarkdownItem,
   'build-embed': MarkdownBuild,
+  'mechanic-embed': MarkdownMechanic,
 };
 
 export function MarkdownBody({ markdown }) {

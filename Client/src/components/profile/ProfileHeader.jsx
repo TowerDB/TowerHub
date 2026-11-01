@@ -1,6 +1,7 @@
 import { Alert, Avatar, Box, Skeleton, Typography } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
+import { RoleBadge } from '../users/RoleBadge';
 import { UsernameForm } from './UsernameForm';
 
 // A user page needs a username, so only the signed-in user can be without one, and they choose it
@@ -21,7 +22,12 @@ export function ProfileHeader({ user, children }) {
       <Box sx={styles.identity}>
         {
           user.username
-            ? <Typography variant="h1" sx={styles.username}>{user.username}</Typography>
+            ? (
+                <Typography variant="h1" sx={styles.username}>
+                  {user.username}
+                  <RoleBadge role={user.role} sx={styles.badge} />
+                </Typography>
+              )
             : <UsernameForm />
         }
         {user.isBanned && <Alert severity="error" sx={styles.banned}>This user is banned.</Alert>}
@@ -66,6 +72,11 @@ function getStyles(theme) {
     },
     username: {
       overflowWrap: 'anywhere',
+    },
+    // The heading is much larger than the text the badge is sized for elsewhere.
+    badge: {
+      ml: 1,
+      fontSize: '0.85em',
     },
     // Only as wide as its message.
     banned: {
