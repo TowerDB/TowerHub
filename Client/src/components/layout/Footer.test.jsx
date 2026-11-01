@@ -39,6 +39,14 @@ describe('Footer', () => {
     expect(link).toHaveAttribute('target', '_blank');
   });
 
+  it('links Support Us to Patreon in a new tab', () => {
+    renderFooter();
+
+    const link = screen.getByRole('link', { name: 'Support Us' });
+    expect(link).toHaveAttribute('href', 'https://www.patreon.com/cw/TowerHub');
+    expect(link).toHaveAttribute('target', '_blank');
+  });
+
   it('links Contact to the support email in the same tab', () => {
     renderFooter();
 
