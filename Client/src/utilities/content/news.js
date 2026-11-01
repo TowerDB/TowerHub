@@ -1,5 +1,5 @@
 import fallbackImage from '../../assets/fallback.webp';
-import towerBackground from '../../assets/TowerBackground.webp';
+import towerNews from '../../assets/TowerNews.webp';
 import { formatDate } from './date';
 import { sortOptions } from './sort';
 
@@ -14,9 +14,9 @@ export const categories = {
 };
 
 // Steam's cover art when the article has some. TowerHub's own articles never do, so they show the
-// tower.
+// news banner.
 export function getCoverImage(article) {
-  const placeholder = article.author === towerHubOfficial ? towerBackground : fallbackImage;
+  const placeholder = article.author === towerHubOfficial ? towerNews : fallbackImage;
   return article.imageUrl || placeholder;
 }
 
@@ -27,7 +27,7 @@ export const newsSorts = sortOptions.filter((option) => option.value !== 'top');
 export function getNewsCard(article) {
   return {
     to: `/news/${article.slug}`,
-    imageUrl: article.imageUrl,
+    imageUrl: article.imageUrl || (article.author === towerHubOfficial ? towerNews : undefined),
     overline: `${categories[article.category]} - ${formatDate(article.publishedAt)}`,
     title: article.title,
     summary: article.summary,

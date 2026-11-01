@@ -25,7 +25,9 @@ export function MonstersPage() {
   return (
     <SectionHubPage title="Monsters" description="Every monster you will encounter in the tower.">
       <Box sx={styles.list}>
-        {monsters.map((monster, index) => <MonsterSection key={monster.name} monster={monster} index={index} />)}
+        {monsters.map((monster, index) => (
+          <MonsterSection key={monster.name} monster={monster} index={index} />
+        ))}
       </Box>
     </SectionHubPage>
   );
@@ -71,7 +73,8 @@ function getStyles(theme, isRevealed, color = theme.palette.primary.main) {
       pt: { xs: 2, md: 6 },
       pb: { xs: 3, md: 5 },
     },
-    // Every other monster flips to the right. The art sits at the outer edge and spills toward the text.
+    // Every other monster flips to the right. The art sits at the outer edge and spills
+    // toward the text.
     section: (order) => ({
       display: 'flex',
       flexDirection: { xs: 'column', md: order % 2 === 0 ? 'row' : 'row-reverse' },
@@ -87,12 +90,13 @@ function getStyles(theme, isRevealed, color = theme.palette.primary.main) {
     // Sized to the image, so the glow centers on the art rather than its column.
     // Slides in from its outer edge on wide screens, and only fades on phones, where it's stacked.
     art: (order) => ({
-      position: 'relative',
-      flex: 'none',
-      maxWidth: { xs: '100%', md: 'none' },
-      // Grows from its outer edge, so it spills over the gap and into the text's side without leaving the page.
-      scale: { md: 1.3 },
-      transformOrigin: { md: order % 2 === 0 ? 'left center' : 'right center' },
+      'position': 'relative',
+      'flex': 'none',
+      'maxWidth': { xs: '100%', md: 'none' },
+      // Grows from its outer edge, so it spills over the gap and into the text's side
+      // without leaving the page.
+      'scale': { md: 1.3 },
+      'transformOrigin': { md: order % 2 === 0 ? 'left center' : 'right center' },
       '--slide-from': { xs: '0px', md: order % 2 === 0 ? theme.spacing(-8) : theme.spacing(8) },
       ...(isRevealed
         ? { animation: `${keyframes.slide} ${duration.enter}ms ${easing.enter} both` }
