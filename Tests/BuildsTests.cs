@@ -244,6 +244,32 @@ public class BuildsTests
         Assert.That(results!.Items.Select(build => build.Name), Is.EqualTo(new[] { "Busy", "Rated", "Quiet", "Busy last month" }));
     }
 
+    [Test]
+    public async Task GetPage_ServesTheCachedFirstPageOfTrending_For30Minutes()
+    {
+        User author = await AddUserAsync("Ravah");
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        int quiet = await AddBuildAsync(author, CurrentPatch, name: "Quiet", publishedAt: Morning.AddDays(1));
+        int busy = await AddBuildAsync(author, CurrentPatch, name: "Busy", publishedAt: Morning);
+        await AddRatingsAsync(busy, now, 4);
+        using HttpClient client = CreateClient();
+        await GetTrendingNamesAsync(client);
+
+        await AddRatingsAsync(quiet, now, 5, 5);
+        List<string> whileCached = await GetTrendingNamesAsync(client);
+        _factory.Clock.Advance(TimeSpan.FromMinutes(30) - TimeSpan.FromSeconds(1));
+        List<string> justBeforeExpiry = await GetTrendingNamesAsync(client);
+        _factory.Clock.Advance(TimeSpan.FromSeconds(1));
+        List<string> afterExpiry = await GetTrendingNamesAsync(client);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(whileCached, Is.EqualTo(new[] { "Busy", "Quiet" }));
+            Assert.That(justBeforeExpiry, Is.EqualTo(new[] { "Busy", "Quiet" }));
+            Assert.That(afterExpiry, Is.EqualTo(new[] { "Quiet", "Busy" }));
+        }
+    }
+
     // Fewer than five ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
     [Test]
     public async Task GetPage_SortsByTop_TheHighestAverageOfFiveRatingsOrMoreFirst()
@@ -962,6 +988,12 @@ public class BuildsTests
             ["consumableSlug"] = "health-potion",
             ["tags"] = tags ?? ["Nuker"],
         };
+    }
+
+    private static async Task<List<string>> GetTrendingNamesAsync(HttpClient client)
+    {
+        PagedResults<BuildSummary>? results = await client.GetFromJsonAsync<PagedResults<BuildSummary>>("/api/builds?sort=trending", Json);
+        return results!.Items.Select(build => build.Name).ToList();
     }
 
     private async Task<string> GetNameAsync(HttpClient client, int id)

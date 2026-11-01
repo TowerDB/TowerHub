@@ -11,7 +11,7 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
 {
     private record ReplyTally(int? ParentId, int Count);
 
-    private record Answered(int Id, int AuthorId, string? Username, string? AvatarUrl);
+    private record CommentCounts(int TopLevel, int All);
 
     /// <summary>How many top-level comments make a page.</summary>
     public const int PageSize = 10;
@@ -37,33 +37,39 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
     public async Task<CommentPage> GetPageAsync(CommentTarget target, int targetId, int page, CurrentUser? user, CancellationToken cancellationToken)
     {
         IQueryable<Comment> all = GetCommentsForTarget(target, targetId);
-        IQueryable<Comment> topLevel = all.Where(comment => comment.ParentId == null);
-        int total = await topLevel.CountAsync(cancellationToken);
-        int count = await all.CountAsync(cancellationToken);
+        CommentCounts counts = await all
+            .GroupBy(comment => 1)
+            .Select(group => new CommentCounts(group.Count(comment => comment.ParentId == null), group.Count()))
+            .SingleOrDefaultAsync(cancellationToken) ?? new(0, 0);
 
-        List<CommentDetails> comments = await topLevel
+        // Ordered again in memory, as the join that adds who a reply answers doesn't keep the order.
+        List<CommentDetails> comments = (await all
+            .Where(comment => comment.ParentId == null)
             .OrderByDescending(comment => comment.PublishedAt)
             .ThenByDescending(comment => comment.Id)
             .Skip(Paging.Offset(page, PageSize))
             .Take(PageSize)
-            .Select(Expressions.ToCommentDetails)
-            .ToListAsync(cancellationToken);
-        List<int> ids = comments.Select(comment => comment.Id).ToList();
-
-        // One small query per thread, as a page can't be cut from each group in a single one.
-        List<CommentDetails> replies = [];
-        foreach (int id in ids)
+            .SelectDetails(all)
+            .ToListAsync(cancellationToken))
+            .OrderByDescending(comment => comment.PublishedAt)
+            .ThenByDescending(comment => comment.Id)
+            .ToList();
+        if (comments.Count == 0)
         {
-            replies.AddRange(await all
-                .Where(comment => comment.ParentId == id)
-                .OrderBy(comment => comment.PublishedAt)
-                .ThenBy(comment => comment.Id)
-                .Take(ReplyPageSize)
-                .Select(Expressions.ToCommentDetails)
-                .ToListAsync(cancellationToken));
+            return new CommentPage([], counts.TopLevel, counts.All);
         }
 
-        replies = await WithReplyToAuthorAsync(all, replies, cancellationToken);
+        List<int> ids = comments.Select(comment => comment.Id).ToList();
+
+        // A reply is in its thread's first page when fewer than a page of its siblings come before it.
+        List<CommentDetails> replies = await all
+            .Where(reply => reply.ParentId != null
+                && ids.Contains(reply.ParentId.Value)
+                && all.Count(sibling => sibling.ParentId == reply.ParentId
+                    && (sibling.PublishedAt < reply.PublishedAt
+                        || (sibling.PublishedAt == reply.PublishedAt && sibling.Id < reply.Id))) < ReplyPageSize)
+            .SelectDetails(all)
+            .ToListAsync(cancellationToken);
         Dictionary<int, int> replyCounts = (await all
             .Where(comment => comment.ParentId != null && ids.Contains(comment.ParentId.Value))
             .GroupBy(comment => comment.ParentId)
@@ -81,22 +87,26 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
                 repliesByParent[comment.Id].ToList(),
                 replyCounts.GetValueOrDefault(comment.Id)))
             .ToList();
-        return new CommentPage(threads, total, count);
+        return new CommentPage(threads, counts.TopLevel, counts.All);
     }
 
     /// <summary>A page of a top-level comment's replies, oldest first, after the first skip of them.</summary>
     public async Task<List<CommentDetails>> GetRepliesAsync(CommentTarget target, int targetId, int parentId, int skip, CurrentUser? user, CancellationToken cancellationToken)
     {
-        List<CommentDetails> replies = await GetCommentsForTarget(target, targetId)
+        IQueryable<Comment> all = GetCommentsForTarget(target, targetId);
+        List<CommentDetails> replies = await all
             .Where(comment => comment.ParentId == parentId)
             .OrderBy(comment => comment.PublishedAt)
             .ThenBy(comment => comment.Id)
             .Skip(skip)
             .Take(ReplyPageSize)
-            .Select(Expressions.ToCommentDetails)
+            .SelectDetails(all)
             .ToListAsync(cancellationToken);
-        replies = await WithReplyToAuthorAsync(GetCommentsForTarget(target, targetId), replies, cancellationToken);
-        return replies.Select(reply => WithEditAndDeleteFlags(reply, user)).ToList();
+        return replies
+            .OrderBy(reply => reply.PublishedAt)
+            .ThenBy(reply => reply.Id)
+            .Select(reply => WithEditAndDeleteFlags(reply, user))
+            .ToList();
     }
 
     /// <summary>Null when the target has no such comment.</summary>
@@ -105,14 +115,10 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
         IQueryable<Comment> all = GetCommentsForTarget(target, targetId);
         CommentDetails? details = await all
             .Where(comment => comment.Id == id)
-            .Select(Expressions.ToCommentDetails)
+            .SelectDetails(all)
             .SingleOrDefaultAsync(cancellationToken);
-        if (details is null)
-        {
-            return null;
-        }
 
-        return WithEditAndDeleteFlags((await WithReplyToAuthorAsync(all, [details], cancellationToken))[0], user);
+        return details is null ? null : WithEditAndDeleteFlags(details, user);
     }
 
     /// <summary>Null when the target has no such comment.</summary>
@@ -180,27 +186,6 @@ public class CommentAccessor(TowerDbContext db, TimeProvider time)
         int before = await all.CountAsync(cancellationToken);
         await all.Where(comment => comment.Id == id).ExecuteDeleteAsync(cancellationToken);
         return before - await all.CountAsync(cancellationToken);
-    }
-
-    /// <summary>Fills in who each reply answers.</summary>
-    private static async Task<List<CommentDetails>> WithReplyToAuthorAsync(IQueryable<Comment> all, List<CommentDetails> comments, CancellationToken cancellationToken)
-    {
-        List<int> ids = comments.Where(comment => comment.ReplyToId != null).Select(comment => comment.ReplyToId!.Value).Distinct().ToList();
-        if (ids.Count == 0)
-        {
-            return comments;
-        }
-
-        Dictionary<int, Answered> answered = (await all
-            .Where(comment => ids.Contains(comment.Id))
-            .Select(comment => new Answered(comment.Id, comment.AuthorId, comment.Author.Username, comment.Author.AvatarUrl))
-            .ToListAsync(cancellationToken))
-            .ToDictionary(author => author.Id);
-        return comments
-            .Select(comment => comment.ReplyToId is int id && answered.TryGetValue(id, out Answered? author)
-                ? comment with { ReplyToAuthorId = author.AuthorId, ReplyToAuthor = author.Username, ReplyToAvatarUrl = author.AvatarUrl }
-                : comment)
-            .ToList();
     }
 
     private static CommentDetails WithEditAndDeleteFlags(CommentDetails comment, CurrentUser? user)

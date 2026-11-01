@@ -278,6 +278,52 @@ public class GuidesTests
         Assert.That(guides.Select(guide => guide.Title), Is.EqualTo(new[] { "Busy", "Rated", "Quiet", "Busy last month" }));
     }
 
+    [Test]
+    public async Task GetList_ServesTheCachedFirstPageOfTrending_For30Minutes()
+    {
+        User author = await AddUserAsync("Ravah");
+        DateTimeOffset now = _factory.Clock.GetUtcNow();
+        int quiet = await AddGuideAsync(author, "Quiet", Morning.AddDays(1));
+        int busy = await AddGuideAsync(author, "Busy", Morning);
+        await AddRatingsAsync(busy, now, 4);
+        using HttpClient client = CreateClient();
+        await GetTrendingTitlesAsync(client);
+
+        await AddRatingsAsync(quiet, now, 5, 5);
+        List<string> whileCached = await GetTrendingTitlesAsync(client);
+        _factory.Clock.Advance(TimeSpan.FromMinutes(30) - TimeSpan.FromSeconds(1));
+        List<string> justBeforeExpiry = await GetTrendingTitlesAsync(client);
+        _factory.Clock.Advance(TimeSpan.FromSeconds(1));
+        List<string> afterExpiry = await GetTrendingTitlesAsync(client);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(whileCached, Is.EqualTo(new[] { "Busy", "Quiet" }));
+            Assert.That(justBeforeExpiry, Is.EqualTo(new[] { "Busy", "Quiet" }));
+            Assert.That(afterExpiry, Is.EqualTo(new[] { "Quiet", "Busy" }));
+        }
+    }
+
+    [Test]
+    public async Task GetList_DoesNotCacheLatest_ASearchOrALaterPage()
+    {
+        User author = await AddUserAsync("Ravah");
+        await AddGuideAsync(author, "First", Morning);
+        using HttpClient client = CreateClient();
+        await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides", Json);
+        await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=trending&search=guide", Json);
+        await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=trending&page=2&pageSize=1", Json);
+
+        await AddGuideAsync(author, "Second guide", Morning.AddDays(1));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides", Json))!.Items, Has.Count.EqualTo(2));
+            Assert.That((await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=trending&search=guide", Json))!.Items, Has.Count.EqualTo(1));
+            Assert.That((await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=trending&page=2&pageSize=1", Json))!.Items, Has.Count.EqualTo(1));
+        }
+    }
+
     // Fewer than five ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
     [Test]
     public async Task GetList_SortsByTop_TheHighestAverageOfFiveRatingsOrMoreFirst()
@@ -1198,6 +1244,12 @@ public class GuidesTests
         db.Guides.Add(guide);
         await db.SaveChangesAsync();
         return guide.Id;
+    }
+
+    private static async Task<List<string>> GetTrendingTitlesAsync(HttpClient client)
+    {
+        PagedResults<GuideSummary>? results = await client.GetFromJsonAsync<PagedResults<GuideSummary>>("/api/guides?sort=trending", Json);
+        return results!.Items.Select(guide => guide.Title).ToList();
     }
 
     // Each from a user of its own, as a user rates a guide only once.

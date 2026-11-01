@@ -48,6 +48,25 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
     /// <summary>One page of the builds that pass the filters, in the sort's order.</summary>
     public async Task<PagedResults<BuildSummary>> GetPageAsync(BuildFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
+        // Trending and Top are the sorts that are costly, and a search is too varied to be worth holding.
+        bool isCacheable = page == 1 && filters.Search is null && sort is Sort.Trending or Sort.Top;
+        PagedResults<BuildRow>? results = isCacheable ? buildCache.GetPage(filters, sort, pageSize) : null;
+        if (results is null)
+        {
+            results = await QueryPageAsync(filters, sort, page, pageSize, cancellationToken);
+            if (isCacheable)
+            {
+                buildCache.SetPage(filters, sort, pageSize, results);
+            }
+        }
+
+        // The rows are cached as saved, as the summaries depend on the game data.
+        GameData game = await cache.GetAsync(cancellationToken);
+        return new PagedResults<BuildSummary>(results.Items.Select(row => row.ToSummary(game.Timeline)).ToList(), results.Total);
+    }
+
+    private async Task<PagedResults<BuildRow>> QueryPageAsync(BuildFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
+    {
         IQueryable<Build> builds = db.Builds.AsNoTracking();
         if (filters.Search is not null)
         {
@@ -60,14 +79,23 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
             builds = builds.Where(build => build.Tags.Any(buildTag => buildTag.Tag == tag));
         }
 
+        // The slugs become item ids first, so the builds' indexed item columns can answer the filter.
         if (filters.EternalSlug is not null)
         {
-            builds = builds.WhereUsesEternal(filters.EternalSlug);
+            List<int> itemIds = await db.Items.AsNoTracking()
+                .Where(item => item.Eternal!.Slug == filters.EternalSlug)
+                .Select(item => item.Id)
+                .ToListAsync(cancellationToken);
+            builds = builds.WhereUsesAnyItem(itemIds);
         }
 
         if (filters.ItemSlug is not null)
         {
-            builds = builds.WhereUsesItem(filters.ItemSlug);
+            List<int> itemIds = await db.Items.AsNoTracking()
+                .Where(item => item.Slug == filters.ItemSlug)
+                .Select(item => item.Id)
+                .ToListAsync(cancellationToken);
+            builds = builds.WhereUsesAnyItem(itemIds);
         }
 
         if (filters.Author is not null)
@@ -82,9 +110,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
             .Take(pageSize)
             .SelectRows()
             .ToListAsync(cancellationToken);
-
-        GameData game = await cache.GetAsync(cancellationToken);
-        return new PagedResults<BuildSummary>(rows.Select(row => row.ToSummary(game.Timeline)).ToList(), total);
+        return new PagedResults<BuildRow>(rows, total);
     }
 
     /// <summary>Builds whose name contains the text, ignoring case, newest first.</summary>

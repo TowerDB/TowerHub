@@ -346,9 +346,13 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `Cache__Builds__Capacity`      | No      | Recently read builds held in memory. Defaults to `20`                                   |
 | `Cache__Guides__Capacity`      | No      | Recently read guides held in memory. Defaults to `10`                                   |
 | `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `10`                            |
+| `Cache__BuildPages__Capacity`  | No      | First pages of the Trending and Top build lists held in memory. Defaults to `30`        |
+| `Cache__GuidePages__Capacity`  | No      | First pages of the Trending and Top guide lists held in memory. Defaults to `30`        |
 | `Cache__Builds__LifetimeHours` | No      | Hours a cached build lives. Defaults to `8`                                             |
 | `Cache__Guides__LifetimeHours` | No      | Hours a cached guide lives. Defaults to `8`                                             |
 | `Cache__News__LifetimeHours`   | No      | Hours a cached news article lives. Defaults to `24`                                     |
+| `Cache__BuildPages__LifetimeHours` | No  | Hours a cached build list page lives. Defaults to `0.5`                                 |
+| `Cache__GuidePages__LifetimeHours` | No  | Hours a cached guide list page lives. Defaults to `0.5`                                 |
 | `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there. Without it nothing is posted |
 | `Steam__ApplicationKey`        | Railway | Secret. A Steam Web API key used to read avatars at sign-in; without it users have no avatar |
 

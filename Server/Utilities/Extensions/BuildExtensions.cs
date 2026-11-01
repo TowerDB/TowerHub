@@ -29,26 +29,15 @@ public static class BuildExtensions
             build.UpdatedAt));
     }
 
-    /// <summary>Keeps builds with at least one item that belongs to the eternal.</summary>
-    public static IQueryable<Build> WhereUsesEternal(this IQueryable<Build> builds, string eternalSlug)
+    /// <summary>Keeps builds that have any of the items in any slot. Each slot's column is indexed.</summary>
+    public static IQueryable<Build> WhereUsesAnyItem(this IQueryable<Build> builds, List<int> itemIds)
     {
-        return builds.Where(build => build.Crown.Eternal!.Slug == eternalSlug
-            || build.Amulet.Eternal!.Slug == eternalSlug
-            || build.FirstWeapon.Eternal!.Slug == eternalSlug
-            || build.SecondWeapon.Eternal!.Slug == eternalSlug
-            || build.Anchor.Eternal!.Slug == eternalSlug
-            || build.Consumable.Eternal!.Slug == eternalSlug);
-    }
-
-    /// <summary>Keeps builds that have the item in any slot.</summary>
-    public static IQueryable<Build> WhereUsesItem(this IQueryable<Build> builds, string itemSlug)
-    {
-        return builds.Where(build => build.Crown.Slug == itemSlug
-            || build.Amulet.Slug == itemSlug
-            || build.FirstWeapon.Slug == itemSlug
-            || build.SecondWeapon.Slug == itemSlug
-            || build.Anchor.Slug == itemSlug
-            || build.Consumable.Slug == itemSlug);
+        return builds.Where(build => itemIds.Contains(build.CrownId)
+            || itemIds.Contains(build.AmuletId)
+            || itemIds.Contains(build.FirstWeaponId)
+            || itemIds.Contains(build.SecondWeaponId)
+            || itemIds.Contains(build.AnchorId)
+            || itemIds.Contains(build.ConsumableId));
     }
 
     /// <summary>Reads the build's items as of its patch.</summary>

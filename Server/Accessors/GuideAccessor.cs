@@ -16,6 +16,17 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
     /// <summary>One page of the published guides that pass the filters, in the sort's order.</summary>
     public async Task<PagedResults<GuideSummary>> GetPageAsync(GuideFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
+        // Trending and Top are the sorts that are costly, and a search is too varied to be worth holding.
+        bool isCacheable = page == 1 && filters.Search is null && sort is Sort.Trending or Sort.Top;
+        if (isCacheable)
+        {
+            PagedResults<GuideSummary>? cached = guideCache.GetPage(filters, sort, pageSize);
+            if (cached is not null)
+            {
+                return cached;
+            }
+        }
+
         IQueryable<Guide> guides = db.Guides.AsNoTracking().Where(guide => guide.IsPublished);
         if (filters.Search is not null)
         {
@@ -40,7 +51,13 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
             .Take(pageSize)
             .SelectSummaries()
             .ToListAsync(cancellationToken);
-        return new PagedResults<GuideSummary>(items, total);
+        PagedResults<GuideSummary> results = new(items, total);
+        if (isCacheable)
+        {
+            guideCache.SetPage(filters, sort, pageSize, results);
+        }
+
+        return results;
     }
 
     /// <summary>The user's drafts, most recently saved first.</summary>
