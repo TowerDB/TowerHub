@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build the React client.
-FROM node:24.22.0-alpine3.24 AS client
+FROM node:26.12.0-alpine3.24 AS client
 WORKDIR /src/Client
 COPY Client/package.json Client/package-lock.json ./
 RUN npm ci
