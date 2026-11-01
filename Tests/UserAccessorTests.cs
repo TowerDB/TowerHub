@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.DependencyInjection;
 using Tower.Server.Accessors;
 using Tower.Server.Enums;
@@ -142,7 +143,11 @@ public class UserAccessorTests
         await _users.SetUsernameAsync(await NewUserAsync(76561198000000001), "Ravah", CancellationToken.None);
         int other = await NewUserAsync(76561198000000002);
 
+        // The unique violation aborts the test's transaction, so roll back to here to read afterwards.
+        IDbContextTransaction transaction = _db.Database.CurrentTransaction!;
+        await transaction.CreateSavepointAsync("BeforeTaken");
         SetUsernameResult result = await _users.SetUsernameAsync(other, "rAVAH", CancellationToken.None);
+        await transaction.RollbackToSavepointAsync("BeforeTaken");
 
         using (Assert.EnterMultipleScope())
         {

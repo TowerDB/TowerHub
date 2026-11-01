@@ -337,7 +337,7 @@ public class BuildsTests
 
     // Ravah's set bonus changed in 0.20.0, but the build has only her crown.
     [Test]
-    public async Task Get_ServesTheCachedBuild_For8Hours()
+    public async Task Get_ServesTheCachedBuild_For1Hour()
     {
         int id = await AddBuildAsync(await AddUserAsync("Ravah"), CurrentPatch, name: "Cached");
         using HttpClient client = CreateClient();
@@ -345,7 +345,7 @@ public class BuildsTests
 
         await SetNameAsync(id, "Edited");
         string whileCached = await GetNameAsync(client, id);
-        _factory.Clock.Advance(TimeSpan.FromHours(8) - TimeSpan.FromMinutes(1));
+        _factory.Clock.Advance(TimeSpan.FromHours(1) - TimeSpan.FromMinutes(1));
         string justBeforeExpiry = await GetNameAsync(client, id);
         _factory.Clock.Advance(TimeSpan.FromMinutes(1));
         string afterExpiry = await GetNameAsync(client, id);
