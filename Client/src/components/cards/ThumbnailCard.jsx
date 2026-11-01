@@ -3,13 +3,34 @@ import { Link as RouterLink } from 'react-router';
 import fallbackImage from '../../assets/artwork/fallback-small.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-export function ThumbnailCard({ to, imageUrl, overline, title, summary, isEager = false }) {
+export function ThumbnailCard({
+  to,
+  imageUrl,
+  overline,
+  title,
+  summary,
+  isEager = false,
+  backdropUrl,
+}) {
   const theme = useTheme();
-  const styles = getStyles(theme);
+  const styles = getStyles(theme, Boolean(backdropUrl));
 
   return (
     <Link component={RouterLink} to={to} underline="none" sx={styles.root}>
       <Box sx={styles.frame}>
+        {
+          // Backdrop gives us a way to use transparent cutouts without it looking bad
+          backdropUrl && (
+            <Box
+              component="img"
+              src={backdropUrl}
+              alt=""
+              loading={isEager ? 'eager' : 'lazy'}
+              decoding="async"
+              sx={[styles.image, styles.backdrop]}
+            />
+          )
+        }
         <Box
           component="img"
           src={imageUrl || fallbackImage}
@@ -18,7 +39,7 @@ export function ThumbnailCard({ to, imageUrl, overline, title, summary, isEager 
           fetchPriority={isEager ? 'high' : 'auto'}
           decoding="async"
           referrerPolicy="no-referrer"
-          sx={styles.image}
+          sx={[styles.image, styles.foreground]}
         />
       </Box>
       <Box sx={styles.text}>
@@ -30,7 +51,8 @@ export function ThumbnailCard({ to, imageUrl, overline, title, summary, isEager 
   );
 }
 
-function getStyles(theme) {
+// With a backdrop, the image is a cutout shown whole over it, instead of cropped to fill the frame.
+function getStyles(theme, hasBackdrop) {
   return {
     root: {
       'display': 'flex',
@@ -51,6 +73,7 @@ function getStyles(theme) {
       },
     },
     frame: {
+      position: 'relative',
       aspectRatio: '16 / 9',
       overflow: 'hidden',
       bgcolor: theme.palette.background.default,
@@ -62,6 +85,18 @@ function getStyles(theme) {
       height: '100%',
       objectFit: 'cover',
       transition: theme.transitions.create('scale'),
+    },
+    // Darkened so the cutout stands out against it.
+    backdrop: {
+      position: 'absolute',
+      inset: 0,
+      filter: 'brightness(0.5)',
+    },
+    foreground: {
+      position: 'relative',
+      boxSizing: 'border-box',
+      p: hasBackdrop ? 1 : 0,
+      objectFit: hasBackdrop ? 'contain' : 'cover',
     },
     text: {
       display: 'flex',
