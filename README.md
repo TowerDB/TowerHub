@@ -343,6 +343,8 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `AllowedHosts`                 | No      | Defaults to `towerhub.io;healthcheck.railway.app` (`localhost` in Development). Set it only to allow another host |
 | `RateLimit__Writes__Burst`     | No      | Writes a user (or address, when signed out) can make at once. Defaults to `10`          |
 | `RateLimit__Writes__RefillSeconds` | No  | Seconds to earn back one write. Defaults to `3`                                         |
+| `RateLimit__Reads__PerMinute`  | No      | API reads an address can make in a minute. Defaults to `300`                            |
+| `RateLimit__Reads__SearchesPerMinute` | No | Of those, how many can be searches (`?search=` and `/api/system/search`). Defaults to `120` |
 | `Cache__Builds__Capacity`      | No      | Recently read builds held in memory. Defaults to `20`                                   |
 | `Cache__Guides__Capacity`      | No      | Recently read guides held in memory. Defaults to `10`                                   |
 | `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `10`                            |
