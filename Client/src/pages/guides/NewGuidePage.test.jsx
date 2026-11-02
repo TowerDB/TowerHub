@@ -279,12 +279,12 @@ describe('NewGuidePage', () => {
     it('wipes the body when the category changes too', async () => {
       renderAsAdmin();
       await choose('Category', 'Eternal');
-      fill('Common mistakes', 'Overextending.');
+      fill('Rotation', 'Time cooldowns.');
 
       await choose('Category', 'General');
       await choose('Category', 'Eternal');
 
-      expect(field('Common mistakes')).toHaveValue('');
+      expect(field('Rotation')).toHaveValue('');
     });
 
     it('keeps the body when the same subcategory is chosen again', async () => {
@@ -661,7 +661,7 @@ describe('NewGuidePage', () => {
     await choose('Category', 'Eternal');
 
     fill('Title', 'Ravah');
-    fill('Common mistakes', 'Overextending.');
+    fill('Rotation', 'Time cooldowns.');
     fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
 
     await screen.findByText('My profile');
