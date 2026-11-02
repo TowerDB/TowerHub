@@ -155,6 +155,13 @@ describe('GuidePage', () => {
     expect(updated.parentElement).toHaveTextContent(`Updated ${formatDate('2026-10-05T09:00:00Z')}`);
   });
 
+  it('leaves out the edited date when it is the day it was published', async () => {
+    renderPage({ guides: { 'ravah-101': ok({ ...ravah101, updatedAt: '2026-10-01T10:00:00Z' }) } });
+
+    await screen.findByRole('heading', { level: 1, name: 'Ravah 101' });
+    expect(screen.queryByText(/Updated/)).not.toBeInTheDocument();
+  });
+
   it('links back to all the guides', async () => {
     renderPage();
 
