@@ -103,8 +103,9 @@ if (!app.Environment.IsDevelopment())
 // frame-ancestors (with X-Frame-Options for old browsers) stops another site framing this one to trick a signed-in
 // admin into clicking Ban or Dismiss. Scripts come only from this site; styles allow inline because MUI injects them.
 // Images allow any https address, since users link images in Markdown, and data: for the small files Vite inlines.
+// Media allows blob: because the eternal page plays videos from object URLs.
 const string contentSecurityPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-    + "img-src 'self' data: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; "
+    + "img-src 'self' data: https:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; "
     + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 app.Use(async (context, next) =>
 {

@@ -8,18 +8,28 @@ namespace Tower.Server.Tests;
 public class RateLimitTests
 {
     private const int Burst = 3;
+    private const int ReadsPerMinute = 8;
+    private const int SearchesPerMinute = 3;
 
     private TowerApiFactory _factory = null!;
+    // One host for every read test, each using its own address, since a host costs EF a new service provider and it allows 20.
+    private WebApplicationFactory<Program> _reads = null!;
 
     [OneTimeSetUp]
     public void CreateFactory()
     {
         _factory = new TowerApiFactory();
+        _reads = _factory.WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("RateLimit:Reads:PerMinute", ReadsPerMinute.ToString());
+            builder.UseSetting("RateLimit:Reads:SearchesPerMinute", SearchesPerMinute.ToString());
+        });
     }
 
     [OneTimeTearDown]
     public void DisposeFactory()
     {
+        _reads.Dispose();
         _factory.Dispose();
     }
 
@@ -51,8 +61,95 @@ public class RateLimitTests
 
         for (int i = 0; i < Burst * 2; i++)
         {
-            HttpResponseMessage response = await client.GetAsync("/api/health");
+            HttpResponseMessage response = await client.GetAsync("/api/guides");
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+    }
+
+    [Test]
+    public async Task Reads_Return429WithoutRetryAfter_WhenTheAddressUsesUpItsMinute()
+    {
+        using HttpClient client = _reads.CreateClient();
+
+        await ExpectOkAsync(client, "203.0.113.10", "/api/guides", ReadsPerMinute);
+        HttpResponseMessage rejected = await GetAsync(client, "203.0.113.10", "/api/guides");
+
+        Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+        Assert.That(rejected.Headers.RetryAfter, Is.Null);
+    }
+
+    [Test]
+    public async Task Reads_AreCountedPerAddress()
+    {
+        using HttpClient client = _reads.CreateClient();
+        await ExpectOkAsync(client, "203.0.113.11", "/api/guides", ReadsPerMinute);
+
+        await ExpectOkAsync(client, "203.0.113.12", "/api/guides", 1);
+    }
+
+    [Test]
+    public async Task Searches_AreCountedAsReadsToo()
+    {
+        using HttpClient client = _reads.CreateClient();
+
+        await ExpectOkAsync(client, "203.0.113.13", "/api/guides?search=a", SearchesPerMinute);
+        await ExpectOkAsync(client, "203.0.113.13", "/api/guides", ReadsPerMinute - SearchesPerMinute);
+        HttpResponseMessage rejected = await GetAsync(client, "203.0.113.13", "/api/guides");
+
+        Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+    }
+
+    [TestCase("/api/guides?search=bleed", "203.0.113.14")]
+    [TestCase("/api/builds?search=bleed", "203.0.113.15")]
+    [TestCase("/api/system/search?q=bleed", "203.0.113.16")]
+    public async Task Searches_Return429_WhenTheAddressUsesUpItsSearches(string path, string address)
+    {
+        using HttpClient client = _reads.CreateClient();
+
+        await ExpectOkAsync(client, address, path, SearchesPerMinute);
+        HttpResponseMessage rejected = await GetAsync(client, address, path);
+
+        Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+    }
+
+    [Test]
+    public async Task Lists_AreStillServed_WhenTheSearchesAreUsedUp()
+    {
+        using HttpClient client = _reads.CreateClient();
+        await ExpectOkAsync(client, "203.0.113.17", "/api/guides?search=bleed", SearchesPerMinute);
+
+        await ExpectOkAsync(client, "203.0.113.17", "/api/guides", 2);
+        await ExpectOkAsync(client, "203.0.113.17", "/api/guides?search=%20", 1);
+    }
+
+    [Test]
+    public async Task TheHealthCheckAndThePage_AreNotLimited()
+    {
+        using HttpClient client = _reads.CreateClient();
+
+        for (int i = 0; i < ReadsPerMinute * 2; i++)
+        {
+            HttpResponseMessage health = await GetAsync(client, "203.0.113.18", "/api/health");
+            HttpResponseMessage page = await GetAsync(client, "203.0.113.18", "/");
+
+            Assert.That(health.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(page.StatusCode, Is.Not.EqualTo(HttpStatusCode.TooManyRequests));
+        }
+    }
+
+    private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string address, string path)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, path);
+        request.Headers.Add("X-Forwarded-For", address);
+        return await client.SendAsync(request);
+    }
+
+    private static async Task ExpectOkAsync(HttpClient client, string address, string path, int times)
+    {
+        for (int i = 0; i < times; i++)
+        {
+            HttpResponseMessage response = await GetAsync(client, address, path);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"{path} (request {i + 1})");
         }
     }
 }
