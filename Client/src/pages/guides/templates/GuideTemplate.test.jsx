@@ -72,8 +72,8 @@ describe('guideTemplates', () => {
     ['General', '## Item upgrades\n\nUpgrade early.', 'relics-and-items'],
     ['General', '## Economy\n\nSave up.', 'spires-mode'],
     ['General', '## Ascension\n\nClimb.\n\n## Learning Spires\n\nStart here.', 'game-modes'],
-    ['Eternal', '## Common mistakes\n\nOverextending.', 'eternal'],
-    ['Community', '## Common mistakes\n\nOverextending.', 'community-eternal'],
+    ['Eternal', '## Rotation\n\nOverextending.', 'eternal'],
+    ['Community', '## Rotation\n\nOverextending.', 'community-eternal'],
     ['Community', 'Anything at all.', 'community-general'],
     ['Community', '## My own heading\n\nAnything at all.', 'community-general'],
     // Written before templates, or under a section since renamed.
