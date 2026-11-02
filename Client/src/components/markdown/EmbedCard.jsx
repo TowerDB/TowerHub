@@ -1,4 +1,4 @@
-import { Autocomplete, Box, Stack, TextField, Typography } from '@mui/material';
+import { Autocomplete, Box, Stack, TextField, Typography, createFilterOptions } from '@mui/material';
 import { useState } from 'react';
 import { api } from '../../utilities/api/api';
 import { getMechanicSlug } from '../../utilities/game/mechanics';
@@ -30,13 +30,21 @@ export function EmbedCard({ onChange }) {
   );
 }
 
+// Matches an item's name or its eternal's, so "ravah" finds all of that eternal's items.
 function ItemEmbedSearch({ onChange }) {
-  const { items } = useAppContext();
+  const { items, eternals } = useAppContext();
   const [search, setSearch] = useState('');
+  const filterOptions = createFilterOptions({
+    stringify: (item) => {
+      const eternal = eternals?.find((candidate) => candidate.slug === item.eternalSlug);
+      return `${item.name} ${eternal?.name ?? ''}`;
+    },
+  });
 
   return (
     <Autocomplete
       options={items ?? []}
+      filterOptions={filterOptions}
       getOptionLabel={(item) => item.name}
       getOptionKey={(item) => item.slug}
       value={null}
