@@ -1,10 +1,16 @@
+import { useRef } from 'react';
 import { Box, Link, Typography } from '@mui/material';
+import { useFollowScroll } from '../../utilities/hooks/useFollowScroll';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 // `headingRefs` is the ref the guide's rendered headings register their elements in.
 export function TableOfContents({ headings, headingRefs }) {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const trackRef = useRef(null);
+  const navRef = useRef(null);
+
+  useFollowScroll(trackRef, navRef);
 
   function scrollTo(event, id) {
     event.preventDefault();
@@ -12,8 +18,8 @@ export function TableOfContents({ headings, headingRefs }) {
   }
 
   return (
-    <Box sx={styles.track}>
-      <Box component="nav" aria-labelledby="contents-title" sx={styles.root}>
+    <Box ref={trackRef} sx={styles.track}>
+      <Box ref={navRef} component="nav" aria-labelledby="contents-title" sx={styles.root}>
         <Typography variant="overline" component="h2" id="contents-title" sx={styles.title}>
           Contents
         </Typography>
@@ -35,7 +41,7 @@ export function TableOfContents({ headings, headingRefs }) {
 
 function getStyles(theme) {
   const width = 24;
-  const gap = 3;
+  const gap = 6;
   // The page container's width plus the contents on both sides, so it only hangs where it fits.
   const hangsFrom = theme.tokens.layout.maxWidth + 2 * (parseFloat(theme.spacing(width + gap)));
 
@@ -53,9 +59,10 @@ function getStyles(theme) {
       },
     },
     root: {
-      // Stays in view while the text scrolls.
-      position: { md: 'sticky' },
-      top: { md: theme.spacing(10) },
+      transition: theme.transitions.create('translate', {
+        duration: theme.transitions.duration.complex,
+        easing: theme.transitions.easing.easeOut,
+      }),
       // A card above the text on a phone, a plain rail beside it from md up.
       p: { xs: 2, md: 0 },
       border: { xs: `1px solid ${theme.tokens.colors.border}`, md: 'none' },

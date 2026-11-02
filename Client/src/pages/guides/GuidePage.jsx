@@ -220,8 +220,7 @@ function getStyles(theme) {
       position: 'relative',
       display: 'flex',
       flexDirection: { xs: 'column', md: 'row' },
-      alignItems: { md: 'flex-start' },
-      gap: { xs: 3, md: 4 },
+      gap: { xs: 3, md: 6 },
       ...entrance(theme, 4),
     },
     content: {
