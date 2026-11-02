@@ -21,6 +21,11 @@ function createEternalTemplate(required) {
         required={required}
       />
       <GuideSection
+        title="Rotation"
+        hint="When to time your cooldowns for maximum impact."
+        required={required}
+      />
+      <GuideSection
         title="Strengths and weaknesses"
         hint="Where this Eternal shines, and where they struggle."
         required={required}
@@ -28,11 +33,6 @@ function createEternalTemplate(required) {
       <GuideSection
         title="Team synergies & counters"
         hint="Who works well alongside this Eternal, and who beats them."
-        required={required}
-      />
-      <GuideSection
-        title="Common mistakes"
-        hint="What players often get wrong with this Eternal."
         required={required}
       />
       <GuideSection
