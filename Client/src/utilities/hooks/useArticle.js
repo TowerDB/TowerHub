@@ -96,7 +96,7 @@ export function useArticle(article, { sectionTitles, isRestricted = false } = {}
 
   // Into the body section last focused, at its cursor, or else the end of the first. A link that
   // wouldn't fit the section's limit isn't inserted, as cutting it short would break it. The kind
-  // is item, mechanic or build.
+  // is item, mechanic, ability or build.
   function insertEmbedded(kind, slug) {
     const focused = bodySections.find(({ name }) => name === focusedRef.current?.name);
     const { name, maxLength } = focused ?? bodySections[0];

@@ -8,7 +8,11 @@ import { MarkdownBody } from './MarkdownBody';
 const fence = '```';
 
 const gameData = {
-  eternals: [{ slug: 'ravah', name: 'Ravah' }],
+  eternals: [{
+    slug: 'ravah',
+    name: 'Ravah',
+    ability: { name: 'Blood Surge', description: 'Strikes nearby foes.', mechanics: [], levels: [] },
+  }],
   items: [{
     slug: 'wrath-cleaver',
     name: 'Wrath Cleaver',
@@ -206,7 +210,15 @@ describe('MarkdownBody', () => {
     expect(await screen.findByRole('tooltip')).toHaveTextContent('Travels over obstacles.');
   });
 
+  it('embeds an eternal\'s ability as a card', async () => {
+    renderMarkdown('@ability:ravah');
+
+    expect(await screen.findByRole('heading', { name: 'Blood Surge' })).toBeInTheDocument();
+    expect(screen.getByText('Strikes nearby foes.')).toBeInTheDocument();
+  });
+
   it.each([
+    ['an unknown ability', '@ability:no-such-eternal'],
     ['an unknown item', '@item:no-such-item'],
     ['an unknown mechanic', '@mechanic:no-such-mechanic'],
     ['an unknown build', '@build:no-such-build'],

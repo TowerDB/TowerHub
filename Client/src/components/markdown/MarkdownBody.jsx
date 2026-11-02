@@ -6,6 +6,7 @@ import { HeadingRefsContext } from '../../utilities/context/headingRefsContext';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { resolveLink } from '../../utilities/content/links';
 import { remarkEmbeds } from '../../utilities/content/remarkEmbeds';
+import { MarkdownAbility } from './MarkdownAbility';
 import { MarkdownCode } from './MarkdownCode';
 import { MarkdownCodeBlock } from './MarkdownCodeBlock';
 import { MarkdownHeading } from './MarkdownHeading';
@@ -40,6 +41,7 @@ const components = {
   'item-embed': MarkdownItem,
   'build-embed': MarkdownBuild,
   'mechanic-embed': MarkdownMechanic,
+  'ability-embed': MarkdownAbility,
 };
 
 // `headingRefs` is an optional ref whose Map the headings fill, so a caller can scroll to one.

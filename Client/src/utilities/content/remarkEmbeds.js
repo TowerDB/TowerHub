@@ -1,13 +1,14 @@
 // Not after a word character, so an email address or a path isn't an embed.
-const embedPattern = /(?<![\w@/.-])@(item|build|mechanic):([a-z0-9]+(?:-[a-z0-9]+)*)/g;
+const embedPattern
+  = /(?<![\w@/.-])@(item|build|mechanic|ability):([a-z0-9]+(?:-[a-z0-9]+)*)/g;
 
 // Skipped so an @ in code or a link's text stays as typed.
 const literalTypes = new Set(['code', 'inlineCode', 'link', 'linkReference', 'definition']);
 
-// Turns @item:slug, @build:slug and @mechanic:slug in running text into an `item-embed`,
-// `build-embed` or `mechanic-embed` element, which MarkdownBody renders as a MarkdownItem,
-// MarkdownBuild or MarkdownMechanic. Whether the slug is real is decided at render time, when the
-// game data or the build is at hand.
+// Turns @item:slug, @build:slug, @mechanic:slug and @ability:slug in running text into an
+// `item-embed`, `build-embed`, `mechanic-embed` or `ability-embed` element, which MarkdownBody
+// renders as a MarkdownItem, MarkdownBuild, MarkdownMechanic or MarkdownAbility. Whether the slug
+// is real is decided at render time, when the game data or the build is at hand.
 export function remarkEmbeds() {
   return (tree) => {
     embed(tree);
