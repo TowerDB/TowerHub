@@ -1,10 +1,10 @@
-import { Box, Typography } from '@mui/material';
+import { Box, Card, Typography } from '@mui/material';
 import { alpha, lighten } from '@mui/material/styles';
 import { useInView } from '../../utilities/hooks/useInView';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
 import { SectionHubPage } from '../hubs/SectionHubPage';
-import { monsterEntries } from './monsters';
+import { monsterEntries, monsterKinds } from './monsters';
 
 // Art is looked up by file name. Vite needs the glob spelled out at build time.
 const images = import.meta.glob('../../assets/monsters/*.webp', {
@@ -18,6 +18,12 @@ const monsters = monsterEntries.map((entry) => ({
   image: images[`../../assets/monsters/${entry.file}.webp`],
 }));
 
+const kinds = Object.keys(monsterKinds).map((kind) => ({
+  name: kind,
+  lore: monsterKinds[kind],
+  monsters: monsters.filter((monster) => monster.kind === kind),
+}));
+
 export function MonstersPage() {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -25,8 +31,18 @@ export function MonstersPage() {
   return (
     <SectionHubPage title="Monsters" description="Every monster you will encounter in the tower.">
       <Box sx={styles.list}>
-        {monsters.map((monster, index) => (
-          <MonsterSection key={monster.name} monster={monster} index={index} />
+        {kinds.map((kind) => (
+          <Card key={kind.name} component="section" aria-labelledby={`kind-${kind.name}`} sx={styles.card}>
+            <Box sx={styles.lore}>
+              <Typography variant="h3" id={`kind-${kind.name}`}>{kind.name}s</Typography>
+              <Typography sx={styles.loreBody}>{kind.lore}</Typography>
+            </Box>
+            <Box sx={styles.monsters}>
+              {kind.monsters.map((monster, index) => (
+                <MonsterSection key={monster.name} monster={monster} index={index} />
+              ))}
+            </Box>
+          </Card>
         ))}
       </Box>
     </SectionHubPage>
@@ -39,18 +55,18 @@ function MonsterSection({ monster, index }) {
   const styles = getStyles(theme, isRevealed, theme.tokens.monsterColors[monster.file]);
 
   return (
-    <Box component="section" ref={revealRef} aria-labelledby={`monster-${monster.file}`} sx={styles.section(index)}>
+    <Box component="article" ref={revealRef} aria-labelledby={`monster-${monster.file}`} sx={styles.section(index)}>
       <Box sx={styles.frame(index)}>
         <Box sx={styles.art(index)}>
           <Box component="img" src={monster.image} alt="" loading="lazy" sx={styles.image} />
         </Box>
       </Box>
       <Box sx={styles.text}>
-        <Typography variant="h2" id={`monster-${monster.file}`} sx={styles.reveal(1)}>{monster.name}</Typography>
+        <Typography variant="h2" component="h4" id={`monster-${monster.file}`} sx={styles.reveal(1)}>{monster.name}</Typography>
         <Typography variant="h5" component="p" sx={[styles.tagline, styles.reveal(2)]}>{monster.tagline}</Typography>
         <Typography sx={[styles.tactics, styles.reveal(3)]}>{monster.tactics}</Typography>
         <Box sx={[styles.callout, styles.reveal(4)]}>
-          <Typography variant="h6" component="h3" sx={styles.calloutTitle}>How to deal with it</Typography>
+          <Typography variant="h6" component="h5" sx={styles.calloutTitle}>How to deal with it</Typography>
           <Typography variant="body2" sx={styles.calloutBody}>{monster.counter}</Typography>
         </Box>
       </Box>
@@ -68,10 +84,29 @@ function getStyles(theme, isRevealed, color = theme.palette.primary.main) {
     list: {
       display: 'flex',
       flexDirection: 'column',
-      gap: { xs: 10, md: 14 },
-      // Room for the first glow, which reaches above its art.
-      pt: { xs: 2, md: 6 },
+      gap: { xs: 3, md: 4 },
       pb: { xs: 3, md: 5 },
+    },
+    card: {
+      display: 'grid',
+      gap: { xs: 6, md: 8 },
+      p: { xs: 2, md: 5 },
+      // Room for the last monster's art, which scales past its box.
+      pb: { md: 9 },
+    },
+    lore: {
+      display: 'grid',
+      gap: 1,
+      maxWidth: theme.tokens.layout.readingWidth,
+    },
+    loreBody: {
+      color: theme.palette.text.muted,
+      fontStyle: 'italic',
+    },
+    monsters: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: { xs: 8, md: 12 },
     },
     // Every other monster flips to the right. The art sits at the outer edge and spills
     // toward the text.

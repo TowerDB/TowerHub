@@ -2,9 +2,11 @@ import { Box } from '@mui/material';
 import Markdown from 'react-markdown';
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
+import { HeadingRefsContext } from '../../utilities/context/headingRefsContext';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { resolveLink } from '../../utilities/content/links';
 import { remarkEmbeds } from '../../utilities/content/remarkEmbeds';
+import { MarkdownAbility } from './MarkdownAbility';
 import { MarkdownCode } from './MarkdownCode';
 import { MarkdownCodeBlock } from './MarkdownCodeBlock';
 import { MarkdownHeading } from './MarkdownHeading';
@@ -39,22 +41,26 @@ const components = {
   'item-embed': MarkdownItem,
   'build-embed': MarkdownBuild,
   'mechanic-embed': MarkdownMechanic,
+  'ability-embed': MarkdownAbility,
 };
 
-export function MarkdownBody({ markdown }) {
+// `headingRefs` is an optional ref whose Map the headings fill, so a caller can scroll to one.
+export function MarkdownBody({ markdown, headingRefs = null }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
   return (
-    <Box sx={styles.root}>
-      <Markdown
-        remarkPlugins={[remarkGfm, remarkBreaks, remarkEmbeds]}
-        urlTransform={resolveLink}
-        components={components}
-      >
-        {markdown || ''}
-      </Markdown>
-    </Box>
+    <HeadingRefsContext value={headingRefs}>
+      <Box sx={styles.root}>
+        <Markdown
+          remarkPlugins={[remarkGfm, remarkBreaks, remarkEmbeds]}
+          urlTransform={resolveLink}
+          components={components}
+        >
+          {markdown || ''}
+        </Markdown>
+      </Box>
+    </HeadingRefsContext>
   );
 }
 

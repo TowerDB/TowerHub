@@ -355,6 +355,7 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `Cache__News__LifetimeHours`   | No      | Hours a cached news article lives. Defaults to `24`                                     |
 | `Cache__BuildPages__LifetimeHours` | No  | Hours a cached build list page lives. Defaults to `0.5`                                 |
 | `Cache__GuidePages__LifetimeHours` | No  | Hours a cached guide list page lives. Defaults to `0.5`                                 |
+| `RateLimit__Reads__BotKey`     | No      | Secret. The Discord bot sends it as `X-Bot-Key` and its reads aren't counted against the limits above. Without it nobody is exempt |
 | `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there. Without it nothing is posted |
 | `Steam__ApplicationKey`        | Railway | Secret. A Steam Web API key used to read avatars at sign-in; without it users have no avatar |
 

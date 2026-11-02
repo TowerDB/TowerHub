@@ -611,8 +611,6 @@ public class BuildsTests
     [TestCase("[Arkheron](https://www.arkheron.com)")]
     [TestCase("[Arkheron](arkheron.com)")]
     [TestCase("See www.arkheron.com")]
-    [TestCase("Use @item:ringblade first.")]
-    [TestCase("Try @build:ravah-tank")]
     public async Task Create_Returns404_WithNoReason_ForARegularUsersRichMarkdown(string summary)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
@@ -633,7 +631,7 @@ public class BuildsTests
     [TestCase(Role.Admin)]
     public async Task Create_LetsACreatorOrAdminUseRichMarkdown(Role role)
     {
-        const string summary = "![Shot](https://example.com/shot.png)\n\n[Arkheron](https://www.arkheron.com)\n\nUse @item:ringblade first.";
+        const string summary = "![Shot](https://example.com/shot.png)\n\n[Arkheron](https://www.arkheron.com)";
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", role));
 
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild(summary: summary));
@@ -647,11 +645,14 @@ public class BuildsTests
     }
 
     [Test]
-    public async Task Create_LetsARegularUserLinkWithinThisSite()
+    [TestCase("Read [Ravah](/eternals/ravah) first.")]
+    [TestCase("Use @item:ringblade first.")]
+    [TestCase("Try @build:ravah-tank")]
+    public async Task Create_LetsARegularUserLinkWithinThisSiteAndEmbed(string summary)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild(summary: "Read [Ravah](/eternals/ravah) first."));
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/builds", NewBuild(summary: summary));
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
     }
@@ -663,7 +664,7 @@ public class BuildsTests
         int id = await AddBuildAsync(author, "0.19.0.2");
         using HttpClient client = CreateClient(author);
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/builds/{id}", NewBuild(summary: "Use @item:ringblade first."));
+        using HttpResponseMessage response = await client.PutAsJsonAsync($"/api/builds/{id}", NewBuild(summary: "See https://example.com first."));
         BuildDetails? build = await client.GetFromJsonAsync<BuildDetails>(await UrlOfAsync(id), Json);
 
         using (Assert.EnterMultipleScope())

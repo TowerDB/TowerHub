@@ -10,8 +10,8 @@ const choices = [...requiredChoices, 'thumbnail'];
 // Needed to save even a draft, while the rest is needed only to publish.
 export const draftInputs = ['title', ...requiredChoices];
 
-// A saved article's text by input. A body that doesn't fit `sectionTitles`, or has none as news
-// doesn't, stays whole, as the untitled section's text. Header inputs have lowercase names, as a
+// A saved article's text by input. A body with no `sectionTitles`, as news has none, stays whole,
+// as the untitled section's text. Header inputs have lowercase names, as a
 // section's name is its title.
 function getSavedValues(article, sectionTitles) {
   if (!article) {
@@ -38,7 +38,7 @@ function getRuleError({ validators, isBody }, text, isRestricted) {
   return error ?? (isBody && isRestricted ? getRichMarkdownError(text) : '');
 }
 
-// `isRestricted` refuses images, embeds and links off this site in the body.
+// `isRestricted` refuses images and links off this site in the body.
 export function useArticle(article, { sectionTitles, isRestricted = false } = {}) {
   const saved = getSavedValues(article, sectionTitles);
   const [values, setValues] = useState(saved);
@@ -96,7 +96,7 @@ export function useArticle(article, { sectionTitles, isRestricted = false } = {}
 
   // Into the body section last focused, at its cursor, or else the end of the first. A link that
   // wouldn't fit the section's limit isn't inserted, as cutting it short would break it. The kind
-  // is item, mechanic or build.
+  // is item, mechanic, ability or build.
   function insertEmbedded(kind, slug) {
     const focused = bodySections.find(({ name }) => name === focusedRef.current?.name);
     const { name, maxLength } = focused ?? bodySections[0];

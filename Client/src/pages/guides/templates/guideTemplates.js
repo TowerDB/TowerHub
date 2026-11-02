@@ -1,5 +1,4 @@
 import { Children } from 'react';
-import { splitSections } from '../../../utilities/content/guideSections';
 import { AdvancedTipsTemplate } from './AdvancedTipsTemplate';
 import { AscensionModeTemplate } from './AscensionModeTemplate';
 import { BeginnersTemplate } from './BeginnersTemplate';
@@ -123,12 +122,11 @@ export function getSubcategories(category) {
   return guideTemplates.filter((template) => template.category === category);
 }
 
-// The template whose sections fit the body, of those for the guide's category. When none does the
-// last is used, which is General for a community guide, whose one untitled section takes any body.
+// The template a saved guide was written in, by the key stored with it. A guide saved without one,
+// or under a key since removed, gets its category's last, which is General for a community guide,
+// whose one untitled section takes any body.
 export function findGuideTemplate(guide) {
   const candidates = getSubcategories(guide.category);
 
-  return candidates.find((template) => (
-    splitSections(guide.body, getSectionTitles(template))
-  )) ?? candidates.at(-1);
+  return candidates.find((template) => template.value === guide.template) ?? candidates.at(-1);
 }

@@ -39,14 +39,22 @@ export function GuideForm({ guide, category, subcategory, onSaved, onDraftSaved,
   async function publish() {
     const saved = guide
       ? await api.guides.update(guide.slug, form.contents)
-      : await api.guides.create({ ...form.contents, category: template.category });
+      : await api.guides.create({
+          ...form.contents,
+          category: template.category,
+          template: template.value,
+        });
     onSaved(saved);
   }
 
   async function saveDraft() {
     const saved = guide
       ? await api.guides.saveDraft(guide.slug, form.contents)
-      : await api.guides.createDraft({ ...form.contents, category: template.category });
+      : await api.guides.createDraft({
+          ...form.contents,
+          category: template.category,
+          template: template.value,
+        });
     showToast('Draft saved. Find it under My Drafts on your profile.', 'success');
     onDraftSaved(saved);
   }

@@ -42,13 +42,42 @@ describe('splitSections', () => {
   });
 
   it.each([
-    ['text before the first section', 'Hello\n\n## Overview\n\nPlay safe.'],
-    ['a heading the template doesn\'t have', '## Overview\n\nPlay safe.\n\n## Opening\n\nFarm.'],
-    ['a section twice', '## Overview\n\nOne.\n\n## Overview\n\nTwo.'],
-    ['a top-level heading', '## Overview\n\n# Title\n\nPlay safe.'],
-    ['no sections at all', 'Just some text.'],
-  ])('won\'t fit %s', (label, body) => {
-    expect(splitSections(body, titles)).toBeNull();
+    [
+      'text before the first section',
+      'Hello\n\n## Counters\n\nStay back.',
+      { Overview: 'Hello', Counters: 'Stay back.' },
+    ],
+    [
+      'a heading the template doesn\'t have, in the section before it',
+      '## Overview\n\nPlay safe.\n\n## Opening\n\nFarm.\n\n## Counters\n\nStay back.',
+      { Overview: 'Play safe.\n\n## Opening\n\nFarm.', Counters: 'Stay back.' },
+    ],
+    [
+      'a removed last section, in the one before it',
+      '## Overview\n\nPlay safe.\n\n## Counters\n\nStay back.\n\n## Opening\n\nFarm.',
+      { Overview: 'Play safe.', Counters: 'Stay back.\n\n## Opening\n\nFarm.' },
+    ],
+    [
+      'a section twice, in the first',
+      '## Overview\n\nOne.\n\n## Overview\n\nTwo.',
+      { Overview: 'One.\n\n## Overview\n\nTwo.', Counters: '' },
+    ],
+    [
+      'a top-level heading',
+      '## Overview\n\n# Title\n\nPlay safe.',
+      { Overview: '# Title\n\nPlay safe.', Counters: '' },
+    ],
+    [
+      'no sections at all, in the first',
+      'Just some text.',
+      { Overview: 'Just some text.', Counters: '' },
+    ],
+  ])('keeps %s', (label, body, expected) => {
+    expect(splitSections(body, titles)).toEqual(expected);
+  });
+
+  it('has nothing to split a body into without titles', () => {
+    expect(splitSections('Just some text.', [])).toBeNull();
   });
 });
 

@@ -15,6 +15,10 @@ describe('finding rich Markdown', () => {
     ['[Ravah](eternals/ravah)'],
     ['[Tip]: Stay back. Then run.'],
     ['Stay.behind the wall, e.g. here'],
+    ['Use @item:ringblade first.'],
+    ['Try @build:ravah-tank'],
+    ['Use @mechanic:airborne-attack and @ability:ravah'],
+    ['\\@item:ringblade'],
   ])('finds nothing in %j', (markdown) => {
     expect(getRichMarkdownError(markdown)).toBe('');
   });
@@ -54,7 +58,6 @@ describe('finding rich Markdown', () => {
     ['www\\.example.com'],
     ['hi\\@example.com'],
     ['[x](https\\://example.com)'],
-    ['\\@item:ringblade'],
     ['http&#58;//example.com'],
     ['http&#x3a;//example.com'],
     ['http&colon;//example.com'],
@@ -77,25 +80,15 @@ describe('finding rich Markdown', () => {
     expect(getRichMarkdownError(markdown)).not.toBe('');
   });
 
-  it.each([
-    ['Use @item:ringblade first.'],
-    ['Try @build:ravah-tank'],
-    ['**@item:ringblade**'],
-    ['## @item:ringblade'],
-    ['| Item |\n| --- |\n| @item:ringblade |'],
-  ])('finds the embed in %j', (markdown) => {
-    expect(getRichMarkdownError(markdown)).not.toBe('');
-  });
-
   it('finds too much rather than too little, so code counts', () => {
     expect(getRichMarkdownError('`https://example.com`')).not.toBe('');
   });
 
   it('lists each word once, in the order written', () => {
-    const markdown = 'Use @item:ringblade then @build:ravah-tank and @item:ringblade, not [this](/eternals)';
+    const markdown = 'See www.a.com then www.b.com and www.a.com, not [this](/eternals)';
 
     expect(getRichMarkdownError(markdown))
-      .toMatch(/Remove: @item:ringblade, @build:ravah-tank, @item:ringblade,$/);
+      .toMatch(/Remove: www\.a\.com, www\.b\.com, www\.a\.com,$/);
   });
 
   it('finds nothing in nothing', () => {

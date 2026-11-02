@@ -11,7 +11,7 @@ const debounceMilliseconds = 250;
 const minLength = 2;
 const maxBuilds = 10;
 
-// Chooses an item, mechanic or build to embed. `onChange(kind, slug)` is told the kind.
+// Chooses an item, mechanic, ability or build to embed. `onChange(kind, slug)` is told the kind.
 export function EmbedCard({ onChange }) {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -24,6 +24,7 @@ export function EmbedCard({ onChange }) {
       <Stack sx={styles.fields}>
         <ItemEmbedSearch onChange={(slug) => onChange('item', slug)} />
         <MechanicEmbedSearch onChange={(slug) => onChange('mechanic', slug)} />
+        <AbilityEmbedSearch onChange={(slug) => onChange('ability', slug)} />
         <BuildEmbedSearch onChange={(slug) => onChange('build', slug)} />
       </Stack>
     </Box>
@@ -86,6 +87,37 @@ function MechanicEmbedSearch({ onChange }) {
       disableClearable
       blurOnSelect
       renderInput={(params) => <TextField {...params} label="Mechanic" placeholder="Search..." />}
+    />
+  );
+}
+
+// An eternal's core ability, found by its name or the eternal's. Its slug is the eternal's.
+function AbilityEmbedSearch({ onChange }) {
+  const { eternals } = useAppContext();
+  const [search, setSearch] = useState('');
+  const options = eternals?.filter((eternal) => eternal.ability) ?? [];
+
+  return (
+    <Autocomplete
+      options={options}
+      filterOptions={createFilterOptions({
+        stringify: (eternal) => `${eternal.ability.name} ${eternal.name}`,
+      })}
+      getOptionLabel={(eternal) => `${eternal.ability.name} (${eternal.name})`}
+      getOptionKey={(eternal) => eternal.slug}
+      value={null}
+      inputValue={search}
+      onInputChange={(event, text) => setSearch(text)}
+      onChange={(event, eternal) => {
+        if (eternal) {
+          onChange(eternal.slug);
+          setSearch('');
+        }
+      }}
+      popupIcon={null}
+      disableClearable
+      blurOnSelect
+      renderInput={(params) => <TextField {...params} label="Ability" placeholder="Search..." />}
     />
   );
 }

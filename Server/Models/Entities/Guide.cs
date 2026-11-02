@@ -9,6 +9,8 @@ public class Guide : ISortable, ISlugged
     public required string Slug { get; set; }
     public int AuthorId { get; set; }
     public GuideCategory Category { get; set; } = GuideCategory.Community;
+    /// <summary>The key of the client's template it was written in, set when it's started.</summary>
+    public string Template { get; set; } = "community-general";
     public required string Title { get; set; }
     public required string Summary { get; set; }
     public required string Body { get; set; }

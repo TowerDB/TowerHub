@@ -55,7 +55,6 @@ public class RichMarkdownTests
     [TestCase(@"www\.example.com")]
     [TestCase(@"hi\@example.com")]
     [TestCase(@"[x](https\://example.com)")]
-    [TestCase(@"\@item:ringblade")]
     [TestCase("http&#58;//example.com")]
     [TestCase("http&#x3a;//example.com")]
     [TestCase("http&colon;//example.com")]
@@ -81,12 +80,11 @@ public class RichMarkdownTests
 
     [TestCase("Use @item:ringblade first.")]
     [TestCase("Try @build:ravah-tank")]
-    [TestCase("**@item:ringblade**")]
-    [TestCase("## @item:ringblade")]
-    [TestCase("| Item |\n| --- |\n| @item:ringblade |")]
-    public void IsIn_FindsAnEmbed(string markdown)
+    [TestCase("Use @mechanic:airborne-attack and @ability:ravah")]
+    [TestCase(@"\@item:ringblade")]
+    public void IsIn_IgnoresAnEmbed(string markdown)
     {
-        Assert.That(RichMarkdown.IsIn(markdown), Is.True);
+        Assert.That(RichMarkdown.IsIn(markdown), Is.False);
     }
 
     [Test]

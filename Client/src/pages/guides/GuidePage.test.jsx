@@ -29,6 +29,7 @@ const ravah101 = {
 const sectionTitle = getSectionTitles(getSubcategories('Community')[0])[0];
 const templated = {
   ...ravah101,
+  template: getSubcategories('Community')[0].value,
   body: `## ${sectionTitle}\n\nStay near the shards.`,
   canEdit: true,
 };
@@ -382,13 +383,17 @@ describe('GuidePage', () => {
         renderEditor({ ...ravah101, body: image });
 
         expect(await screen.findByRole('textbox', { name: 'Body' })).toBeInvalid();
-        expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
       });
 
       it('leaves a General guide whole, as only community guides are limited', async () => {
         const general = getSubcategories('General')[0];
         const [title] = getSectionTitles(general);
-        renderEditor({ ...ravah101, category: 'General', body: `## ${title}\n\n${image}` });
+        renderEditor({
+          ...ravah101,
+          category: 'General',
+          template: general.value,
+          body: `## ${title}\n\n${image}`,
+        });
 
         expect(await screen.findByRole('textbox', { name: new RegExp(`^${title}`) })).toBeValid();
         expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
@@ -464,6 +469,7 @@ describe('GuidePage', () => {
       const unfinished = {
         ...draft,
         category: 'General',
+        template: 'beginners',
         body: '## Basic looting and item management\n\nPick things up.',
       };
       renderPage({

@@ -9,6 +9,7 @@ namespace Tower.Server.Models.Responses;
 /// <param name="PublishedAt">When a draft was started, until it's published.</param>
 /// <param name="UpdatedAt">Null until the guide is edited.</param>
 /// <param name="Thumbnail">The key of the site image its card shows. Null for the fallback image.</param>
+/// <param name="Template">The key of the client's template it was written in.</param>
 /// <param name="Body">Markdown.</param>
 /// <param name="CanEdit">Whether the signed-in user can edit the guide.</param>
 /// <param name="CanDelete">Whether the signed-in user can delete the guide.</param>
@@ -21,6 +22,7 @@ public record GuideDetails(
     string Author,
     Role AuthorRole,
     GuideCategory Category,
+    string Template,
     bool IsPublished,
     DateTimeOffset PublishedAt,
     DateTimeOffset? UpdatedAt,

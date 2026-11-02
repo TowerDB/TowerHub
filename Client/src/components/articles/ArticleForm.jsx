@@ -110,7 +110,7 @@ export function ArticleForm({
             <>
               <Stack sx={styles.reference}>
                 <MarkdownReference isRestricted={isRestricted} />
-                {!isRestricted && <EmbedCard onChange={onInsertEmbed} />}
+                <EmbedCard onChange={onInsertEmbed} />
               </Stack>
               <Box sx={styles.actions}>
                 <Button

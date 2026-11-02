@@ -136,7 +136,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
     }
 
     /// <summary>Saves a new guide, as a draft or published now, and returns its slug.</summary>
-    public async Task<string> CreateAsync(GuideContents contents, GuideCategory category, int authorId, bool isPublished, CancellationToken cancellationToken)
+    public async Task<string> CreateAsync(GuideContents contents, GuideCategory category, string template, int authorId, bool isPublished, CancellationToken cancellationToken)
     {
         Guide guide = await db.AddWithClaimedSlugAsync(
             async token => new Guide
@@ -144,6 +144,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
                 Slug = Slugs.Claim(contents.Title, await db.Guides.GetTakenSlugsAsync(contents.Title, GuideExtensions.FallbackSlug, GuideExtensions.ReservedSlugs, token), GuideExtensions.FallbackSlug),
                 AuthorId = authorId,
                 Category = category,
+                Template = template,
                 Title = contents.Title,
                 Summary = contents.Summary,
                 Body = contents.Body,

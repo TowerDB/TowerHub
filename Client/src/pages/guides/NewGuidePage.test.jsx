@@ -436,10 +436,10 @@ describe('NewGuidePage', () => {
       expect(screen.getByText(/^Image, from a web address/)).toBeInTheDocument();
     }
 
-    it('keeps embeds, images and links to other sites out of the editor', async () => {
+    it('keeps images and links to other sites out of the editor, but offers embeds', async () => {
       await renderFreeform();
 
-      expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
       expect(screen.queryByText(/^Link to another site/)).not.toBeInTheDocument();
       expect(screen.queryByText(/^Image, from a web address/)).not.toBeInTheDocument();
       expect(screen.getByText('Link to a page on this site')).toBeInTheDocument();
@@ -479,7 +479,7 @@ describe('NewGuidePage', () => {
     it('checks every section of a template', async () => {
       await renderCommunityEternal();
 
-      fillSection('Use @item:ringblade first.');
+      fillSection('See https://www.arkheron.com first.');
 
       expect(field(sectionTitle)).toBeInvalid();
     });
@@ -590,6 +590,7 @@ describe('NewGuidePage', () => {
       body: `## ${sectionTitle}\n\nPlay safe.`,
       thumbnail: '',
       category: 'Community',
+      template: 'community-eternal',
     });
   });
 
@@ -605,6 +606,7 @@ describe('NewGuidePage', () => {
     expect(sentBody('POST', '/api/guides')).toMatchObject({
       body: 'Play safe.',
       category: 'Community',
+      template: 'community-general',
     });
   });
 
@@ -653,6 +655,7 @@ describe('NewGuidePage', () => {
     await screen.findByText('Guide ravah-101');
     const sent = sentBody('POST', '/api/guides');
     expect(sent.category).toBe('General');
+    expect(sent.template).toBe('beginners');
     expect(sent.body).toMatch(/^## Core gameplay and match objectives\n\nReach the top\./);
   });
 
@@ -705,6 +708,7 @@ describe('NewGuidePage', () => {
       body: 'Play safe.',
       thumbnail: '',
       category: 'Community',
+      template: 'community-general',
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Draft saved');
   });
