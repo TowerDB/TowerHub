@@ -12,15 +12,16 @@ public class RateLimitTests
     private const int SearchesPerMinute = 3;
 
     private TowerApiFactory _factory = null!;
-    // One host for every read test, each using its own address, since a host costs EF a new service provider and it allows 20.
-    private WebApplicationFactory<Program> _reads = null!;
+    // One host for every test, each using its own address, since a host costs EF a new service provider and it allows 20.
+    private WebApplicationFactory<Program> _limited = null!;
 
     [OneTimeSetUp]
     public void CreateFactory()
     {
         _factory = new TowerApiFactory();
-        _reads = _factory.WithWebHostBuilder(builder =>
+        _limited = _factory.WithWebHostBuilder(builder =>
         {
+            builder.UseSetting("RateLimit:Writes:Burst", Burst.ToString());
             builder.UseSetting("RateLimit:Reads:PerMinute", ReadsPerMinute.ToString());
             builder.UseSetting("RateLimit:Reads:SearchesPerMinute", SearchesPerMinute.ToString());
         });
@@ -29,23 +30,22 @@ public class RateLimitTests
     [OneTimeTearDown]
     public void DisposeFactory()
     {
-        _reads.Dispose();
+        _limited.Dispose();
         _factory.Dispose();
     }
 
     [Test]
     public async Task Writes_Return429WithoutRetryAfter_WhenTheBurstIsUsedUp()
     {
-        using WebApplicationFactory<Program> limited = _factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimit:Writes:Burst", Burst.ToString()));
-        using HttpClient client = limited.CreateClient();
+        using HttpClient client = _limited.CreateClient();
 
         for (int i = 0; i < Burst; i++)
         {
-            HttpResponseMessage allowed = await client.PostAsJsonAsync("/api/guides", new { });
+            HttpResponseMessage allowed = await SendAsync(client, HttpMethod.Post, "203.0.113.20", "/api/guides");
             Assert.That(allowed.StatusCode, Is.Not.EqualTo(HttpStatusCode.TooManyRequests));
         }
 
-        HttpResponseMessage rejected = await client.PostAsJsonAsync("/api/guides", new { });
+        HttpResponseMessage rejected = await SendAsync(client, HttpMethod.Post, "203.0.113.20", "/api/guides");
 
         Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
         Assert.That(rejected.Headers.RetryAfter, Is.Null);
@@ -54,22 +54,19 @@ public class RateLimitTests
     [Test]
     public async Task Reads_AreNotLimited_WhenWritesAreUsedUp()
     {
-        using WebApplicationFactory<Program> limited = _factory.WithWebHostBuilder(builder => builder.UseSetting("RateLimit:Writes:Burst", "1"));
-        using HttpClient client = limited.CreateClient();
-        await client.PostAsJsonAsync("/api/guides", new { });
-        await client.PostAsJsonAsync("/api/guides", new { });
-
-        for (int i = 0; i < Burst * 2; i++)
+        using HttpClient client = _limited.CreateClient();
+        for (int i = 0; i <= Burst; i++)
         {
-            HttpResponseMessage response = await client.GetAsync("/api/guides");
-            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            await SendAsync(client, HttpMethod.Post, "203.0.113.21", "/api/guides");
         }
+
+        await ExpectOkAsync(client, "203.0.113.21", "/api/guides", Burst);
     }
 
     [Test]
     public async Task Reads_Return429WithoutRetryAfter_WhenTheAddressUsesUpItsMinute()
     {
-        using HttpClient client = _reads.CreateClient();
+        using HttpClient client = _limited.CreateClient();
 
         await ExpectOkAsync(client, "203.0.113.10", "/api/guides", ReadsPerMinute);
         HttpResponseMessage rejected = await GetAsync(client, "203.0.113.10", "/api/guides");
@@ -81,7 +78,7 @@ public class RateLimitTests
     [Test]
     public async Task Reads_AreCountedPerAddress()
     {
-        using HttpClient client = _reads.CreateClient();
+        using HttpClient client = _limited.CreateClient();
         await ExpectOkAsync(client, "203.0.113.11", "/api/guides", ReadsPerMinute);
 
         await ExpectOkAsync(client, "203.0.113.12", "/api/guides", 1);
@@ -90,7 +87,7 @@ public class RateLimitTests
     [Test]
     public async Task Searches_AreCountedAsReadsToo()
     {
-        using HttpClient client = _reads.CreateClient();
+        using HttpClient client = _limited.CreateClient();
 
         await ExpectOkAsync(client, "203.0.113.13", "/api/guides?search=a", SearchesPerMinute);
         await ExpectOkAsync(client, "203.0.113.13", "/api/guides", ReadsPerMinute - SearchesPerMinute);
@@ -104,7 +101,7 @@ public class RateLimitTests
     [TestCase("/api/system/search?q=bleed", "203.0.113.16")]
     public async Task Searches_Return429_WhenTheAddressUsesUpItsSearches(string path, string address)
     {
-        using HttpClient client = _reads.CreateClient();
+        using HttpClient client = _limited.CreateClient();
 
         await ExpectOkAsync(client, address, path, SearchesPerMinute);
         HttpResponseMessage rejected = await GetAsync(client, address, path);
@@ -115,7 +112,7 @@ public class RateLimitTests
     [Test]
     public async Task Lists_AreStillServed_WhenTheSearchesAreUsedUp()
     {
-        using HttpClient client = _reads.CreateClient();
+        using HttpClient client = _limited.CreateClient();
         await ExpectOkAsync(client, "203.0.113.17", "/api/guides?search=bleed", SearchesPerMinute);
 
         await ExpectOkAsync(client, "203.0.113.17", "/api/guides", 2);
@@ -125,7 +122,7 @@ public class RateLimitTests
     [Test]
     public async Task TheHealthCheckAndThePage_AreNotLimited()
     {
-        using HttpClient client = _reads.CreateClient();
+        using HttpClient client = _limited.CreateClient();
 
         for (int i = 0; i < ReadsPerMinute * 2; i++)
         {
@@ -139,8 +136,18 @@ public class RateLimitTests
 
     private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string address, string path)
     {
-        using HttpRequestMessage request = new(HttpMethod.Get, path);
+        return await SendAsync(client, HttpMethod.Get, address, path);
+    }
+
+    private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string address, string path)
+    {
+        using HttpRequestMessage request = new(method, path);
         request.Headers.Add("X-Forwarded-For", address);
+        if (method == HttpMethod.Post)
+        {
+            request.Content = JsonContent.Create(new { });
+        }
+
         return await client.SendAsync(request);
     }
 
