@@ -39,6 +39,7 @@ export function GuidePage() {
   // A draft has no page of its own: only its author gets it, and they get the editor.
   const isDraft = Boolean(guide && !guide.isPublished);
   const isEditing = isDraft || (canEdit && searchParams.has('edit'));
+  const endRef = useRef(null);
 
   function startEditing() {
     setSearchParams({ edit: 'true' });
@@ -98,8 +99,11 @@ export function GuidePage() {
                     )
                   : (
                       <>
-                        <GuideArticle guide={guide} />
-                        <CommentSection target="guides" targetId={guide.id} />
+                        <GuideArticle guide={guide} endRef={endRef} />
+                        <Box>
+                          <CommentSection target="guides" targetId={guide.id} />
+                          <Box ref={endRef} />
+                        </Box>
                       </>
                     )
                 : null
@@ -108,7 +112,7 @@ export function GuidePage() {
       );
 }
 
-function GuideArticle({ guide }) {
+function GuideArticle({ guide, endRef }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const rating = useRating('guides', guide.id);
@@ -141,7 +145,11 @@ function GuideArticle({ guide }) {
       </Box>
       <Divider component="div" sx={styles.divider} />
       <Box sx={styles.body}>
-        {headings.length > 1 && <TableOfContents headings={headings} headingRefs={headingRefs} />}
+        {
+          headings.length > 1 && (
+            <TableOfContents headings={headings} headingRefs={headingRefs} endRef={endRef} />
+          )
+        }
         <Box sx={styles.content}>
           <MarkdownBody markdown={guide.body} headingRefs={headingRefs} />
         </Box>
