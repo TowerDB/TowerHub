@@ -1,9 +1,13 @@
-import { Box, Container, Typography } from '@mui/material';
+import { Box, Container, Link, Typography } from '@mui/material';
 import { useId, useState } from 'react';
 import bannerSmall from '../../assets/artwork/concept-art-5.webp';
 import banner from '../../assets/artwork/hero.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
+
+// Permissions: View Channel, Send Messages, Embed Links, Send Messages in Threads. Slash commands
+// need the applications.commands scope.
+const botInviteUrl = 'https://discord.com/oauth2/authorize?client_id=1552144984768254083&permissions=274877926400&scope=bot%20applications.commands';
 
 export function HomeHero() {
   const theme = useTheme();
@@ -38,6 +42,12 @@ export function HomeHero() {
           <Typography sx={styles.summary}>
             Everything Arkheron all in one place. Eternals, items, news, guides and builds, by the
             community, for the community.
+          </Typography>
+          <Typography variant="body2" sx={styles.bot}>
+            Want TowerHub in your discord?{' '}
+            <Link href={botInviteUrl} target="_blank" rel="noopener noreferrer">
+              Add our bot to your server!
+            </Link>
           </Typography>
         </Box>
       </Container>
@@ -121,6 +131,11 @@ function getStyles(theme) {
       color: theme.palette.text.secondary,
       textShadow: theme.tokens.shadows.textOnArt,
       ...entrance(theme, 2),
+    },
+    bot: {
+      color: theme.palette.text.secondary,
+      textShadow: theme.tokens.shadows.textOnArt,
+      ...entrance(theme, 3),
     },
   };
 }
