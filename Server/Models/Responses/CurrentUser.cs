@@ -39,7 +39,7 @@ public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role
         return CanPublish() && (category == GuideCategory.Community || Role == Role.Admin);
     }
 
-    /// <summary>Whether the Markdown has images, embeds or links off this site, which only a creator or an admin saves in a build or a community guide. The one saving counts, not the author.</summary>
+    /// <summary>Whether the Markdown has images or links off this site, which only a creator or an admin saves in a build or a community guide. The one saving counts, not the author.</summary>
     public bool IsRestrictedFrom(string markdown)
     {
         return Role < Role.Creator && RichMarkdown.IsIn(markdown);

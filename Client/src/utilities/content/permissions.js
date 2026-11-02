@@ -12,7 +12,7 @@ export function canPublish(user) {
   return Boolean(user?.username && !user.isBanned);
 }
 
-// Images, embeds and links off this site in builds and community guides.
+// Images and links off this site in builds and community guides.
 export function canUseRichMarkdown(user) {
   return Boolean(user && user.role !== 'User' && !user.isBanned);
 }

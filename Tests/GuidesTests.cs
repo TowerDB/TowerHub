@@ -1124,8 +1124,6 @@ public class GuidesTests
     [TestCase("[Arkheron](https://www.arkheron.com)")]
     [TestCase("[Arkheron](arkheron.com)")]
     [TestCase("See www.arkheron.com")]
-    [TestCase("Use @item:ringblade first.")]
-    [TestCase("Try @build:ravah-tank")]
     public async Task Create_Returns404_WithNoReason_ForARegularUsersRichMarkdown(string body)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
@@ -1145,7 +1143,7 @@ public class GuidesTests
     [TestCase(Role.Admin)]
     public async Task Create_LetsACreatorOrAdminUseRichMarkdown(Role role)
     {
-        const string body = "![Shot](https://example.com/shot.png)\n\n[Arkheron](https://www.arkheron.com)\n\nUse @item:ringblade first.";
+        const string body = "![Shot](https://example.com/shot.png)\n\n[Arkheron](https://www.arkheron.com)";
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", role));
 
         using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(body: body));
@@ -1159,11 +1157,14 @@ public class GuidesTests
     }
 
     [Test]
-    public async Task Create_LetsARegularUserLinkWithinThisSite()
+    [TestCase("Read [Ravah](/eternals/ravah) first.")]
+    [TestCase("Use @item:ringblade first.")]
+    [TestCase("Try @build:ravah-tank")]
+    public async Task Create_LetsARegularUserLinkWithinThisSiteAndEmbed(string body)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(body: "Read [Ravah](/eternals/ravah) first."));
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", NewGuide(body: body));
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Created));
     }
@@ -1206,7 +1207,7 @@ public class GuidesTests
         await AddGuideAsync(author, "Ravah 101", Morning);
         using HttpClient client = CreateClient(author);
 
-        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide(body: "Use @item:ringblade first."));
+        using HttpResponseMessage response = await client.PutAsJsonAsync("/api/guides/ravah-101", NewGuide(body: "See https://example.com first."));
         GuideDetails? guide = await client.GetFromJsonAsync<GuideDetails>("/api/guides/ravah-101", Json);
 
         using (Assert.EnterMultipleScope())

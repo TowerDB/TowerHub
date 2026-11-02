@@ -6,7 +6,6 @@ const richMarkdown = new RegExp([
   /mailto:/,
   /(?<![a-z0-9])www\./,
   /[a-z0-9._+-]@[a-z0-9_-]+\.[a-z0-9_-]/,
-  /@(?:item|build):/,
   /\](?:\(|:)<?(?:[a-z0-9-]+\.)+[a-z]/,
   /&#?[a-z0-9]+;/,
 ].map(({ source }) => source).join('|'), 'i');
@@ -14,7 +13,7 @@ const richMarkdown = new RegExp([
 // A link's destination can start on a later line, even of a quote.
 const destinationGap = /(\]\(|\]:)[\s>]+/g;
 
-// Each word with an image, an embed or a link off this site in it, once.
+// Each word with an image or a link off this site in it, once.
 function findRichMarkdown(markdown) {
   const words = (markdown ?? '')
     .replaceAll('\\', '')
@@ -28,7 +27,7 @@ export function getRichMarkdownError(markdown) {
   const found = findRichMarkdown(markdown);
 
   return found.length > 0
-    ? `Only creators and admins can use images, embeds and links to other sites. Remove: ${found.join(', ')}`
+    ? `Only creators and admins can use images and links to other sites. Remove: ${found.join(', ')}`
     : '';
 }
 

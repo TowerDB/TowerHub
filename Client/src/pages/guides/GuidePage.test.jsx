@@ -382,7 +382,6 @@ describe('GuidePage', () => {
         renderEditor({ ...ravah101, body: image });
 
         expect(await screen.findByRole('textbox', { name: 'Body' })).toBeInvalid();
-        expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
       });
 
       it('leaves a General guide whole, as only community guides are limited', async () => {

@@ -248,11 +248,11 @@ describe('NewBuildPage', () => {
       fireEvent.change(screen.getByRole('textbox', { name: /^Summary/ }), { target: { value: summary } });
     }
 
-    it('keeps embeds, images and links to other sites out of the editor', async () => {
+    it('keeps images and links to other sites out of the editor, but offers embeds', async () => {
       renderPage();
 
       await screen.findByRole('heading', { name: 'Publish a build' });
-      expect(screen.queryByRole('heading', { name: 'Embed content' })).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
       expect(screen.queryByText(/^Link to another site/)).not.toBeInTheDocument();
       expect(screen.queryByText(/^Image, from a web address/)).not.toBeInTheDocument();
       expect(screen.getByText('Link to a page on this site')).toBeInTheDocument();

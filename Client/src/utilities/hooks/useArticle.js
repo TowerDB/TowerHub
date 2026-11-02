@@ -38,7 +38,7 @@ function getRuleError({ validators, isBody }, text, isRestricted) {
   return error ?? (isBody && isRestricted ? getRichMarkdownError(text) : '');
 }
 
-// `isRestricted` refuses images, embeds and links off this site in the body.
+// `isRestricted` refuses images and links off this site in the body.
 export function useArticle(article, { sectionTitles, isRestricted = false } = {}) {
   const saved = getSavedValues(article, sectionTitles);
   const [values, setValues] = useState(saved);
