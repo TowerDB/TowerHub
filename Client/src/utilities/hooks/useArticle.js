@@ -10,8 +10,8 @@ const choices = [...requiredChoices, 'thumbnail'];
 // Needed to save even a draft, while the rest is needed only to publish.
 export const draftInputs = ['title', ...requiredChoices];
 
-// A saved article's text by input. A body that doesn't fit `sectionTitles`, or has none as news
-// doesn't, stays whole, as the untitled section's text. Header inputs have lowercase names, as a
+// A saved article's text by input. A body with no `sectionTitles`, as news has none, stays whole,
+// as the untitled section's text. Header inputs have lowercase names, as a
 // section's name is its title.
 function getSavedValues(article, sectionTitles) {
   if (!article) {

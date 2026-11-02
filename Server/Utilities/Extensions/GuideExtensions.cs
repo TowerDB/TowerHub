@@ -41,6 +41,7 @@ public static class GuideExtensions
             guide.Author.Username!,
             guide.Author.UserRole,
             guide.Category,
+            guide.Template,
             guide.IsPublished,
             guide.PublishedAt,
             guide.UpdatedAt,

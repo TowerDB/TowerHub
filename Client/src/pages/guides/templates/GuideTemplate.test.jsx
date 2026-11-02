@@ -69,17 +69,18 @@ describe('guideTemplates', () => {
   });
 
   it.each([
-    ['General', '## Item upgrades\n\nUpgrade early.', 'relics-and-items'],
-    ['General', '## Economy\n\nSave up.', 'spires-mode'],
-    ['General', '## Ascension\n\nClimb.\n\n## Learning Spires\n\nStart here.', 'game-modes'],
-    ['Eternal', '## Rotation\n\nOverextending.', 'eternal'],
-    ['Community', '## Rotation\n\nOverextending.', 'community-eternal'],
-    ['Community', 'Anything at all.', 'community-general'],
-    ['Community', '## My own heading\n\nAnything at all.', 'community-general'],
-    // Written before templates, or under a section since renamed.
-    ['General', 'Anything at all.', 'advanced-tips'],
-  ])('finds the template of a saved %s guide by its headings', (category, body, value) => {
-    expect(findGuideTemplate({ category, body }).value).toBe(value);
+    ['General', 'relics-and-items', 'relics-and-items'],
+    ['Eternal', 'eternal', 'eternal'],
+    ['Community', 'community-eternal', 'community-eternal'],
+    ['Community', 'community-general', 'community-general'],
+    // Saved before templates were stored, or under a key since removed.
+    ['General', null, 'advanced-tips'],
+    ['General', 'removed', 'advanced-tips'],
+    ['Community', null, 'community-general'],
+    // A key from another category isn't used.
+    ['Community', 'eternal', 'community-general'],
+  ])('finds the template of a saved %s guide by its key %s', (category, template, value) => {
+    expect(findGuideTemplate({ category, template }).value).toBe(value);
   });
 
   it('gives every section of a template a hint, and all but one a title', () => {

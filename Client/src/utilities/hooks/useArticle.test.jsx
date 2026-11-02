@@ -74,9 +74,19 @@ describe('useArticle', () => {
     expect(ref.current.isChanged).toBe(false);
   });
 
-  it('keeps a saved body that doesn\'t fit whole', () => {
-    const guide = { title: 'Ravah 101', summary: 'A start.', body: '## Opening\n\nPlay safe.' };
-    const { ref } = renderForm(<Input name="body" isBody />, guide);
+  it('keeps a saved section the template no longer has, in the one before it', () => {
+    const guide = {
+      title: 'Ravah 101',
+      summary: 'A start.',
+      body: '## Overview\n\nPlay safe.\n\n## Opening\n\nFarm.',
+    };
+    const { ref } = renderForm(
+      <>
+        <Section name="Overview" />
+        <Section name="Counters" />
+      </>,
+      guide,
+    );
 
     expect(ref.current.body).toBe(guide.body);
     expect(ref.current.isChanged).toBe(false);
@@ -160,9 +170,9 @@ describe('useArticle', () => {
     });
 
     it('shows what a saved guide already holds, before anything is changed', () => {
-      renderForm(<Input name="body" isBody />, { body: '![Shot](/shot.png)' }, true);
+      renderForm(<Section name="Overview" />, { body: '## Overview\n\n![Shot](/shot.png)' }, true);
 
-      expect(screen.getByRole('textbox', { name: /^body/ })).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByRole('textbox', { name: /^Overview/ })).toHaveAttribute('aria-invalid', 'true');
     });
 
     it('leaves the inputs around the body alone', () => {

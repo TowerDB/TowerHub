@@ -11,8 +11,15 @@ export function joinSections(sections) {
     .join('\n\n');
 }
 
-// Each title's text, or null when the body doesn't fit these titles.
+// Each title's text, or null when there are no titles. Text the titles don't account for, such as
+// a section since renamed or removed, stays in the section before it, or the first when nothing
+// is before it, for the author to move or delete.
 export function splitSections(body, titles) {
+  if (!titles.length) {
+    return null;
+  }
+
+  const leading = [];
   const lines = {};
   let current = null;
 
@@ -22,13 +29,13 @@ export function splitSections(body, titles) {
       lines[title] = [];
       current = title;
     }
-    else if (reservedHeading.test(line) || (!current && line.trim())) {
-      return null;
-    }
-    else if (current) {
-      lines[current].push(line);
+    else {
+      (current ? lines[current] : leading).push(line);
     }
   }
+
+  // Text before any known heading goes at the start of the first section.
+  lines[titles[0]] = [...leading, ...(lines[titles[0]] ?? [])];
 
   return Object.fromEntries(titles.map((title) => [title, lines[title]?.join('\n').trim() ?? '']));
 }

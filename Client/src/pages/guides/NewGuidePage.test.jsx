@@ -590,6 +590,7 @@ describe('NewGuidePage', () => {
       body: `## ${sectionTitle}\n\nPlay safe.`,
       thumbnail: '',
       category: 'Community',
+      template: 'community-eternal',
     });
   });
 
@@ -605,6 +606,7 @@ describe('NewGuidePage', () => {
     expect(sentBody('POST', '/api/guides')).toMatchObject({
       body: 'Play safe.',
       category: 'Community',
+      template: 'community-general',
     });
   });
 
@@ -653,6 +655,7 @@ describe('NewGuidePage', () => {
     await screen.findByText('Guide ravah-101');
     const sent = sentBody('POST', '/api/guides');
     expect(sent.category).toBe('General');
+    expect(sent.template).toBe('beginners');
     expect(sent.body).toMatch(/^## Core gameplay and match objectives\n\nReach the top\./);
   });
 
@@ -705,6 +708,7 @@ describe('NewGuidePage', () => {
       body: 'Play safe.',
       thumbnail: '',
       category: 'Community',
+      template: 'community-general',
     });
     expect(await screen.findByRole('alert')).toHaveTextContent('Draft saved');
   });

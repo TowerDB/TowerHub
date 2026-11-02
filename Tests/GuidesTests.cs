@@ -457,7 +457,7 @@ public class GuidesTests
             title = "  Ravah 101  ",
             summary = " Getting started. ",
             body = "\n## Opening\nUse **The Parliament**.\n\n",
-            category = "Community",
+            category = "Community", template = "community-general",
         });
         GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
         GuideDetails? read = await client.GetFromJsonAsync<GuideDetails>(response.Headers.Location!.ToString(), Json);
@@ -487,7 +487,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title, summary = "Summary", body = "Body", category = "Community" });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title, summary = "Summary", body = "Body", category = "Community", template = "community-general" });
         GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
 
         using (Assert.EnterMultipleScope())
@@ -565,7 +565,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", thumbnail = "eternal/dahla" });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", template = "community-general", thumbnail = "eternal/dahla" });
         GuideDetails? read = await client.GetFromJsonAsync<GuideDetails>(response.Headers.Location!.ToString(), Json);
         using JsonDocument list = JsonDocument.Parse(await client.GetStringAsync("/api/guides"));
 
@@ -583,7 +583,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", thumbnail });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", template = "community-general", thumbnail });
         GuideDetails? read = await client.GetFromJsonAsync<GuideDetails>(response.Headers.Location!.ToString(), Json);
 
         using (Assert.EnterMultipleScope())
@@ -602,7 +602,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", thumbnail });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", template = "community-general", thumbnail });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
@@ -651,6 +651,42 @@ public class GuidesTests
     }
 
     [Test]
+    public async Task Create_Returns400_WithNoTemplate()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community" });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [TestCase("Beginners")]
+    [TestCase("community_general")]
+    [TestCase("https://example.com")]
+    [TestCase("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public async Task Create_Returns400_ForATemplateThatIsNotAKey(string template)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", template });
+
+        Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+    }
+
+    [Test]
+    public async Task Create_SavesTheTemplate_AndAnEditKeepsIt()
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
+
+        using HttpResponseMessage created = await client.PostAsJsonAsync("/api/guides", new { title = "Ravah 101", summary = "Summary", body = "Body", category = "Community", template = "community-eternal" });
+        using HttpResponseMessage updated = await client.PutAsJsonAsync("/api/guides/ravah-101", new { title = "Ravah 101", summary = "Summary", body = "Other" });
+
+        GuideDetails? guide = await updated.Content.ReadFromJsonAsync<GuideDetails>(Json);
+        Assert.That((await created.Content.ReadFromJsonAsync<GuideDetails>(Json))?.Template, Is.EqualTo("community-eternal"));
+        Assert.That(guide?.Template, Is.EqualTo("community-eternal"));
+    }
+
+    [Test]
     public async Task Create_Returns404_WithNoReason_UntilTheAuthorChoosesAUsername()
     {
         using HttpClient client = CreateClient(await AddUserAsync(null));
@@ -674,7 +710,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title, summary, body, category = "Community" });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides", new { title, summary, body, category = "Community", template = "community-general" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
@@ -691,7 +727,7 @@ public class GuidesTests
             title = new string('t', titleLength),
             summary = new string('s', summaryLength),
             body = "Body",
-            category = "Community",
+            category = "Community", template = "community-general",
         });
 
         Assert.That(response.StatusCode, Is.EqualTo(isCreated ? HttpStatusCode.Created : HttpStatusCode.BadRequest));
@@ -708,7 +744,7 @@ public class GuidesTests
             title = "Ravah 101",
             summary = "Summary",
             body = new string('b', bodyLength),
-            category = "Community",
+            category = "Community", template = "community-general",
         });
 
         Assert.That(response.StatusCode, Is.EqualTo(isCreated ? HttpStatusCode.Created : HttpStatusCode.BadRequest));
@@ -726,7 +762,7 @@ public class GuidesTests
             title = " Ranked basics ",
             summary = "What to know first.",
             body = "Play safe.",
-            category = "General",
+            category = "General", template = "community-general",
         });
         GuideDetails? updated = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
 
@@ -871,7 +907,7 @@ public class GuidesTests
         User author = await AddUserAsync("Ravah", Role.User);
         using HttpClient client = CreateClient(author);
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title = " Half a guide ", body = " Some of it. ", category = "Community" });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title = " Half a guide ", body = " Some of it. ", category = "Community", template = "community-general" });
         GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
         using HttpClient stranger = CreateClient();
         using HttpResponseMessage read = await stranger.GetAsync($"/api/guides/{created?.Slug}");
@@ -896,7 +932,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah"));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title, body, category = "Community" });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title, body, category = "Community", template = "community-general" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
     }
@@ -904,7 +940,7 @@ public class GuidesTests
     [Test]
     public async Task CreateDraft_Returns404_ForAGeneralGuide_UnlessAnAdminStartsIt()
     {
-        object draft = new { title = "Half a guide", body = "Some of it.", category = "General" };
+        object draft = new { title = "Half a guide", body = "Some of it.", category = "General", template = "community-general" };
         using HttpClient user = CreateClient(await AddUserAsync("Ravah", Role.User));
         using HttpClient admin = CreateClient(await AddUserAsync("Admin", Role.Admin));
 
@@ -1174,7 +1210,7 @@ public class GuidesTests
     {
         using HttpClient client = CreateClient(await AddUserAsync("Ravah", Role.User));
 
-        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title = "Half a guide", body = "![Shot](/shot.png)", category = "Community" });
+        using HttpResponseMessage response = await client.PostAsJsonAsync("/api/guides/drafts", new { title = "Half a guide", body = "![Shot](/shot.png)", category = "Community", template = "community-general" });
 
         using (Assert.EnterMultipleScope())
         {
@@ -1277,7 +1313,7 @@ public class GuidesTests
 
     private static object NewGuide(string category = "Community", string body = "Play safe.")
     {
-        return new { title = "Ranked basics", summary = "What to know first.", body, category };
+        return new { title = "Ranked basics", summary = "What to know first.", body, category, template = "community-general" };
     }
 
     private static string Words(int count)

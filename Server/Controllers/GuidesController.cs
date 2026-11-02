@@ -71,7 +71,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     public async Task<ActionResult<GuideDetails>> CreateAsync(GuideRequest request, CancellationToken cancellationToken)
     {
         GuideContents contents = new(request.Title, request.Summary, request.Body, request.Thumbnail);
-        return await AddAsync(contents, request.Category!.Value, true, cancellationToken);
+        return await AddAsync(contents, request.Category!.Value, request.Template!, true, cancellationToken);
     }
 
     /// <summary>Starts a draft that only the signed-in user can see.</summary>
@@ -80,7 +80,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
     public async Task<ActionResult<GuideDetails>> CreateDraftAsync(NewGuideDraftRequest request, CancellationToken cancellationToken)
     {
         GuideContents contents = new(request.Title, request.Summary, request.Body, request.Thumbnail);
-        return await AddAsync(contents, request.Category!.Value, false, cancellationToken);
+        return await AddAsync(contents, request.Category!.Value, request.Template!, false, cancellationToken);
     }
 
     /// <summary>Replaces the contents of a published guide, whose author and publish date stay the same, or publishes a draft with them.</summary>
@@ -154,7 +154,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         return NoContent();
     }
 
-    private async Task<ActionResult<GuideDetails>> AddAsync(GuideContents contents, GuideCategory category, bool isPublished, CancellationToken cancellationToken)
+    private async Task<ActionResult<GuideDetails>> AddAsync(GuideContents contents, GuideCategory category, string template, bool isPublished, CancellationToken cancellationToken)
     {
         CurrentUser user = SignedInUser;
         if (!user.CanWriteGuide(category) || user.IsRestrictedFromGuideBody(category, contents.Body))
@@ -162,7 +162,7 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
             return NotFound();
         }
 
-        string slug = await guides.CreateAsync(contents, category, user.Id, isPublished, cancellationToken);
+        string slug = await guides.CreateAsync(contents, category, template, user.Id, isPublished, cancellationToken);
         GuideDetails? guide = await guides.GetAsync(slug, user, cancellationToken);
         return Created($"/api/guides/{guide?.Slug}", guide);
     }
