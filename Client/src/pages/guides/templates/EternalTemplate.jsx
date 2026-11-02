@@ -26,16 +26,6 @@ function createEternalTemplate(required) {
         required={required}
       />
       <GuideSection
-        title="Best situations and game modes"
-        hint="When to pick this Eternal, and which modes suit them."
-        required={required}
-      />
-      <GuideSection
-        title="Combat tips and ability combos"
-        hint="How to fight with this Eternal, and which combos to learn."
-        required={required}
-      />
-      <GuideSection
         title="Team synergies & counters"
         hint="Who works well alongside this Eternal, and who beats them."
         required={required}

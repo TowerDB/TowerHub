@@ -115,7 +115,7 @@ function GuideArticle({ guide }) {
       <Typography variant="overline" component="p" sx={styles.meta}>
         <time dateTime={toIsoDate(guide.publishedAt)}>{formatDate(guide.publishedAt)}</time>
         {
-          guide.updatedAt && (
+          guide.updatedAt && toIsoDate(guide.updatedAt) !== toIsoDate(guide.publishedAt) && (
             <>
               <Box component="span" aria-hidden="true"> - </Box>
               Updated{' '}

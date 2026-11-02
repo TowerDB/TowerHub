@@ -37,7 +37,7 @@ export function UserFeeds({ username, isMine = false }) {
             title="My Drafts"
             sortOptions={latestOnly}
             list={async (query, signal) => ({
-              items: (await api.guides.drafts(signal)).slice(0, query.pageSize),
+              items: await api.guides.drafts(signal),
             })}
             getKey={(guide) => guide.id}
             getCard={(guide) => getGuideCard(guide, true)}
