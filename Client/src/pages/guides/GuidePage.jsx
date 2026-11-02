@@ -1,7 +1,9 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import { useRef } from 'react';
 import { Box, Button, Divider, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
 import { ArticleControls } from '../../components/articles/ArticleControls';
+import { TableOfContents } from '../../components/articles/TableOfContents';
 import { ReportButton } from '../../components/buttons/ReportButton';
 import { CommentSection } from '../../components/comments/CommentSection';
 import { MarkdownBody } from '../../components/markdown/MarkdownBody';
@@ -9,6 +11,7 @@ import { PageMeta } from '../../components/layout/PageMeta';
 import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { UserLink } from '../../components/users/UserLink';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
+import { findHeadings } from '../../utilities/content/headings';
 import { canReport } from '../../utilities/content/permissions';
 import { api } from '../../utilities/api/api';
 import { useApi } from '../../utilities/hooks/useApi';
@@ -109,6 +112,8 @@ function GuideArticle({ guide }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const rating = useRating('guides', guide.id);
+  const headings = findHeadings(guide.body);
+  const headingRefs = useRef(new Map());
 
   return (
     <Box component="article" aria-labelledby="guide-title">
@@ -136,7 +141,10 @@ function GuideArticle({ guide }) {
       </Box>
       <Divider component="div" sx={styles.divider} />
       <Box sx={styles.body}>
-        <MarkdownBody markdown={guide.body} />
+        {headings.length > 1 && <TableOfContents headings={headings} headingRefs={headingRefs} />}
+        <Box sx={styles.content}>
+          <MarkdownBody markdown={guide.body} headingRefs={headingRefs} />
+        </Box>
       </Box>
     </Box>
   );
@@ -207,7 +215,19 @@ function getStyles(theme) {
       mb: 3,
       ...entrance(theme, 3),
     },
-    body: entrance(theme, 4),
+    // The contents sit above the text on a phone, and beside it from md up.
+    body: {
+      position: 'relative',
+      display: 'flex',
+      flexDirection: { xs: 'column', md: 'row' },
+      alignItems: { md: 'flex-start' },
+      gap: { xs: 3, md: 4 },
+      ...entrance(theme, 4),
+    },
+    content: {
+      flex: 1,
+      minWidth: 0,
+    },
     skeleton: {
       gap: 2,
     },
