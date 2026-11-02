@@ -457,7 +457,8 @@ public class GuidesTests
             title = "  Ravah 101  ",
             summary = " Getting started. ",
             body = "\n## Opening\nUse **The Parliament**.\n\n",
-            category = "Community", template = "community-general",
+            category = "Community",
+            template = "community-general",
         });
         GuideDetails? created = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
         GuideDetails? read = await client.GetFromJsonAsync<GuideDetails>(response.Headers.Location!.ToString(), Json);
@@ -727,7 +728,8 @@ public class GuidesTests
             title = new string('t', titleLength),
             summary = new string('s', summaryLength),
             body = "Body",
-            category = "Community", template = "community-general",
+            category = "Community",
+            template = "community-general",
         });
 
         Assert.That(response.StatusCode, Is.EqualTo(isCreated ? HttpStatusCode.Created : HttpStatusCode.BadRequest));
@@ -744,7 +746,8 @@ public class GuidesTests
             title = "Ravah 101",
             summary = "Summary",
             body = new string('b', bodyLength),
-            category = "Community", template = "community-general",
+            category = "Community",
+            template = "community-general",
         });
 
         Assert.That(response.StatusCode, Is.EqualTo(isCreated ? HttpStatusCode.Created : HttpStatusCode.BadRequest));
@@ -762,7 +765,8 @@ public class GuidesTests
             title = " Ranked basics ",
             summary = "What to know first.",
             body = "Play safe.",
-            category = "General", template = "community-general",
+            category = "General",
+            template = "community-general",
         });
         GuideDetails? updated = await response.Content.ReadFromJsonAsync<GuideDetails>(Json);
 

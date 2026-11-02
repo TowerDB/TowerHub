@@ -10,6 +10,7 @@ public class RateLimitTests
     private const int Burst = 3;
     private const int ReadsPerMinute = 8;
     private const int SearchesPerMinute = 3;
+    private const string BotKey = "test-bot-key";
 
     private TowerApiFactory _factory = null!;
     // One host for every test, each using its own address, since a host costs EF a new service provider and it allows 20.
@@ -24,6 +25,7 @@ public class RateLimitTests
             builder.UseSetting("RateLimit:Writes:Burst", Burst.ToString());
             builder.UseSetting("RateLimit:Reads:PerMinute", ReadsPerMinute.ToString());
             builder.UseSetting("RateLimit:Reads:SearchesPerMinute", SearchesPerMinute.ToString());
+            builder.UseSetting("RateLimit:Reads:BotKey", BotKey);
         });
     }
 
@@ -119,6 +121,53 @@ public class RateLimitTests
         await ExpectOkAsync(client, "203.0.113.17", "/api/guides?search=%20", 1);
     }
 
+    [TestCase("/api/guides", "203.0.113.30")]
+    [TestCase("/api/guides?search=bleed", "203.0.113.31")]
+    public async Task Reads_AreNotLimited_WhenTheBotKeyIsSent(string path, string address)
+    {
+        using HttpClient client = _limited.CreateClient();
+
+        for (int i = 0; i < ReadsPerMinute * 2; i++)
+        {
+            HttpResponseMessage response = await GetAsBotAsync(client, address, path, BotKey);
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK), $"{path} (request {i + 1})");
+        }
+    }
+
+    [Test]
+    public async Task Reads_AreStillLimited_WhenTheBotKeyIsWrong()
+    {
+        using HttpClient client = _limited.CreateClient();
+
+        for (int i = 0; i < ReadsPerMinute; i++)
+        {
+            await GetAsBotAsync(client, "203.0.113.32", "/api/guides", "wrong-key");
+        }
+        HttpResponseMessage rejected = await GetAsBotAsync(client, "203.0.113.32", "/api/guides", "wrong-key");
+
+        Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+    }
+
+    [Test]
+    public async Task Writes_AreStillLimited_WhenTheBotKeyIsSent()
+    {
+        using HttpClient client = _limited.CreateClient();
+
+        for (int i = 0; i < Burst; i++)
+        {
+            using HttpRequestMessage allowed = new(HttpMethod.Post, "/api/guides") { Content = JsonContent.Create(new { }) };
+            allowed.Headers.Add("X-Forwarded-For", "203.0.113.33");
+            allowed.Headers.Add("X-Bot-Key", BotKey);
+            await client.SendAsync(allowed);
+        }
+        using HttpRequestMessage request = new(HttpMethod.Post, "/api/guides") { Content = JsonContent.Create(new { }) };
+        request.Headers.Add("X-Forwarded-For", "203.0.113.33");
+        request.Headers.Add("X-Bot-Key", BotKey);
+        HttpResponseMessage rejected = await client.SendAsync(request);
+
+        Assert.That(rejected.StatusCode, Is.EqualTo(HttpStatusCode.TooManyRequests));
+    }
+
     [Test]
     public async Task TheHealthCheckAndThePage_AreNotLimited()
     {
@@ -132,6 +181,15 @@ public class RateLimitTests
             Assert.That(health.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(page.StatusCode, Is.Not.EqualTo(HttpStatusCode.TooManyRequests));
         }
+    }
+
+    private static async Task<HttpResponseMessage> GetAsBotAsync(HttpClient client, string address, string path, string key)
+    {
+        using HttpRequestMessage request = new(HttpMethod.Get, path);
+        request.Headers.Add("X-Forwarded-For", address);
+        request.Headers.Add("X-Bot-Key", key);
+
+        return await client.SendAsync(request);
     }
 
     private static async Task<HttpResponseMessage> GetAsync(HttpClient client, string address, string path)
