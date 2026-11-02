@@ -36,6 +36,11 @@ function createEternalTemplate(required) {
         required={required}
       />
       <GuideSection
+        title="Common mistakes"
+        hint="What players get wrong, and how to avoid it."
+        required={required}
+      />
+      <GuideSection
         title="Frequently asked questions"
         hint="What players ask most about this Eternal."
         required={required}
