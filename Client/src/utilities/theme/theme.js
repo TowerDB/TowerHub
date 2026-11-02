@@ -43,8 +43,8 @@ const layout = {
   sectionGap: { xs: 4, md: 6 },
   // The height of a button, in spacing units. Smaller than a 44px touch target, by choice.
   buttonHeight: 4.5,
-  // Where a rail that follows the scroll rests: this fraction of the screen down, but at least
-  // this many spacing units, to clear the header.
+  // Where a rail that stays on screen rests: this fraction of the screen down, but at least this
+  // many spacing units, to clear the header.
   railTop: 0.18,
   railMinTop: 10,
   // Keeps lines of running text, such as a news article, short enough to read comfortably.
