@@ -145,6 +145,16 @@ describe('EternalPage', () => {
       .toHaveAttribute('aria-pressed', 'true');
     expect(within(loadout).getAllByRole('article')).toHaveLength(1);
     expect(within(loadout).getByRole('article', { name: 'Shadowsmoke Crown' })).toBeInTheDocument();
+  });
+
+  it('shows a placeholder for an item without a video', async () => {
+    renderPage('ravah', game({
+      ...ravah,
+      items: [item('unfilmed-crown', 'Unfilmed Crown', 'Crown')],
+      ability: null,
+    }));
+
+    const loadout = await screen.findByRole('region', { name: 'Loadout' });
     expect(within(loadout).getByText('Video coming soon')).toBeInTheDocument();
   });
 
