@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
@@ -27,11 +29,20 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimit:Writes:Burst", "10000");
         builder.UseSetting("RateLimit:Reads:PerMinute", "100000");
         builder.UseSetting("RateLimit:Reads:SearchesPerMinute", "100000");
+        // Last in line, so it beats the developer's user secrets: tests must never post to the real Discord channel.
+        builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Discord:CacheWebhook"] = "",
+        }));
         builder.ConfigureTestServices(services =>
         {
             services.AddHttpClient<ArkheronClient>().ConfigurePrimaryHttpMessageHandler(Arkheron.CreateHandler);
             services.AddHttpClient<SteamNewsClient>().ConfigurePrimaryHttpMessageHandler(Steam.CreateHandler);
             services.AddSingleton<TimeProvider>(Clock);
+            // Each host builds its own EF Core internals, and every host uses EF at startup to load the cookie's keys, so a
+            // run passes the twenty after which EF throws.
+            services.ConfigureDbContext<TowerDbContext>(options => options.ConfigureWarnings(
+                warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
             // Steam's login endpoint never changes, so naming it spares sign-in tests a trip to Steam to discover it.
             services.Configure<SteamAuthenticationOptions>(
                 SteamAuthenticationDefaults.AuthenticationScheme,

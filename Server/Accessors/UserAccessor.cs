@@ -58,7 +58,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
 
     /// <summary>
     /// Bans the user and deletes what the request asks for, all or nothing. Returns false when there's no such user or they
-    /// can't be banned. Banning a user again only deletes.
+    /// can't be banned. Banning a user again only deletes. A banned user stays signed in, but every action checks the ban.
     /// </summary>
     public async Task<bool> BanAsync(int id, BanRequest request, CancellationToken cancellationToken)
     {
@@ -98,10 +98,10 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     }
 
     /// <summary>
-    /// Creates the user on their first sign-in, with no username until they choose one, and returns their Id. Every
-    /// sign-in refreshes the avatar.
+    /// Creates the user on their first sign-in, with no username until they choose one, and returns the session for their
+    /// cookie. Every sign-in refreshes the avatar.
     /// </summary>
-    public async Task<int> SignInAsync(SteamProfile profile, CancellationToken cancellationToken)
+    public async Task<UserSession> SignInAsync(SteamProfile profile, CancellationToken cancellationToken)
     {
         try
         {
@@ -115,7 +115,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
         }
     }
 
-    private async Task<int> SaveSignInAsync(SteamProfile profile, CancellationToken cancellationToken)
+    private async Task<UserSession> SaveSignInAsync(SteamProfile profile, CancellationToken cancellationToken)
     {
         User? user = await db.Users.SingleOrDefaultAsync(existing => existing.SteamId == profile.SteamId, cancellationToken);
         if (user is null)
@@ -126,7 +126,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
 
         user.AvatarUrl = profile.AvatarUrl ?? user.AvatarUrl;
         await db.SaveChangesAsync(cancellationToken);
-        return user.Id;
+        return new UserSession(user.Id);
     }
 
     /// <summary>

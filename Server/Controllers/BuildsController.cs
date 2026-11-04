@@ -4,6 +4,7 @@ using Tower.Server.Enums;
 using Tower.Server.Models.Builds;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
 using Tower.Server.Utilities.Auth;
 using Tower.Server.Utilities.Cache;
 using Tower.Server.Utilities.Changelogs;
@@ -12,7 +13,7 @@ namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAccessor userAccessor) : TowerController(userAccessor)
+public class BuildsController(BuildAccessor builds, GameDataCache cache, ShadowRealm shadowRealm, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
@@ -77,6 +78,10 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         {
             return NotFound();
         }
+        else if (await shadowRealm.BanIfBlacklistedAsync(user, "a build", [request.Name, request.Summary], cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: ShadowRealm.BannedMessage);
+        }
 
         GameTimeline timeline = (await cache.GetAsync(cancellationToken)).Timeline;
         string? problem = FindProblem(request, timeline);
@@ -102,6 +107,10 @@ public class BuildsController(BuildAccessor builds, GameDataCache cache, UserAcc
         if (authorId is null || !user.CanManage(authorId.Value) || user.IsRestrictedFrom(request.Summary))
         {
             return NotFound();
+        }
+        else if (await shadowRealm.BanIfBlacklistedAsync(user, "a build", [request.Name, request.Summary], cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: ShadowRealm.BannedMessage);
         }
 
         GameTimeline timeline = (await cache.GetAsync(cancellationToken)).Timeline;

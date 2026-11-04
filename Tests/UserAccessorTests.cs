@@ -50,9 +50,9 @@ public class UserAccessorTests
     [Test]
     public async Task SignIn_CreatesAUserWithNoUsernameYet()
     {
-        int id = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/ravah.jpg"), CancellationToken.None);
+        UserSession session = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/ravah.jpg"), CancellationToken.None);
 
-        User user = await _db.Users.AsNoTracking().SingleAsync(row => row.Id == id);
+        User user = await _db.Users.AsNoTracking().SingleAsync(row => row.Id == session.UserId);
 
         using (Assert.EnterMultipleScope())
         {
@@ -67,10 +67,10 @@ public class UserAccessorTests
     [Test]
     public async Task SignIn_FindsTheSameUser_AndRefreshesTheAvatar_OnLaterSignIns()
     {
-        int first = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/old.jpg"), CancellationToken.None);
+        int first = (await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/old.jpg"), CancellationToken.None)).UserId;
         await _users.SetUsernameAsync(first, "Ravah", CancellationToken.None);
-        int changed = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/new.jpg"), CancellationToken.None);
-        int unreadable = await _users.SignInAsync(new SteamProfile(76561198000000001, null), CancellationToken.None);
+        int changed = (await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/new.jpg"), CancellationToken.None)).UserId;
+        int unreadable = (await _users.SignInAsync(new SteamProfile(76561198000000001, null), CancellationToken.None)).UserId;
 
         CurrentUser? user = await _users.GetCurrentAsync(first, CancellationToken.None);
 

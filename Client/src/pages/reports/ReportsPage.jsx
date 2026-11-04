@@ -61,7 +61,7 @@ function ReportFeed() {
   return (
     <SectionHubPage
       title="Reports"
-      description="Most reported first. Dismissing clears the reports nothing gets deleted."
+      description="Most reported first. Dismissing clears the reports. nothing gets deleted."
       noIndex
     >
       <Stack sx={styles.root}>

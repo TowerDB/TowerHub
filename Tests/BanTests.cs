@@ -14,6 +14,7 @@ using Tower.Server.Models.Entities;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
+using Tower.Server.Utilities.Auth;
 using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Tests;
@@ -405,8 +406,8 @@ public class BanTests
         {
             CookieAuthenticationOptions options = _factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
                 .Get(CookieAuthenticationDefaults.AuthenticationScheme);
-            ClaimsIdentity identity = new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.Id.ToString())], CookieAuthenticationDefaults.AuthenticationScheme);
-            AuthenticationTicket ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), CookieAuthenticationDefaults.AuthenticationScheme);
+            ClaimsPrincipal principal = new UserSession(user.Id).ToPrincipal(CookieAuthenticationDefaults.AuthenticationScheme);
+            AuthenticationTicket ticket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
             client.DefaultRequestHeaders.Add("Cookie", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}");
         }
 

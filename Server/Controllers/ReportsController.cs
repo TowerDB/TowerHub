@@ -3,13 +3,15 @@ using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities.Auth;
+using Tower.Server.Utilities.Cache;
+using Tower.Server.Utilities.Pages;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [SignedIn]
-public class ReportsController(ReportAccessor reports, UserAccessor userAccessor) : TowerController(userAccessor)
+public class ReportsController(ReportAccessor reports, DiscordClient discord, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     /// <summary>Admins only. A page of the guides, builds and comments users have reported, most reported first. Page counts from 1.</summary>
     [HttpGet]
@@ -42,6 +44,7 @@ public class ReportsController(ReportAccessor reports, UserAccessor userAccessor
         }
 
         await reports.ReportAsync(target, targetId, user.Id, cancellationToken);
+        await discord.NotifyAsync($":warning: {DiscordClient.Describe(user)} reported {Describe(target, targetId)}. [Review reports]({ClientPageRenderer.SiteUrl}/reports)", cancellationToken);
         return NoContent();
     }
 
@@ -57,5 +60,17 @@ public class ReportsController(ReportAccessor reports, UserAccessor userAccessor
 
         await reports.DismissAsync(target, targetId, cancellationToken);
         return NoContent();
+    }
+
+    /// <summary>Every kind of comment reads as just "a comment" in Discord.</summary>
+    private static string Describe(ReportTarget target, int targetId)
+    {
+        string noun = target switch
+        {
+            ReportTarget.Guides => "a guide",
+            ReportTarget.Builds => "a build",
+            _ => "a comment",
+        };
+        return $"{noun} (#{targetId})";
     }
 }

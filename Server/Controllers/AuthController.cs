@@ -2,12 +2,14 @@ using AspNet.Security.OpenId.Steam;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
+using Tower.Server.Accessors;
+using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController : ControllerBase
+public class AuthController(UserAccessor userAccessor) : TowerController(userAccessor)
 {
     /// <summary>Sends the browser to Steam to sign in. Steam returns it to the callback, which sends it on to returnUrl.</summary>
     [HttpGet("steam/login")]

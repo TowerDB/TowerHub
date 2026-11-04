@@ -3,13 +3,14 @@ using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
 using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class CommentsController(CommentAccessor comments, UserAccessor userAccessor) : TowerController(userAccessor)
+public class CommentsController(CommentAccessor comments, ShadowRealm shadowRealm, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     /// <summary>
     /// A page of the top-level comments on an article, guide or build (target is news, guides or builds), newest first, ten to
@@ -51,6 +52,10 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
         {
             return NotFound();
         }
+        else if (await shadowRealm.BanIfBlacklistedAsync(user, "a comment", [request.Body], cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: ShadowRealm.BannedMessage);
+        }
 
         int? parentId = null;
         int? replyToId = null;
@@ -88,6 +93,10 @@ public class CommentsController(CommentAccessor comments, UserAccessor userAcces
         if (comment is null || !user.CanEditComment(comment.AuthorId))
         {
             return NotFound();
+        }
+        else if (await shadowRealm.BanIfBlacklistedAsync(user, "a comment", [request.Body], cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: ShadowRealm.BannedMessage);
         }
 
         await comments.UpdateAsync(target, targetId, id, request.Body, cancellationToken);

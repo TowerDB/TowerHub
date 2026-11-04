@@ -9,14 +9,23 @@ namespace Tower.Server.Utilities.Extensions;
 
 public static class ItemExtensions
 {
+    /// <summary>Stands in for an eternal's slug in the eternal filter, to keep the echo items.</summary>
+    public const string EchoFilter = "echo";
+
     /// <summary>The items that pass the filters, in their order.</summary>
     public static IEnumerable<ItemDetails> Matching(this IEnumerable<ItemDetails> items, ItemFilters filters)
     {
         return items.Where(item =>
             (filters.Search is null || item.Name.Contains(filters.Search, StringComparison.OrdinalIgnoreCase))
             && (filters.Slot is null || item.Slot == filters.Slot)
-            && (filters.EternalSlug is null || item.EternalSlug == filters.EternalSlug)
+            && (filters.EternalSlug is null || (filters.EternalSlug == EchoFilter ? IsEcho(item) : item.EternalSlug == filters.EternalSlug))
             && filters.Mechanics.All(name => item.Abilities.Any(ability => ability.Mechanics.Any(mechanic => string.Equals(mechanic.Name, name, StringComparison.OrdinalIgnoreCase)))));
+    }
+
+    /// <summary>An item with no eternal, other than an anchor or consumable.</summary>
+    private static bool IsEcho(ItemDetails item)
+    {
+        return item.EternalSlug is null && item.Slot != ItemSlot.Anchor && item.Slot != ItemSlot.Consumable;
     }
 
     /// <summary>The item as it's listed. The eternals give the name of the item's.</summary>

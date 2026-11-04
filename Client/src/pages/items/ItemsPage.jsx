@@ -32,6 +32,7 @@ export function ItemsPage() {
     ...new Set(items?.flatMap(getMechanics).map((mechanic) => mechanic.name)),
   ].sort((first, second) => first.localeCompare(second));
   const slotOptions = itemSlots.map((slot) => ({ value: slot, label: slot }));
+  const eternalOptions = [{ value: 'echo', label: 'Echo' }, ...getEternalOptions(eternals)];
 
   return (
     <Box component="section" aria-labelledby="items-heading">
@@ -53,7 +54,7 @@ export function ItemsPage() {
         }}
       >
         <SelectFilter label="Slot" options={slotOptions} {...filters.bind('slot')} />
-        <SelectFilter label="Eternal" options={getEternalOptions(eternals)} {...filters.bind('eternal')} />
+        <SelectFilter label="Eternal" options={eternalOptions}{...filters.bind('eternal')} />
         <MultiSelectFilter label="Mechanics" options={mechanicNames} {...filters.bind('mechanics')} />
       </FilterGrid>
     </Box>

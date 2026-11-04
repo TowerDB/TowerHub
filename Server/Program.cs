@@ -44,6 +44,7 @@ builder.Services.AddScoped<RatingAccessor>();
 builder.Services.AddScoped<ReportAccessor>();
 builder.Services.AddScoped<SystemAccessor>();
 builder.Services.AddScoped<UserAccessor>();
+builder.Services.AddScoped<ShadowRealm>();
 builder.Services.AddScoped<ArkheronImporter>();
 builder.Services.AddScoped<SteamNewsImporter>();
 builder.Services.AddSingleton<GameDataCache>();
