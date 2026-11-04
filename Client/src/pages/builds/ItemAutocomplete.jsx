@@ -1,27 +1,16 @@
 import { Autocomplete, TextField } from '@mui/material';
 import { useMemo, useState } from 'react';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
-import { useDebouncedValue } from '../../utilities/hooks/useDebouncedValue';
 import { ItemOption } from './ItemOption';
 
-const debounceMilliseconds = 200;
-const defaultMinimumCharacters = 3;
-
-export function ItemAutocomplete({
-  label,
-  options,
-  value,
-  current,
-  minimumCharacters = defaultMinimumCharacters,
-  onChange,
-}) {
+export function ItemAutocomplete({ label, placeholder, options, value, current, onChange }) {
   const { eternals } = useAppContext();
   const [inputValue, setInputValue] = useState('');
   const eternalNames = useMemo(
     () => new Map(eternals?.map((eternal) => [eternal.slug, eternal.name.toLowerCase()])),
     [eternals],
   );
-  const query = useDebouncedValue(inputValue.trim().toLowerCase(), debounceMilliseconds);
+  const query = inputValue.trim().toLowerCase();
   const chosen = options?.find((option) => option.slug === value);
   const isRemoved = Boolean(options && value && !chosen);
   const removedName = current?.name ?? value;
@@ -34,12 +23,10 @@ export function ItemAutocomplete({
 
   // An eternal's gear also turns up under the eternal's name.
   function filterOptions(available) {
-    return query.length < minimumCharacters
-      ? []
-      : available.filter((option) => (
-          option.name.toLowerCase().includes(query)
-          || eternalNames.get(option.eternalSlug)?.includes(query)
-        ));
+    return available.filter((option) => (
+      option.name.toLowerCase().includes(query)
+      || eternalNames.get(option.eternalSlug)?.includes(query)
+    ));
   }
 
   return (
@@ -47,11 +34,7 @@ export function ItemAutocomplete({
       options={removed ? [removed, ...(options ?? [])] : (options ?? [])}
       value={selected ?? null}
       loading={!options}
-      noOptionsText={
-        query.length < minimumCharacters
-          ? `Type at least ${minimumCharacters} characters`
-          : 'No items found'
-      }
+      noOptionsText="No items found"
       inputValue={inputValue}
       onInputChange={(_, text) => setInputValue(text)}
       onChange={(_, option) => onChange(option?.slug ?? '')}
@@ -68,6 +51,7 @@ export function ItemAutocomplete({
         <TextField
           {...params}
           label={label}
+          placeholder={placeholder}
           required
           error={isRemoved}
           helperText={isRemoved ? 'This item has been removed from the game. Choose another.' : undefined}

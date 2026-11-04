@@ -8,17 +8,18 @@ export const maxTags = 3;
 // In the order the server's Tag enum declares them, which is the order a build lists them in.
 export const buildTags = ['Frontline', 'Sustain', 'Mobile', 'Nuker', 'Utility', 'Durable'];
 
-// Each of a loadout's slots, by its key in a build's loadout, with the item slot it takes. A slot
-// with few items lists them all before anything is typed.
+const gearPlaceholder = 'Search by name or eternal';
+
+// Each of a loadout's slots, by its key in a build's loadout, with the item slot it takes.
 export const gearSlots = [
-  { key: 'crown', slot: 'Crown', label: 'Crown' },
-  { key: 'amulet', slot: 'Amulet', label: 'Amulet' },
-  { key: 'firstWeapon', slot: 'Weapon', label: 'First weapon' },
-  { key: 'secondWeapon', slot: 'Weapon', label: 'Second weapon' },
+  { key: 'crown', slot: 'Crown', label: 'Crown', placeholder: gearPlaceholder },
+  { key: 'amulet', slot: 'Amulet', label: 'Amulet', placeholder: gearPlaceholder },
+  { key: 'firstWeapon', slot: 'Weapon', label: 'First weapon', placeholder: gearPlaceholder },
+  { key: 'secondWeapon', slot: 'Weapon', label: 'Second weapon', placeholder: gearPlaceholder },
 ];
 export const consumableSlots = [
-  { key: 'anchor', slot: 'Anchor', label: 'Anchor', minimumCharacters: 0 },
-  { key: 'consumable', slot: 'Consumable', label: 'Healing consumable', minimumCharacters: 0 },
+  { key: 'anchor', slot: 'Anchor', label: 'Anchor' },
+  { key: 'consumable', slot: 'Consumable', label: 'Healing consumable' },
 ];
 
 const maxDescriptionLength = 160;

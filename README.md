@@ -212,7 +212,6 @@ Game data is stored as history, not as a single current state:
 ### Authentication and permissions
 
 - Sign-in is Steam OpenID. `SteamSignIn` saves the user through `UserAccessor` and puts only their `Id` in the `towerhub.auth` cookie. **Role and ban status are read from the `Users` table on each request, never from claims.**
-- Data-protection keys live only in the container, so every deploy signs everyone out. This is deliberate; never persist the keys. A 401 makes the client's `api` tell `CurrentUserProvider`, which shows the user as signed out.
 - A username is null until the user chooses one (3–20 ASCII letters, numbers, underscores or hyphens; unique case-insensitively; set once, never changed). Anything shown or published under a user's name must refuse a user with none.
 - **Guides:** creators and admins write them. An author edits and deletes their own; an admin can edit or delete anyone's.
 - **Builds:** any user with a username can publish. The same own/admin edit rules apply.
@@ -356,7 +355,7 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `Cache__BuildPages__LifetimeHours` | No  | Hours a cached build list page lives. Defaults to `0.5`                                 |
 | `Cache__GuidePages__LifetimeHours` | No  | Hours a cached guide list page lives. Defaults to `0.5`                                 |
 | `RateLimit__Reads__BotKey`     | No      | Secret. The Discord bot sends it as `X-Bot-Key` and its reads aren't counted against the limits above. Without it nobody is exempt |
-| `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there. Without it nothing is posted |
+| `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there, along with every ban and report. Without it nothing is posted |
 | `Steam__ApplicationKey`        | Railway | Secret. A Steam Web API key used to read avatars at sign-in; without it users have no avatar |
 
 **Client variables:** Vite compiles any `VITE_*` variable into public JavaScript, so never put a secret in one. The client needs none today, because it calls the API at relative `/api` paths.

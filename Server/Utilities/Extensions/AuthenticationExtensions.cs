@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Utilities.Extensions;
@@ -8,6 +9,10 @@ public static class AuthenticationExtensions
     /// <summary>Adds the auth cookie and Steam sign-in.</summary>
     public static IServiceCollection AddTowerAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
+        services.AddDataProtection()
+            .SetApplicationName("Tower")
+            .PersistKeysToDbContext<TowerDbContext>();
+
         services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
             .AddCookie(options =>
             {

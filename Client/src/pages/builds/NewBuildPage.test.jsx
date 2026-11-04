@@ -77,7 +77,7 @@ function SavedBuild() {
   return <p>Build {slug}</p>;
 }
 
-// Types into a slot, which lists items only after a pause and at least 3 characters.
+// Types into a slot.
 function typeInto(label, text) {
   const combobox = screen.getByRole('combobox', { name: new RegExp(`^${label}`) });
   fireEvent.focus(combobox);
@@ -103,16 +103,14 @@ async function fillLoadout() {
 }
 
 describe('NewBuildPage', () => {
-  it('lists a slot’s items only once 3 characters are typed, after a pause', async () => {
+  it('lists every item in a slot before anything is typed, then narrows as you type', async () => {
     renderPage();
 
     await screen.findByRole('heading', { name: 'Publish a build' });
-    typeInto('Crown', 'va');
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    expect(screen.queryByRole('option')).not.toBeInTheDocument();
-    expect(screen.getByText('Type at least 3 characters')).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: /^Crown/ }));
+    await waitFor(() => expect(options()).toEqual(['Shadowsmoke Crown', 'Vanish Crown']));
 
-    typeInto('Crown', 'vanish');
+    typeInto('Crown', 'va');
     await waitFor(() => expect(options()).toEqual(['Vanish Crown']));
   });
 

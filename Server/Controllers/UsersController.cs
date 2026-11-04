@@ -5,13 +5,14 @@ using Tower.Server.Enums;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities.Auth;
+using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
 [SignedIn]
-public class UsersController(UserAccessor userAccessor) : TowerController(userAccessor)
+public class UsersController(DiscordClient discord, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     /// <summary>The signed-in user, or 401 when no one is.</summary>
     [HttpGet("me")]
@@ -45,6 +46,9 @@ public class UsersController(UserAccessor userAccessor) : TowerController(userAc
             return NotFound();
         }
 
+        CurrentUser? banned = await Users.GetCurrentAsync(id, cancellationToken);
+        string who = banned is null ? $"User #{id}" : DiscordClient.Describe(banned);
+        await discord.NotifyAsync($":hammer: {DiscordClient.Describe(user)} banned {who}.", cancellationToken);
         return NoContent();
     }
 

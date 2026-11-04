@@ -4,13 +4,14 @@ using Tower.Server.Enums;
 using Tower.Server.Models.Guides;
 using Tower.Server.Models.Requests;
 using Tower.Server.Models.Responses;
+using Tower.Server.Utilities;
 using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) : TowerController(userAccessor)
+public class GuidesController(GuideAccessor guides, ShadowRealm shadowRealm, UserAccessor userAccessor) : TowerController(userAccessor)
 {
     private const int DefaultPageSize = 10;
     private const int MaxPageSize = 50;
@@ -95,6 +96,10 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         {
             return NotFound();
         }
+        else if (await shadowRealm.BanIfBlacklistedAsync(user, "a guide", [request.Title, request.Summary, request.Body], cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: ShadowRealm.BannedMessage);
+        }
 
         GuideContents contents = new(request.Title, request.Summary, request.Body, request.Thumbnail);
         if (owner.IsPublished)
@@ -126,6 +131,10 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         if (owner is null || owner.IsPublished || !user.CanEditGuide(owner) || user.IsRestrictedFromGuideBody(owner.Category, request.Body))
         {
             return NotFound();
+        }
+        else if (await shadowRealm.BanIfBlacklistedAsync(user, "a guide", [request.Title, request.Summary, request.Body], cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: ShadowRealm.BannedMessage);
         }
 
         await guides.UpdateAsync(slug, new GuideContents(request.Title, request.Summary, request.Body, request.Thumbnail), cancellationToken);
@@ -160,6 +169,10 @@ public class GuidesController(GuideAccessor guides, UserAccessor userAccessor) :
         if (!user.CanWriteGuide(category) || user.IsRestrictedFromGuideBody(category, contents.Body))
         {
             return NotFound();
+        }
+        else if (await shadowRealm.BanIfBlacklistedAsync(user, "a guide", [contents.Title, contents.Summary, contents.Body], cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound, detail: ShadowRealm.BannedMessage);
         }
 
         string slug = await guides.CreateAsync(contents, category, template, user.Id, isPublished, cancellationToken);

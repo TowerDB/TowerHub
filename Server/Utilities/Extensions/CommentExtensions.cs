@@ -11,6 +11,8 @@ public static class CommentExtensions
     /// </summary>
     public static IQueryable<CommentDetails> SelectDetails(this IQueryable<Comment> comments, IQueryable<Comment> all)
     {
+        // this syntax is cursed
+        // refactor later
         return
             from comment in comments
             join answer in all on (comment.ReplyToId ?? comment.ParentId) equals (int?)answer.Id into answers

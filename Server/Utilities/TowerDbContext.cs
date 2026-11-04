@@ -1,10 +1,11 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Tower.Server.Models.Entities;
 
 namespace Tower.Server.Utilities;
 
 /// <summary>Add a DbSet here for each table and view a Database/Migrations script creates.</summary>
-public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContext(options)
+public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContext(options), IDataProtectionKeyContext
 {
     public DbSet<Patch> Patches => Set<Patch>();
     public DbSet<Eternal> Eternals => Set<Eternal>();
@@ -38,6 +39,8 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<LatestItemVersion> LatestItemVersions => Set<LatestItemVersion>();
     public DbSet<LatestAbilityVersion> LatestAbilityVersions => Set<LatestAbilityVersion>();
     public DbSet<ReportTally> ReportTallies => Set<ReportTally>();
+    /// <summary>ASP.NET's own entity, which only it reads and writes, so it isn't in Models/Entities.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

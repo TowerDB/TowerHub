@@ -108,6 +108,15 @@ describe('HomePage', () => {
     ]);
   });
 
+  it('links to install the Discord bot with its slash commands scope', () => {
+    renderPage();
+
+    const href = new URL(screen.getByRole('link', { name: 'Add our bot to your server!' }).href);
+    expect(href.origin + href.pathname).toBe('https://discord.com/oauth2/authorize');
+    expect(href.searchParams.get('scope')).toBe('bot applications.commands');
+    expect(href.searchParams.get('permissions')).toBe('274877926400');
+  });
+
   it('offers no top sort for the news, which has no ratings', () => {
     renderPage();
 

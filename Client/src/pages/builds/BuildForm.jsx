@@ -166,7 +166,7 @@ function ItemCollection({ group, getOptions, loadout, current, onChange }) {
     <ItemAutocomplete
       key={slot.key}
       label={slot.label}
-      minimumCharacters={slot.minimumCharacters}
+      placeholder={slot.placeholder}
       options={getOptions(slot)}
       value={loadout[slot.key]}
       current={current?.[slot.key]}

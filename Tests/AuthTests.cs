@@ -301,6 +301,19 @@ public class AuthTests
         }
     }
 
+    // A deploy starts a new container, which can only read the cookies made before it with keys from the database. A
+    // second test host would prove nothing, as without the database ASP.NET keeps keys in a folder both hosts share.
+    [Test]
+    public async Task SignIn_KeepsTheCookiesKeysInTheDatabase_SoSessionsOutlastADeploy()
+    {
+        CookieFor(await SignInThroughSteamAsync());
+
+        using IServiceScope scope = _factory.Services.CreateScope();
+        bool hasKeys = await scope.ServiceProvider.GetRequiredService<TowerDbContext>().DataProtectionKeys.AnyAsync();
+
+        Assert.That(hasKeys, Is.True);
+    }
+
     // What the sign-in carries through Steam and back, read from the state in the address Steam returns to.
     private async Task<AuthenticationProperties?> SignInPropertiesAsync(string returnUrl)
     {
