@@ -110,28 +110,32 @@ public class GameDataCache(IServiceScopeFactory scopes, TimeProvider time, ILogg
         }
     }
 
-    private async Task<bool> TryImportNewBuildAsync()
+    // Importing is switched off while the API's next build (new upgradeInfo, no levelMask or eternal name) is worked out.
+    // Restore the commented body below, and make this async again, to turn it back on.
+    private Task<bool> TryImportNewBuildAsync()
     {
-        try
-        {
-            await using AsyncServiceScope scope = scopes.CreateAsyncScope();
-            return await scope.ServiceProvider.GetRequiredService<ArkheronImporter>().ImportNewBuildAsync(CancellationToken.None);
-        }
-        catch (HttpRequestException exception)
-        {
-            logger.LogWarning(exception, "Couldn't reach the Arkheron API to check for a new build. Checking again in {CheckAfter}.", CheckAfter);
-            return false;
-        }
-        catch (TaskCanceledException exception)
-        {
-            logger.LogWarning(exception, "The Arkheron API timed out during the check for a new build. Checking again in {CheckAfter}.", CheckAfter);
-            return false;
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "Couldn't import the Arkheron API's new build. Checking again in {CheckAfter}.", CheckAfter);
-            return false;
-        }
+        return Task.FromResult(false);
+
+        // try
+        // {
+        //     await using AsyncServiceScope scope = scopes.CreateAsyncScope();
+        //     return await scope.ServiceProvider.GetRequiredService<ArkheronImporter>().ImportNewBuildAsync(CancellationToken.None);
+        // }
+        // catch (HttpRequestException exception)
+        // {
+        //     logger.LogWarning(exception, "Couldn't reach the Arkheron API to check for a new build. Checking again in {CheckAfter}.", CheckAfter);
+        //     return false;
+        // }
+        // catch (TaskCanceledException exception)
+        // {
+        //     logger.LogWarning(exception, "The Arkheron API timed out during the check for a new build. Checking again in {CheckAfter}.", CheckAfter);
+        //     return false;
+        // }
+        // catch (Exception exception)
+        // {
+        //     logger.LogError(exception, "Couldn't import the Arkheron API's new build. Checking again in {CheckAfter}.", CheckAfter);
+        //     return false;
+        // }
     }
 
     private async Task<GameData> LoadAsync()
