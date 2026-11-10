@@ -1,3 +1,4 @@
+using DotNet.Testcontainers.Containers;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -9,10 +10,18 @@ namespace Tower.Server.Tests;
 [SetUpFixture]
 public class TestDatabase
 {
-    /// <summary>Left out of the schema, because tests start empty and load it themselves with <see cref="SeedAsync"/>.</summary>
-    private const string SeedMigration = "V2__Seed";
+    /// <summary>
+    /// What the migrations load, which tests start without and load themselves with <see cref="SeedAsync"/>: the game data
+    /// V2__Seed.sql adds and the migrations after it convert.
+    /// </summary>
+    private static readonly string[] SeededTables =
+    [
+        "Patches", "Mechanics", "Stats", "Abilities", "AbilityVersions", "AbilityLevels", "AbilityStats", "AbilityMechanics",
+        "AbilityAttacks", "Eternals", "EternalVersions", "Items", "ItemVersions", "ItemAbilities",
+    ];
 
     private static PostgreSqlContainer? _container;
+    private static string _seed = "";
 
     public static string ConnectionString =>
         _container?.GetConnectionString()
@@ -27,25 +36,35 @@ public class TestDatabase
         await using NpgsqlConnection connection = new(ConnectionString);
         await connection.OpenAsync();
 
-        // Flyway applies these in production; here they run in version order, without the seed.
+        // Flyway applies these in production; here they run in version order, the seed and what converts it included.
         string folder = Path.Combine(AppContext.BaseDirectory, "Database", "Migrations");
         foreach (string script in Directory.GetFiles(folder, "V*.sql").OrderBy(VersionOf))
         {
-            if (Path.GetFileNameWithoutExtension(script) == SeedMigration)
-            {
-                continue;
-            }
-
             await using NpgsqlCommand command = new(await File.ReadAllTextAsync(script), connection);
             await command.ExecuteNonQueryAsync();
         }
+
+        // Keeps the game data as the migrations left it, then empties it, as tests start with an empty database.
+        List<string> arguments = ["pg_dump", "-U", "postgres", "-d", "postgres", "--data-only", "--inserts", "--rows-per-insert=500"];
+        arguments.AddRange(SeededTables.SelectMany(table => new[] { "-t", $"\"{table}\"" }));
+        ExecResult dump = await _container.ExecAsync(arguments);
+        if (dump.ExitCode != 0)
+        {
+            throw new InvalidOperationException($"Couldn't read the seeded game data: {dump.Stderr}");
+        }
+
+        // pg_dump wraps its output in psql commands (\restrict) and session settings, such as an empty search path, that would
+        // outlast the script on the test's connection.
+        _seed = string.Join('\n', dump.Stdout.Split('\n').Where(line => !line.StartsWith('\\') && !line.StartsWith("SET ") && !line.StartsWith("SELECT pg_catalog.set_config")));
+
+        await using NpgsqlCommand empty = new($"truncate table {string.Join(", ", SeededTables.Select(table => $"\"{table}\""))} restart identity cascade", connection);
+        await empty.ExecuteNonQueryAsync();
     }
 
-    /// <summary>Loads Database/Migrations/V2__Seed.sql through the context's connection, inside its transaction if it has one.</summary>
+    /// <summary>Loads the game data the migrations add through the context's connection, inside its transaction if it has one.</summary>
     public static async Task SeedAsync(TowerDbContext db)
     {
-        string script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Database", "Migrations", $"{SeedMigration}.sql"));
-        await using NpgsqlCommand seed = new NpgsqlCommand(script, (NpgsqlConnection)db.Database.GetDbConnection());
+        await using NpgsqlCommand seed = new(_seed, (NpgsqlConnection)db.Database.GetDbConnection());
         await seed.ExecuteNonQueryAsync();
     }
 

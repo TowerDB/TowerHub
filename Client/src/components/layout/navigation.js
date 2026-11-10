@@ -8,6 +8,7 @@ import { api } from '../../utilities/api/api';
 import { getItemIcon, getSetBonusIcon } from '../../utilities/game/gameArt';
 
 const trendingBuildCount = 3;
+const eternalsPerColumn = 4;
 // Marks a link that leaves the site. createElement, since this file has no JSX.
 const externalMark = createElement(NorthEastIcon, { fontSize: 'inherit' });
 
@@ -22,99 +23,30 @@ async function loadTrendingBuilds(signal) {
   }));
 }
 
+// From the game data, so an eternal shows up once it's imported. Takes useAppContext's value and
+// keeps the API's order, by name.
+function getEternalSections({ eternals, isLoading }) {
+  const links = (eternals ?? []).map((eternal) => ({
+    label: eternal.name,
+    to: `/eternals/${eternal.slug}`,
+    icon: getSetBonusIcon(eternal.slug),
+    iconZoom: 1.5,
+  }));
+  const columnCount = Math.ceil(links.length / eternalsPerColumn);
+
+  return isLoading
+    ? [{ title: null, count: eternalsPerColumn, isLoading: true }]
+    : Array.from({ length: columnCount }, (_, index) => ({
+        title: null,
+        links: links.slice(index * eternalsPerColumn, (index + 1) * eternalsPerColumn),
+      }));
+}
+
 export const navigationLinks = [
   {
     label: 'Eternals',
     to: '/eternals',
-    sections: [
-      {
-        title: null,
-        links: [
-          {
-            label: 'Dahla',
-            to: '/eternals/dahla',
-            icon: getSetBonusIcon('dahla'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Edani',
-            to: '/eternals/edani',
-            icon: getSetBonusIcon('edani'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Grimwold',
-            to: '/eternals/grimwold',
-            icon: getSetBonusIcon('grimwold'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Hollow',
-            to: '/eternals/hollow',
-            icon: getSetBonusIcon('hollow'),
-            iconZoom: 1.5,
-          },
-        ],
-      },
-      {
-        title: null,
-        links: [
-          {
-            label: 'Irenna',
-            to: '/eternals/irenna',
-            icon: getSetBonusIcon('irenna'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Karriv',
-            to: '/eternals/karriv',
-            icon: getSetBonusIcon('karriv'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Leodin',
-            to: '/eternals/leodin',
-            icon: getSetBonusIcon('leodin'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Penelope',
-            to: '/eternals/penelope',
-            icon: getSetBonusIcon('penelope'),
-            iconZoom: 1.5,
-          },
-        ],
-      },
-      {
-        title: null,
-        links: [
-          {
-            label: 'Ravah',
-            to: '/eternals/ravah',
-            icon: getSetBonusIcon('ravah'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Rynshi',
-            to: '/eternals/rynshi',
-            icon: getSetBonusIcon('rynshi'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Tsu\'bo',
-            to: '/eternals/tsubo',
-            icon: getSetBonusIcon('tsubo'),
-            iconZoom: 1.5,
-          },
-          {
-            label: 'Vaton',
-            to: '/eternals/vaton',
-            icon: getSetBonusIcon('vaton'),
-            iconZoom: 1.5,
-          },
-        ],
-      },
-    ],
+    getSections: getEternalSections,
   },
   {
     label: 'Builds',

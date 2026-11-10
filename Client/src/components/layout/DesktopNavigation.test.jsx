@@ -1,8 +1,28 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AppContext } from '../../utilities/context/appContext';
 import { ThemeProvider } from '../providers/ThemeProvider';
 import { DesktopNavigation } from './DesktopNavigation';
+
+// By name, as the API sends them.
+const eternals = [
+  ['dahla', 'Dahla'],
+  ['edani', 'Edani'],
+  ['grimwold', 'Grimwold'],
+  ['hollow', 'Hollow'],
+  ['irenna', 'Irenna'],
+  ['karriv', 'Karriv'],
+  ['leodin', 'Leodin'],
+  ['penelope', 'Penelope'],
+  ['ravah', 'Ravah'],
+  ['rynshi', 'Rynshi'],
+  ['shasur', 'Shasur'],
+  ['tsubo', 'Tsu\'bo'],
+  ['vaton', 'Vaton'],
+].map(([slug, name]) => ({ slug, name }));
+
+const loadedGame = { eternals, items: [], isLoading: false };
 
 const trendingBuilds = {
   items: [
@@ -28,12 +48,14 @@ function press(key) {
   fireEvent.keyDown(document.activeElement, { key });
 }
 
-function renderNavigation(path = '/') {
+function renderNavigation(game = loadedGame) {
   render(
     <ThemeProvider>
-      <MemoryRouter initialEntries={[path]}>
-        <DesktopNavigation />
-      </MemoryRouter>
+      <AppContext value={game}>
+        <MemoryRouter>
+          <DesktopNavigation />
+        </MemoryRouter>
+      </AppContext>
     </ThemeProvider>,
   );
 }
@@ -99,15 +121,27 @@ describe('DesktopNavigation', () => {
       press('ArrowRight');
       expect(screen.getByRole('link', { name: 'Karriv' })).toHaveFocus();
       press('ArrowRight');
-      press('ArrowRight');
       expect(screen.getByRole('link', { name: 'Rynshi' })).toHaveFocus();
 
       press('ArrowDown');
       press('ArrowDown');
-      press('ArrowDown');
+      expect(screen.getByRole('link', { name: 'Tsu\'bo' })).toHaveFocus();
+      press('ArrowRight');
+      expect(screen.getByRole('link', { name: 'Vaton' })).toHaveFocus();
+      press('ArrowRight');
       expect(screen.getByRole('link', { name: 'Vaton' })).toHaveFocus();
       press('ArrowLeft');
-      expect(screen.getByRole('link', { name: 'Penelope' })).toHaveFocus();
+      expect(screen.getByRole('link', { name: 'Ravah' })).toHaveFocus();
+    });
+
+    it('holds the eternals\' place while the game data loads', () => {
+      renderNavigation({ eternals: null, items: null, isLoading: true });
+
+      act(() => screen.getByRole('link', { name: 'Eternals' }).focus());
+      press('ArrowDown');
+
+      expect(screen.getByRole('progressbar', { name: 'Loading links' })).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Dahla' })).not.toBeInTheDocument();
     });
 
     it('skips coming soon links, and columns left with none', () => {

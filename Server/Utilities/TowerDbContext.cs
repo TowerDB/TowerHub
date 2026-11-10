@@ -16,6 +16,7 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<Ability> Abilities => Set<Ability>();
     public DbSet<AbilityVersion> AbilityVersions => Set<AbilityVersion>();
     public DbSet<AbilityLevel> AbilityLevels => Set<AbilityLevel>();
+    public DbSet<AbilityAttack> AbilityAttacks => Set<AbilityAttack>();
     public DbSet<Mechanic> Mechanics => Set<Mechanic>();
     public DbSet<AbilityMechanic> AbilityMechanics => Set<AbilityMechanic>();
     public DbSet<Stat> Stats => Set<Stat>();
@@ -48,6 +49,7 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
         modelBuilder.Entity<Eternal>().Property(eternal => eternal.Id).ValueGeneratedNever();
         modelBuilder.Entity<ItemAbility>().HasKey(ability => new { ability.ItemId, ability.IsSecondary });
         modelBuilder.Entity<AbilityMechanic>().HasKey(mechanic => new { mechanic.AbilityVersionId, mechanic.MechanicId });
+        modelBuilder.Entity<AbilityAttack>().HasKey(attack => new { attack.AbilityLevelId, attack.Sequence, attack.Hit });
         modelBuilder.Entity<AbilityStat>().HasKey(stat => new { stat.AbilityLevelId, stat.StatId });
         modelBuilder.Entity<BuildTag>().HasKey(tag => new { tag.BuildId, tag.Tag });
         modelBuilder.Entity<GuideRating>().HasKey(rating => new { rating.GuideId, rating.UserId });

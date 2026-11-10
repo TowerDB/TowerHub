@@ -206,7 +206,7 @@ Game data is stored as history, not as a single current state:
 
 ### Importers
 
-- **Arkheron:** each new build becomes a patch named after its version, with a version written only for what changed. What the API lacks carries over from the previous version (damage text, upgrade effects, an eternal's title and description, whether it's in the game). New eternals and items start out of the game, and the log lists them so they can be filled in. Glossary definitions are never changed. Its mapping must reproduce `V2__Seed.sql`; two importer tests guard this.
+- **Arkheron:** each new build becomes a patch named after its version, with a version written only for what changed. Damage comes from the API's damage values; what the API lacks carries over from the previous version (damage it lists no values for, an eternal's description, its title when the build has none, whether it's in the game). An item's level 3 upgrade effect comes from the API, worded as the API words it. New eternals and items start out of the game, and the log lists them so they can be filled in. Glossary definitions are never changed. Its mapping must reproduce `V2__Seed.sql`; two importer tests guard this.
 - **Steam news:** `NewsCache` checks Steam once 30 minutes have passed, on demand. `SteamNewsImporter` reads back from the newest announcement until it reaches one it already has, converts BBCode to Markdown (`SteamMarkupExtensions`) and saves each as an article by the Arkheron Official account. If Steam is unreachable, the news page shows what's already imported.
 
 ### Authentication and permissions
@@ -304,8 +304,8 @@ Vitest and Testing Library, in `*.test.jsx` files next to the code. Query by rol
 
 NUnit, in `Tests/`. The API tests run against a real Postgres:
 
-- `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and builds the schema from the migrations, leaving out the seed. Tests that need game data load it with `TestDatabase.SeedAsync`.
-- `TowerApiFactory` runs the API in memory with a `FakeArkheron` (offline unless turned on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`), a `FakeSteam` (offline unless turned on) and a movable `TestClock`.
+- `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and applies every migration in order, the seed included, then keeps the game data they leave (`pg_dump`) and empties those tables. Tests that need game data replay it with `TestDatabase.SeedAsync`.
+- `TowerApiFactory` runs the API in memory with a `FakeArkheron` (offline unless turned on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`, or the next build in its `1.0.0` folder), a `FakeSteam` (offline unless turned on) and a movable `TestClock`.
 - A test that commits data calls `ResetAsync`, which empties the tables (except TowerHub's own accounts) and the caches. Tests that delete users keep the official accounts (`user.SteamId > 2`).
 
 When you change behavior, add or update a test. When you change the importer, keep `Import_WritesNoVersions_WhenTheBuildChangedNothing` and `Import_LosesNothing_WhenTheBuildChangesEverything` passing.

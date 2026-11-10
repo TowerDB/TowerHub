@@ -63,6 +63,7 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         await db.NewsArticles.ExecuteDeleteAsync();
         await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
         await db.AbilityStats.ExecuteDeleteAsync();
+        await db.AbilityAttacks.ExecuteDeleteAsync();
         await db.AbilityLevels.ExecuteDeleteAsync();
         await db.AbilityMechanics.ExecuteDeleteAsync();
         await db.ItemAbilities.ExecuteDeleteAsync();

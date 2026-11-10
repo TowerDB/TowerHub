@@ -1,3 +1,4 @@
+using System.Globalization;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
@@ -235,17 +236,17 @@ public class ChangelogBuilderTests
             name,
             "Does a thing.",
             (mechanics ?? []).Select(mechanic => new AbilityMechanicSummary(mechanic.Name, "A definition.", mechanic.UnlockedAtLevel)).ToList(),
-            levels ?? [new AbilityLevelDetails(1, damage, null, [])]));
+            levels ?? [new AbilityLevelDetails(1, damage is null ? [] : [new AttackValue(1, 1, DamageKind.Direct, decimal.Parse(damage, CultureInfo.InvariantCulture))], null, [])]));
     }
 
     private static AbilityLevelDetails Level(short level, params (string Name, decimal Value)[] stats)
     {
-        return new AbilityLevelDetails(level, null, null, stats.Select(stat => new AbilityStatValue(stat.Name, Unit.Seconds, stat.Value)).ToList());
+        return new AbilityLevelDetails(level, [], null, stats.Select(stat => new AbilityStatValue(stat.Name, Unit.Seconds, stat.Value)).ToList());
     }
 
     private static AbilityLevelDetails Level(short level, string upgrade)
     {
-        return new AbilityLevelDetails(level, null, upgrade, []);
+        return new AbilityLevelDetails(level, [], upgrade, []);
     }
 
     private static Subject EternalSubject(params EternalSnapshot[] versions)

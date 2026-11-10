@@ -4,14 +4,17 @@ using Microsoft.EntityFrameworkCore;
 using Tower.Server.Enums;
 using Tower.Server.Models.Arkheron;
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
 
 namespace Tower.Server.Utilities.Cache;
 
 /// <summary>
 /// Records a build of the Arkheron API as a patch. An eternal, item or ability gets a version only if the build changed it,
-/// and what the API doesn't have carries over from its previous version: damage text, upgrade effects, eternal titles
-/// and lore, and whether each is in the game. Glossary definitions are never changed.
+/// and what the API doesn't have carries over from its previous version: eternal descriptions, titles in builds that
+/// don't give one, and whether each is in the game. An item's level 3 upgrade comes from the API and every other upgrade effect carries over.
+/// An ability's damage comes from the API too, except where it lists none (healing, "5 per shard"), which carries over.
+/// Glossary definitions are never changed.
 /// </summary>
 public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron, ILogger<ArkheronImporter> logger)
 {
@@ -20,7 +23,8 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
 
     private sealed record MechanicUnlock(string Name, short UnlockedAtLevel);
 
-    private sealed record LevelSnapshot(short Level, string? DamageText, string? UpgradeEffect, List<StatValue> Stats);
+    // Attacks are null when the API lists no damage for the level.
+    private sealed record LevelSnapshot(short Level, List<AttackValue>? Attacks, string? UpgradeEffect, List<StatValue> Stats);
 
     private sealed record StatValue(string Name, decimal Value);
 
@@ -82,7 +86,10 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                     latest.Version.Levels.OrderBy(level => level.Level)
                         .Select(level => new LevelSnapshot(
                             level.Level,
-                            level.DamageText,
+                            level.Attacks.OrderBy(attack => attack.Sequence)
+                                .ThenBy(attack => attack.Hit)
+                                .Select(attack => new AttackValue(attack.Sequence, attack.Hit, attack.Kind, attack.Value, attack.MaxValue, attack.DurationSeconds, attack.IntervalSeconds))
+                                .ToList(),
                             level.UpgradeEffect,
                             level.Stats.Select(stat => new StatValue(stat.Stat.Name, stat.Value)).ToList()))
                         .ToList())))
@@ -95,31 +102,33 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
 
         /// <summary>
         /// Adds a version of each eternal the build changed, and adds eternals new to it.
-        /// The API names each eternal by its E number (E04), which becomes its Id.
+        /// The API identifies each eternal by its E number (eternal_E04), which becomes its Id.
         /// </summary>
         public void ImportEternals(List<ArkheronEternal> eternals)
         {
             foreach (ArkheronEternal upstream in eternals)
             {
-                Match number = EternalNumber().Match(upstream.Name);
+                Match number = EternalNumber().Match(upstream.Identifier);
                 if (!number.Success)
                 {
-                    throw new InvalidOperationException($"The eternal {upstream.DisplayName} is named {upstream.Name}, not an E number.");
+                    throw new InvalidOperationException($"The eternal {upstream.DisplayName} is identified as {upstream.Identifier}, not eternal_ and an E number.");
                 }
 
                 int id = int.Parse(number.Groups["number"].Value, CultureInfo.InvariantCulture);
                 SetBonus bonus = SplitSetBonus(upstream.SetBonuses);
+                // Older builds have no title, so it carries over when the build doesn't give one.
+                string? title = CleanOrNull(upstream.Title);
                 EternalVersion version = new()
                 {
                     Patch = patch,
                     Name = Clean(upstream.DisplayName),
-                    Title = "",
+                    Title = title ?? "",
                     Description = "",
                     IconPath = upstream.Icon,
                     SetBonusName = bonus.Name,
                     SetBonusDescription = bonus.Description,
                 };
-                AbilitySnapshot ability = ToSnapshot([upstream.Ability]);
+                AbilitySnapshot ability = ToSnapshot([upstream.Ability], null);
                 _eternalsInBuild.Add(id);
 
                 if (_eternals.TryGetValue(id, out Eternal? eternal))
@@ -127,12 +136,13 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                     EternalVersion? latest = _eternalVersions.GetValueOrDefault(id);
                     if (latest is null
                         || latest.Name != version.Name
+                        || (title is not null && latest.Title != title)
                         || latest.IconPath != version.IconPath
                         || latest.SetBonusName != version.SetBonusName
                         || latest.SetBonusDescription != version.SetBonusDescription)
                     {
                         version.EternalId = id;
-                        version.Title = latest?.Title ?? "";
+                        version.Title = title ?? latest?.Title ?? "";
                         version.Description = latest?.Description ?? "";
                         version.IsActive = latest?.IsActive ?? false;
                         db.EternalVersions.Add(version);
@@ -160,8 +170,8 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
 
         /// <summary>
         /// Adds a version of each item the build changed, and adds items new to it. The API lists each level of an item
-        /// as its own entry (item_E01_blade_lvl1 to _lvl3), so those are grouped back into one item first.
-        /// Bundles (identifiers ending in _bundle) are skipped.
+        /// as its own entry (item_E01_blade_lvl1 to _lvl3), so those are grouped back into one item first, by the identifier
+        /// without its suffix. Bundles (identifiers ending in _bundle) are skipped.
         /// </summary>
         public void ImportItems(List<ArkheronItem> items)
         {
@@ -173,8 +183,17 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                     continue;
                 }
 
-                List<ArkheronItem> levels = group.OrderBy(LevelOf).ToList();
-                if (levels.Count > 3 || !levels.Select(LevelOf).SequenceEqual(Enumerable.Range(1, levels.Count)))
+                List<ArkheronItem> levels = group.OrderBy(level => level.UpgradeLevel).ToList();
+                foreach (ArkheronItem level in levels)
+                {
+                    Group suffix = ItemLevel().Match(level.Identifier).Groups["level"];
+                    if (suffix.Success ? int.Parse(suffix.Value, CultureInfo.InvariantCulture) != level.UpgradeLevel : level.UpgradeLevel != 1)
+                    {
+                        throw new InvalidOperationException($"The item {level.Identifier} is upgrade level {level.UpgradeLevel}, which its identifier doesn't say.");
+                    }
+                }
+
+                if (levels.Count > 3 || !levels.Select(level => (int)level.UpgradeLevel).SequenceEqual(Enumerable.Range(1, levels.Count)))
                 {
                     throw new InvalidOperationException($"The item {group.Key} doesn't have levels 1 to {levels.Count}.");
                 }
@@ -200,8 +219,12 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                     IconPath = first.Icon,
                     MaxStackCount = first.MaxStackCount,
                 };
+                // The API gives a level 3 upgrade for the item, not for an ability.
+                string? upgradeEffect = CleanOrNull(levels.FirstOrDefault(level => level.UpgradeLevel == 3)?.UpgradeInfo);
+                int upgradeTarget = UpgradeTargetOf(group.Key, abilityCount);
+
                 List<AbilitySnapshot> abilities = Enumerable.Range(0, abilityCount)
-                    .Select(index => ToSnapshot(levels.Select(level => level.Abilities[index]).ToList()))
+                    .Select(index => ToSnapshot(levels.Select(level => level.Abilities[index]).ToList(), index == upgradeTarget ? upgradeEffect : null))
                     .ToList();
 
                 ImportItem(group.Key, slot, EternalIdOf(group.Key), version, abilities);
@@ -238,7 +261,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
             if (_added.Count > 0)
             {
                 logger.LogWarning(
-                    "Build {Version} added {Added}. They're out of the game until marked otherwise, and need what the API doesn't have, such as damage text.",
+                    "Build {Version} added {Added}. They're out of the game until marked otherwise, and need what the API doesn't have, such as an eternal's description.",
                     patch.Version,
                     string.Join(", ", _added));
             }
@@ -252,16 +275,6 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
             {
                 logger.LogWarning("Build {Version} no longer has {Missing}. They were left as they were.", patch.Version, string.Join(", ", missing));
             }
-        }
-
-        /// <summary>
-        /// Reads the level from an item's identifier: item_E01_blade_lvl2 is level 2.
-        /// An identifier with no _lvl suffix, such as a consumable's, is a one-level item.
-        /// </summary>
-        private static int LevelOf(ArkheronItem item)
-        {
-            Group level = ItemLevel().Match(item.Identifier).Groups["level"];
-            return level.Success ? int.Parse(level.Value, CultureInfo.InvariantCulture) : 1;
         }
 
         /// <summary>
@@ -363,7 +376,9 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                 && current.IconPath == upstream.IconPath
                 && current.Mechanics.ToHashSet().SetEquals(upstream.Mechanics)
                 && current.Levels.Select(level => level.Level).SequenceEqual(upstream.Levels.Select(level => level.Level))
-                && current.Levels.Zip(upstream.Levels).All(pair => pair.First.Stats.ToHashSet().SetEquals(pair.Second.Stats)))
+                && current.Levels.Zip(upstream.Levels).All(pair => pair.First.Stats.ToHashSet().SetEquals(pair.Second.Stats))
+                && current.Levels.Zip(upstream.Levels).All(pair => pair.Second.Attacks is null || SameDamage(pair.First.Attacks!, pair.Second.Attacks))
+                && current.Levels.Zip(upstream.Levels).All(pair => pair.Second.UpgradeEffect is null || pair.First.UpgradeEffect == pair.Second.UpgradeEffect))
             {
                 return;
             }
@@ -374,8 +389,9 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         }
 
         /// <summary>
-        /// Builds an ability version from the API's snapshot. The API has no damage text or upgrade effects,
-        /// so each level keeps those from the same level of the previous version.
+        /// Builds an ability version from the API's snapshot. A level the API lists no damage for keeps the attacks of the same
+        /// level of the previous version, and its upgrade effect too unless the API gave one. Damage the API lists replaces them,
+        /// except that unchanged damage keeps the previous version's layout, as the API can't tell "9 / 9 / 9" from "3×9".
         /// </summary>
         private AbilityVersion NewAbilityVersion(AbilitySnapshot upstream, AbilitySnapshot? previous)
         {
@@ -395,8 +411,19 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                     return new AbilityLevel
                     {
                         Level = level.Level,
-                        DamageText = before?.DamageText,
-                        UpgradeEffect = before?.UpgradeEffect,
+                        Attacks = AttacksFor(level.Attacks, before?.Attacks)
+                            .Select(attack => new AbilityAttack
+                            {
+                                Sequence = attack.Sequence,
+                                Hit = attack.Hit,
+                                Kind = attack.Kind,
+                                Value = attack.Value,
+                                MaxValue = attack.MaxValue,
+                                DurationSeconds = attack.DurationSeconds,
+                                IntervalSeconds = attack.IntervalSeconds,
+                            })
+                            .ToList(),
+                        UpgradeEffect = level.UpgradeEffect ?? before?.UpgradeEffect,
                         Stats = level.Stats.Select(stat => new AbilityStat { Stat = _stats[stat.Name], Value = stat.Value }).ToList(),
                     };
                 }).ToList(),
@@ -406,28 +433,152 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         /// <summary>
         /// Turns the API's ability into a snapshot to compare against the current version. Takes one entry per level:
         /// an item's ability from each of its _lvl entries, or an eternal's only one. Each mechanic is recorded once,
-        /// at the lowest level that has it.
+        /// at the lowest level that has it. The upgrade effect, if there is one, is the third level's.
         /// </summary>
-        private AbilitySnapshot ToSnapshot(List<ArkheronAbility> levels)
+        private AbilitySnapshot ToSnapshot(List<ArkheronAbility> levels, string? upgradeEffect)
         {
             Dictionary<string, short> mechanics = new(StringComparer.Ordinal);
             foreach (ArkheronMechanic mechanic in levels.SelectMany(level => level.Mechanics))
             {
                 string name = MechanicFor(mechanic).Name;
-                short unlockedAt = UnlockedAtLevel(mechanic.LevelMask);
+                short unlockedAt = UnlockedAtLevel(mechanic);
                 if (!mechanics.TryGetValue(name, out short earliest) || unlockedAt < earliest)
                 {
                     mechanics[name] = unlockedAt;
                 }
             }
 
+            // Not every level repeats the interval, but the ability ticks at all of them.
+            // Guard code in case API data is bad
+            decimal? interval = levels.Select(level => level.RepeatInterval).FirstOrDefault(value => value > 0);
             ArkheronAbility first = levels[0];
             return new AbilitySnapshot(
                 Clean(first.DisplayName),
-                Clean(first.DisplayDescription),
+                CooldownLine().Replace(Clean(first.DisplayDescription), ""),
                 first.Icon,
                 mechanics.Select(pair => new MechanicUnlock(pair.Key, pair.Value)).ToList(),
-                levels.Select((ability, index) => new LevelSnapshot((short)(index + 1), null, null, StatsAt(ability, index + 1))).ToList());
+                levels.Select((ability, index) => new LevelSnapshot((short)(index + 1), AttacksOf(ability, interval), index == 2 ? upgradeEffect : null, StatsAt(ability, index + 1))).ToList());
+        }
+
+        /// <summary>
+        /// Reads an ability's attacks from the API's damage values. Its attacks list says which values land together, so a
+        /// combo is one sequence per swing; a ramp is one hit from its lowest value up to its highest. Charge damage ramps
+        /// the first hit, and splash and damage over time follow the last sequence's hits. Returns null where the API lists
+        /// no damage: healing, or a damage string such as "5 per shard".
+        /// </summary>
+        private static List<AttackValue>? AttacksOf(ArkheronAbility ability, decimal? interval)
+        {
+            if (ability.IsHealing || ability.DamageValues is not { Count: > 0 } values)
+            {
+                return null;
+            }
+
+            List<AttackValue> attacks = [];
+            if (ability.DamageType == "Ramp")
+            {
+                attacks.Add(new AttackValue(1, 1, DamageKind.Direct, Round(values[0]), values.Count > 1 && values[1] > values[0] ? Round(values[1]) : null));
+            }
+            else
+            {
+                List<List<int>> sequences = ability.Attacks ?? values.Select((_, index) => new List<int> { index }).ToList();
+                // A lone attack that repeats ticks at the interval for as long as its condition holds.
+                bool isPeriodic = interval > 0 && sequences.Count == 1;
+                for (int sequence = 0; sequence < sequences.Count; sequence++)
+                {
+                    for (int hit = 0; hit < sequences[sequence].Count; hit++)
+                    {
+                        int index = sequences[sequence][hit];
+                        if (index < 0 || index >= values.Count)
+                        {
+                            throw new InvalidOperationException($"The ability {ability.DisplayName} has an attack using damage value {index}, but only {values.Count} are listed.");
+                        }
+
+                        attacks.Add(new AttackValue(
+                            (short)(sequence + 1),
+                            (short)(hit + 1),
+                            isPeriodic ? DamageKind.Periodic : DamageKind.Direct,
+                            Round(values[index]),
+                            IntervalSeconds: isPeriodic ? Round(interval!.Value) : null));
+                    }
+                }
+            }
+
+            if (attacks.Count == 0)
+            {
+                return null;
+            }
+
+            if (ability.ChargeDamage > attacks[0].Value)
+            {
+                attacks[0] = attacks[0] with { MaxValue = Round(ability.ChargeDamage.Value) };
+            }
+
+            short last = attacks.Max(attack => attack.Sequence);
+            short next = (short)(attacks.Where(attack => attack.Sequence == last).Max(attack => attack.Hit) + 1);
+            if (ability.AreaOfEffectDamage is decimal area)
+            {
+                attacks.Add(new AttackValue(last, next++, DamageKind.Area, Round(area)));
+            }
+
+            if (ability.DamageOverTime is ArkheronDamageOverTime overTime)
+            {
+                attacks.Add(new AttackValue(last, next, DamageKind.OverTime, Round(overTime.TotalDamage), DurationSeconds: Round(overTime.DurationSeconds)));
+            }
+
+            return attacks;
+        }
+
+        /// <summary>The API's attacks for a level, or the previous version's where the API lists none or only lays the same damage out differently.</summary>
+        private static List<AttackValue> AttacksFor(List<AttackValue>? upstream, List<AttackValue>? before)
+        {
+            if (upstream is null)
+            {
+                return before ?? [];
+            }
+
+            return before is not null && SameDamage(before, upstream) ? before : upstream;
+        }
+
+        /// <summary>Whether two sets of attacks deal the same damage in the same order, whichever way they group it into sequences and hits.</summary>
+        private static bool SameDamage(List<AttackValue> first, List<AttackValue> second)
+        {
+            static IEnumerable<AttackValue> Damage(List<AttackValue> attacks)
+            {
+                return attacks.OrderBy(attack => attack.Sequence)
+                    .ThenBy(attack => attack.Hit)
+                    .Select(attack => attack with { Sequence = 0, Hit = 0 });
+            }
+
+            return Damage(first).SequenceEqual(Damage(second));
+        }
+
+        // Rounded as Postgres stores numeric(8, 2), or every build would look like a change.
+        private static decimal Round(decimal value)
+        {
+            return Math.Round(value, 2, MidpointRounding.AwayFromZero);
+        }
+
+        /// <summary>
+        /// Finds the index of the ability of an item that its level 3 upgrade belongs to. That's the secondary ability, or the only
+        /// one, unless the primary already has an upgrade effect and the secondary doesn't: a few upgrades are for the primary
+        /// attack, as "Dav's Darts have Homing" is, and the API doesn't say which.
+        /// </summary>
+        private int UpgradeTargetOf(string identifier, int abilityCount)
+        {
+            if (abilityCount == 1 || !_items.TryGetValue(identifier, out Item? item))
+            {
+                return abilityCount - 1;
+            }
+
+            List<int> upgraded = Enumerable.Range(0, abilityCount)
+                .Where(index =>
+                {
+                    ItemAbility? link = _itemAbilities[item.Id].FirstOrDefault(existing => existing.IsSecondary == (index == 1));
+                    AbilitySnapshot? current = link is null ? null : _abilities.GetValueOrDefault(link.AbilityId);
+                    return current?.Levels.FirstOrDefault(level => level.Level == 3)?.UpgradeEffect is not null;
+                })
+                .ToList();
+            return upgraded.Count == 1 ? upgraded[0] : abilityCount - 1;
         }
 
         /// <summary>
@@ -441,8 +592,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
             {
                 if (value is decimal amount && amount != 0)
                 {
-                    // Rounded as Postgres stores numeric(8, 2), or every build would look like a change.
-                    values[StatFor(name).Name] = Math.Round(amount, 2, MidpointRounding.AwayFromZero);
+                    values[StatFor(name).Name] = Round(amount);
                 }
             }
 
@@ -542,28 +692,21 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         {
             "Cooldown" or "Duration" or "Interval" or "Time" or "Window" => Unit.Seconds,
             "Distance" or "Range" => Unit.Meters,
-            "Decrease" or "Increase" or "Lifesteal" or "Mitigation" or "Percentage" or "Return" or "Shared" or "Vulnerability" => Unit.Percent,
+            "Decrease" or "Increase" or "Lifesteal" or "Mitigation" or "Payback" or "Percentage" or "Return" or "Shared" or "Vulnerability" => Unit.Percent,
             "Damage" or "Durability" or "Healing" or "Health" => Unit.Points,
             _ => Unit.Count,
         };
     }
 
-    /// <summary>
-    /// Converts the API's level mask to the first level that has the mechanic. Bit N stands for level N,
-    /// so 14 (levels 1 to 3) gives 1 and 8 (level 3 only) gives 3.
-    /// </summary>
-    private static short UnlockedAtLevel(string levelMask)
+    /// <summary>The first level that has the mechanic, as the API lists every level it applies at.</summary>
+    private static short UnlockedAtLevel(ArkheronMechanic mechanic)
     {
-        int mask = int.Parse(levelMask, CultureInfo.InvariantCulture);
-        for (short level = 1; level <= 3; level++)
+        if (mechanic.Levels.Count == 0 || mechanic.Levels.Any(level => level is < 1 or > 3))
         {
-            if ((mask & (1 << level)) != 0)
-            {
-                return level;
-            }
+            throw new InvalidOperationException($"The mechanic {mechanic.Name} applies at levels {string.Join(", ", mechanic.Levels)}, not 1 to 3.");
         }
 
-        return 1;
+        return mechanic.Levels.Min();
     }
 
     /// <summary>
@@ -577,6 +720,13 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         return colon < 0 ? new SetBonus(bonus, "") : new SetBonus(bonus[..colon].Trim(), bonus[(colon + 1)..].Trim());
     }
 
+    /// <summary>
+    /// Matches the cooldown the API adds as the last paragraph of an ability's description, such as "\n\n10s Cooldown.".
+    /// It's a stat, and a level's cooldown differs from the first level's.
+    /// </summary>
+    [GeneratedRegex(@"(?:\r?\n){2}\d+(?:\.\d+)?s Cooldown\.$")]
+    private static partial Regex CooldownLine();
+
     /// <summary>Matches the API's keyword markup: [keyword tag=pierce] and [/keyword].</summary>
     [GeneratedRegex(@"\[/?keyword[^\]]*\]")]
     private static partial Regex KeywordTag();
@@ -589,7 +739,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
     [GeneratedRegex(@"^item_E(?<number>\d+)_", RegexOptions.IgnoreCase)]
     private static partial Regex ItemEternal();
 
-    /// <summary>Matches an eternal's name in the API, which is its E number, such as E04.</summary>
-    [GeneratedRegex(@"^E(?<number>\d+)$")]
+    /// <summary>Matches an eternal's identifier in the API, which ends in its E number, such as eternal_E04.</summary>
+    [GeneratedRegex(@"^eternal_E(?<number>\d+)$")]
     private static partial Regex EternalNumber();
 }
