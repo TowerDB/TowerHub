@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Tower.Server.Enums;
 using Tower.Server.Models.Arkheron;
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
 
@@ -90,7 +91,7 @@ public class ArkheronImporterTests
             Assert.That(await _db.Abilities.CountAsync(), Is.EqualTo(110));
             Assert.That(twistingThorn.UnlockedAtLevel, Is.EqualTo(3));
             // With no glossary to match, a mechanic keeps the API's spelling.
-            Assert.That(fireCage, Is.EquivalentTo(new[] { "Aoe", "Searing Damage Over Time", "Underground Attack" }));
+            Assert.That(fireCage, Is.EquivalentTo(new[] { "Aoe", "Searing", "Underground Attack" }));
             Assert.That((leodin.Title, leodin.SetBonusName, leodin.SetBonusDescription, leodin.IsActive), Is.EqualTo(("", "Divine", "20% Damage Reduction", false)));
             Assert.That((crossbow.Slug, crossbow.Slot, crossbow.EternalId), Is.EqualTo(("talonflight-crossbow", ItemSlot.Weapon, (int?)4)));
             Assert.That(crossbow.Versions.Single().IconPath, Is.EqualTo("icons/item_E04_crossbow_lvl1.png"));
@@ -164,6 +165,7 @@ public class ArkheronImporterTests
         _db.ChangeTracker.Clear();
 
         AbilityVersion version = await _db.AbilityVersions.AsNoTracking()
+            .Include(version => version.Levels).ThenInclude(level => level.Attacks)
             .Include(version => version.Levels).ThenInclude(level => level.Stats).ThenInclude(stat => stat.Stat)
             .Include(version => version.Mechanics).ThenInclude(mechanic => mechanic.Mechanic)
             .SingleAsync(version => version.Patch.Version == "0.24.0");
@@ -173,7 +175,7 @@ public class ArkheronImporterTests
         {
             Assert.That(version.Name, Is.EqualTo("Twisting Thorn"));
             Assert.That(levels.Select(level => level.Stats.Single(stat => stat.Stat.Name == "Cooldown").Value), Is.EqualTo(new[] { 15m, 11m, 12m }));
-            Assert.That(levels.Select(level => level.DamageText), Is.EqualTo(new[] { "10/40", "10/40", "10/40" }));
+            Assert.That(levels.Select(Damage), Is.EqualTo(new[] { "10 / 40", "10 / 40", "10 / 40" }));
             Assert.That(levels.Select(level => level.UpgradeEffect), Is.EqualTo(new[] { null, null, "Eliminations reset cooldown" }));
             Assert.That(version.Mechanics.Single(mechanic => mechanic.Mechanic.Name == "Reset on Kill").UnlockedAtLevel, Is.EqualTo(3));
             Assert.That(await _db.ItemVersions.CountAsync(itemVersion => itemVersion.Patch.Version == "0.24.0"), Is.Zero);
@@ -197,6 +199,32 @@ public class ArkheronImporterTests
             Assert.That(version.Title, Is.EqualTo("The Lightbringer"));
             Assert.That(version.Description, Does.StartWith("The memories of a warrior who had faith in himself."));
             Assert.That(version.IsActive, Is.False);
+        }
+    }
+
+    // A build that gives titles owns them: an unchanged one writes nothing, a changed one is a new version, and a new eternal starts with it.
+    [Test]
+    public async Task Import_TakesTitles_WhenTheBuildHasThem()
+    {
+        await TestDatabase.SeedAsync(_db);
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        int dahla = locale.Eternals.FindIndex(eternal => eternal.DisplayName == "Dahla");
+        int irenna = locale.Eternals.FindIndex(eternal => eternal.DisplayName == "Irenna");
+        locale.Eternals[dahla] = locale.Eternals[dahla] with { Title = "The Dancer" };
+        locale.Eternals[irenna] = locale.Eternals[irenna] with { Title = "The Bear" };
+        locale.Eternals.Add(locale.Eternals[irenna] with { Identifier = "eternal_E12", DisplayName = "Shasur", Title = "The Assassin" });
+
+        await _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None);
+        _db.ChangeTracker.Clear();
+
+        List<EternalVersion> versions = await _db.EternalVersions.AsNoTracking()
+            .Where(version => version.Patch.Version == "0.24.0")
+            .OrderBy(version => version.EternalId)
+            .ToListAsync();
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(versions.Select(version => (version.EternalId, version.Title)), Is.EqualTo(new[] { (2, "The Bear"), (12, "The Assassin") }));
+            Assert.That(versions[0].Description, Does.StartWith("The memories of a knight who failed."));
         }
     }
 
@@ -251,7 +279,7 @@ public class ArkheronImporterTests
                 barrage.Abilities[0] with
                 {
                     DisplayName = "Hail",
-                    Mechanics = [new ArkheronMechanic("Frostbite", "Damage Type. Slows as it burns.", "14"), new ArkheronMechanic("aoe", "Area of Effect.", "8")],
+                    Mechanics = [new ArkheronMechanic("Frostbite", "Damage Type. Slows as it burns.", [1, 2, 3]), new ArkheronMechanic("aoe", "Area of Effect.", [3])],
                     Stats = [new ArkheronStat("Frostbite Duration", 2m, 2m, 3m)],
                 },
             ],
@@ -278,6 +306,158 @@ public class ArkheronImporterTests
         }
     }
 
+    [Test]
+    public async Task Import_Fails_WhenAnItemsLevelDisagreesWithItsIdentifier()
+    {
+        await TestDatabase.SeedAsync(_db);
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync();
+        int blade = locale.Items.FindIndex(item => item.Identifier == "item_E01_blade_lvl2");
+        locale.Items[blade] = locale.Items[blade] with { UpgradeLevel = 3 };
+
+        InvalidOperationException? exception = Assert.ThrowsAsync<InvalidOperationException>(() => _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None));
+
+        Assert.That(exception!.Message, Does.Contain("item_E01_blade_lvl2"));
+    }
+
+    [Test]
+    public async Task Import_ReadsTheNextBuild_IntoAnEmptyDatabase()
+    {
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync(FakeArkheron.NextBuild);
+
+        await _importer.ImportAsync(index, locale, CancellationToken.None);
+        _db.ChangeTracker.Clear();
+
+        AbilityMechanic twistingThorn = await _db.AbilityMechanics.AsNoTracking()
+            .SingleAsync(mechanic => mechanic.AbilityVersion.Name == "Twisting Thorn" && mechanic.Mechanic.Name == "Reset on Kill");
+        Stat payback = await _db.Stats.AsNoTracking().SingleAsync(stat => stat.Name == "Payback");
+        AbilityVersion barrage = await _db.AbilityVersions.AsNoTracking().SingleAsync(version => version.Name == "Barrage");
+        Eternal shasur = await _db.Eternals.AsNoTracking().Include(eternal => eternal.Versions).SingleAsync(eternal => eternal.Id == 12);
+        List<string> shasurItems = await _db.Items.AsNoTracking().Where(item => item.EternalId == 12).Select(item => item.GameIdentifier).OrderBy(identifier => identifier).ToListAsync();
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(index.Version, Is.EqualTo(FakeArkheron.NextBuild));
+            Assert.That(twistingThorn.UnlockedAtLevel, Is.EqualTo(3));
+            // With no glossary to match, a stat's unit is guessed from its name.
+            Assert.That(payback.Unit, Is.EqualTo(Unit.Percent));
+            // The cooldown the API writes at the end of a description is a stat.
+            Assert.That(barrage.Description, Is.EqualTo("Rain down a barrage of projectiles, dealing 40 DMG and SLOW for 0.5s."));
+            Assert.That(await _db.Eternals.CountAsync(), Is.EqualTo(13));
+            Assert.That((shasur.Slug, shasur.Versions.Single().Name, shasur.Versions.Single().SetBonusName), Is.EqualTo(("shasur", "Shasur", "Vampiric")));
+            Assert.That(shasurItems, Is.EqualTo(new[] { "item_E12_amulet_trap", "item_E12_crown_shadowstep", "item_E12_daggers", "item_E12_fan" }));
+        }
+    }
+
+    // V11 renamed the glossary rows to the game's new names, so the next build matches them by name.
+    [Test]
+    public async Task Import_UsesTheRenamedGlossary_WhenTheNextBuildHasNewNames()
+    {
+        await TestDatabase.SeedAsync(_db);
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync(FakeArkheron.NextBuild);
+        int mechanics = await _db.Mechanics.CountAsync();
+        Dictionary<string, Unit> stats = await _db.Stats.AsNoTracking().ToDictionaryAsync(stat => stat.Name, stat => stat.Unit);
+        Dictionary<int, bool> rotation = await _db.LatestEternalVersions.AsNoTracking().Select(latest => new { latest.EternalId, latest.Version.IsActive }).ToDictionaryAsync(latest => latest.EternalId, latest => latest.IsActive);
+
+        await _importer.ImportAsync(index, locale, CancellationToken.None);
+        _db.ChangeTracker.Clear();
+
+        List<string> speedBoost = await _db.AbilityMechanics.AsNoTracking()
+            .Where(mechanic => mechanic.Mechanic.Name == "Speed Boost" && mechanic.AbilityVersion.Patch.Version == FakeArkheron.NextBuild)
+            .Select(mechanic => mechanic.AbilityVersion.Name)
+            .ToListAsync();
+        Dictionary<int, bool> after = await _db.LatestEternalVersions.AsNoTracking()
+            .Where(latest => rotation.Keys.Contains(latest.EternalId))
+            .Select(latest => new { latest.EternalId, latest.Version.IsActive })
+            .ToDictionaryAsync(latest => latest.EternalId, latest => latest.IsActive);
+        EternalVersion shasur = await _db.EternalVersions.AsNoTracking().SingleAsync(version => version.EternalId == 12);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(await _db.Mechanics.CountAsync(), Is.EqualTo(mechanics));
+            Assert.That(await _db.Stats.AsNoTracking().ToDictionaryAsync(stat => stat.Name, stat => stat.Unit), Is.EqualTo(stats));
+            Assert.That(stats["Payback"], Is.EqualTo(Unit.Percent));
+            Assert.That(speedBoost, Is.Not.Empty);
+            // The API doesn't say what's in rotation, so it carries over, and a new eternal starts out.
+            Assert.That(after, Is.EqualTo(rotation));
+            Assert.That(shasur.IsActive, Is.False);
+        }
+    }
+
+    // The API gives a level 3 upgrade for the item. It goes to the secondary ability, or the only one, unless the primary already has one.
+    [Test]
+    public async Task Import_TakesLevelThreeUpgradesFromTheNextBuild()
+    {
+        await TestDatabase.SeedAsync(_db);
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync(FakeArkheron.NextBuild);
+        int blade = locale.Items.FindIndex(item => item.Identifier == "item_E01_blade_lvl3");
+        locale.Items[blade] = locale.Items[blade] with { UpgradeInfo = "Eliminations reset the cooldown" };
+
+        await _importer.ImportAsync(index, locale, CancellationToken.None);
+        _db.ChangeTracker.Clear();
+
+        List<string?> Effects(string ability)
+        {
+            return _db.AbilityLevels.AsNoTracking()
+                .Where(level => level.AbilityVersion.Name == ability && level.AbilityVersion.Patch.Version == FakeArkheron.NextBuild)
+                .OrderBy(level => level.Level)
+                .Select(level => level.UpgradeEffect)
+                .ToList();
+        }
+
+        using (Assert.EnterMultipleScope())
+        {
+            // Item level text, as the API wrote it, replaces the seeded effect.
+            Assert.That(Effects("Vanish"), Is.EqualTo(new string?[] { null, null, "When leaving Vanish, you are invulnerable to damage for.5 seconds" }));
+            Assert.That(Effects("Twisting Thorn"), Is.EqualTo(new string?[] { null, null, "Eliminations reset the cooldown" }));
+            Assert.That(Effects("Slashing Variation"), Is.EqualTo(new string?[] { null, null, null }));
+            // A new item's upgrade goes to its secondary ability.
+            Assert.That(Effects("Slash the River"), Is.EqualTo(new string?[] { null, null, null }));
+            Assert.That(Effects("Crack the Mountain"), Is.EqualTo(new string?[] { null, null, "Crack the Mountain has 100% LIfesteal" }));
+            // An upgrade the seed has on the primary attack stays there.
+            Assert.That(Effects("Dav's Darts"), Is.EqualTo(new string?[] { null, null, "Dav's Darts have Homing" }));
+            Assert.That(Effects("Wall"), Is.EqualTo(new string?[] { null, null, null }));
+            Assert.That(Effects("Tanglefoot Trap"), Is.EqualTo(new string?[] { null, null, "2 Tanglefoot Traps may be deployed" }));
+        }
+    }
+
+    // Damage comes from the API's damage values, but damage the build didn't change keeps the layout the seed gave it.
+    [Test]
+    public async Task Import_TakesDamageFromTheNextBuild()
+    {
+        await TestDatabase.SeedAsync(_db);
+        (ArkheronIndex? index, ArkheronLocale? locale) = await FakeArkheron.LoadBuildAsync(FakeArkheron.NextBuild);
+
+        await _importer.ImportAsync(index, locale, CancellationToken.None);
+        _db.ChangeTracker.Clear();
+
+        using (Assert.EnterMultipleScope())
+        {
+            // Changed by the build.
+            Assert.That(await DamageOfAsync("Savage Leap"), Is.EqualTo(new[] { "40", "40", "40" }));
+            Assert.That(await DamageOfAsync("Curtain Call"), Is.EqualTo(new[] { "30" }));
+            Assert.That(await DamageOfAsync("Yah'Towa"), Is.EqualTo(new[] { "7", "7", "7" }));
+            // Charge, damage over time and ticks.
+            Assert.That(await DamageOfAsync("Charging Slam"), Is.EqualTo(new[] { "40-60" }));
+            Assert.That(await DamageOfAsync("Fire Cage"), Is.EqualTo(new[] { "20-45 + 15 over 3s" }));
+            Assert.That(await DamageOfAsync("Flamepath"), Is.EqualTo(new[] { "12 per 0.5s + 15 over 3s", "12 per 0.5s + 15 over 3s", "12 per 0.5s + 15 over 3s" }));
+            // Not changed, so three hits at once stay "3×9" rather than becoming three swings.
+            Assert.That(await DamageOfAsync("Dav's Darts"), Is.EqualTo(new[] { "3×9", "3×9", "3×9" }));
+            // The API lists no damage for these, only a string and healing, so they carry over.
+            Assert.That(await DamageOfAsync("Sharp Burst"), Is.EqualTo(new[] { "10×5", "10×5", "10×5" }));
+            Assert.That(await DamageOfAsync("Petal Dance"), Is.EqualTo(new string?[] { null, null, null }));
+        }
+    }
+
+    private async Task<List<string?>> DamageOfAsync(string ability)
+    {
+        AbilityVersion version = await _db.AbilityVersions.AsNoTracking()
+            .Include(version => version.Levels).ThenInclude(level => level.Attacks)
+            .Where(version => version.Name == ability)
+            .OrderByDescending(version => version.PatchId)
+            .FirstAsync();
+        return version.Levels.OrderBy(level => level.Level).Select(Damage).ToList();
+    }
+
     // Changes something the API supplies about every eternal, item, anchor and ability, and nothing it doesn't.
     private static ArkheronLocale ChangeEverything(ArkheronLocale locale)
     {
@@ -294,6 +474,12 @@ public class ArkheronImporterTests
             Items = locale.Items.Select(item => item with { ItemLore = $"{item.ItemLore} Changed.", Abilities = item.Abilities.Select(Change).ToList() }).ToList(),
             MetaAbilities = locale.MetaAbilities.Select(anchor => anchor with { Description = $"{anchor.Description} Changed." }).ToList(),
         };
+    }
+
+    private static string? Damage(AbilityLevel level)
+    {
+        return DamageFormatter.Format(level.Attacks.OrderBy(attack => attack.Sequence).ThenBy(attack => attack.Hit)
+            .Select(attack => new AttackValue(attack.Sequence, attack.Hit, attack.Kind, attack.Value, attack.MaxValue, attack.DurationSeconds, attack.IntervalSeconds)));
     }
 
     // Each version written in the patch, keyed by what it's a version of.
@@ -352,6 +538,7 @@ public class ArkheronImporterTests
 
         List<AbilityVersion> loaded = await abilities.AsNoTracking()
             .Include(version => version.Patch)
+            .Include(version => version.Levels).ThenInclude(level => level.Attacks)
             .Include(version => version.Levels).ThenInclude(level => level.Stats).ThenInclude(stat => stat.Stat)
             .Include(version => version.Mechanics).ThenInclude(mechanic => mechanic.Mechanic)
             .AsSplitQuery()
@@ -360,7 +547,7 @@ public class ArkheronImporterTests
         {
             string mechanics = string.Join(", ", ability.Mechanics.Select(mechanic => $"{mechanic.Mechanic.Name}@{mechanic.UnlockedAtLevel}").Order());
             string levels = string.Join(" / ", ability.Levels.OrderBy(level => level.Level).Select(level =>
-                $"{level.Level}: {level.DamageText} | {level.UpgradeEffect} | {string.Join(", ", level.Stats.Select(stat => $"{stat.Stat.Name}={stat.Value}").Order())}"));
+                $"{level.Level}: {Damage(level)} | {level.UpgradeEffect} | {string.Join(", ", level.Stats.Select(stat => $"{stat.Stat.Name}={stat.Value}").Order())}"));
             versions.Add(new VersionText(
                 ability.Patch.Version,
                 $"ability {ability.AbilityId}",

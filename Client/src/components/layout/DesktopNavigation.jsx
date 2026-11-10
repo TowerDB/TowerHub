@@ -3,6 +3,7 @@ import { Box, Link, Popper } from '@mui/material';
 import { NavLink } from 'react-router';
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useAppContext } from '../../utilities/hooks/useAppContext';
 import { useArrowFocus } from '../../utilities/hooks/useArrowFocus';
 import { useHoverDelay } from '../../utilities/hooks/useHoverDelay';
 import { useTheme } from '../../utilities/hooks/useTheme';
@@ -77,6 +78,8 @@ function NavigationItem({
   const theme = useTheme();
   const styles = getStyles(theme);
   const [anchorEl, setAnchorEl] = useState(null);
+  const game = useAppContext();
+  const sections = link.getSections ? link.getSections(game) : link.sections;
 
   // Closes once focus moves to anything outside the item. A click on the menu's background
   // moves focus to nothing, which keeps it open.
@@ -117,7 +120,7 @@ function NavigationItem({
       >
         <NavigationMenu
           ref={menuRef}
-          sections={link.sections}
+          sections={sections}
           isOpen={isOpen}
           onNavigate={onClose}
           onExit={onExit}

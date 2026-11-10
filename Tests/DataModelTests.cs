@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
+using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
 
 namespace Tower.Server.Tests;
@@ -51,7 +52,7 @@ public class DataModelTests
         Mechanic passThrough = new Mechanic { Name = "Pass Through", Definition = "An attack or ability that hits every target in its path." };
 
         AbilityVersion parliament = NewAbilityVersion(patch, "The Parliament");
-        parliament.Levels.Add(new AbilityLevel { Level = 1, DamageText = "12 per 0.5s", Stats = [new AbilityStat { Stat = cooldown, Value = 22m }] });
+        parliament.Levels.Add(new AbilityLevel { Level = 1, Attacks = [new AbilityAttack { Sequence = 1, Hit = 1, Kind = DamageKind.Periodic, Value = 12m, IntervalSeconds = 0.5m }], Stats = [new AbilityStat { Stat = cooldown, Value = 22m }] });
         Eternal ravah = new Eternal
         {
             Id = 4,
@@ -79,7 +80,7 @@ public class DataModelTests
             piercingShot.Levels.Add(new AbilityLevel
             {
                 Level = level,
-                DamageText = "20 - 40",
+                Attacks = [new AbilityAttack { Sequence = 1, Hit = 1, Kind = DamageKind.Direct, Value = 20m, MaxValue = 40m }],
                 UpgradeEffect = level == 3 ? "Charged Attack has Pass Through" : null,
             });
         }
@@ -91,7 +92,7 @@ public class DataModelTests
             unload.Levels.Add(new AbilityLevel
             {
                 Level = level,
-                DamageText = "25",
+                Attacks = [new AbilityAttack { Sequence = 1, Hit = 1, Kind = DamageKind.Direct, Value = 25m }],
                 Stats =
                 [
                     new AbilityStat { Stat = cooldown, Value = level == 1 ? 15m : 10m },
@@ -447,18 +448,20 @@ public class DataModelTests
             .OrderBy(stat => stat.AbilityLevel.Level)
             .Select(stat => stat.Value)
             .ToListAsync();
-        AbilityLevel slashing = await latestLevels.SingleAsync(level => level.AbilityVersion.Name == "Slashing Variation" && level.Level == 1);
+        AbilityLevel slashing = await latestLevels.Include(level => level.Attacks).SingleAsync(level => level.AbilityVersion.Name == "Slashing Variation" && level.Level == 1);
         List<string> patches = await _db.Patches.AsNoTracking().OrderBy(patch => patch.ReleasedOn).ThenBy(patch => patch.Id).Select(patch => patch.Version).ToListAsync();
         List<short> potionStacks = await _db.ItemVersions.AsNoTracking()
             .Where(version => version.Item.Slug == "health-potion")
             .OrderBy(version => version.Patch.ReleasedOn)
             .Select(version => version.MaxStackCount)
             .ToListAsync();
-        List<string?> twistingThorn = await _db.AbilityLevels.AsNoTracking()
+        List<string?> twistingThorn = (await _db.AbilityLevels.AsNoTracking()
             .Where(level => level.AbilityVersion.Name == "Twisting Thorn" && level.Level == 1)
             .OrderBy(level => level.AbilityVersion.Patch.ReleasedOn)
-            .Select(level => level.DamageText)
-            .ToListAsync();
+            .Select(level => level.Attacks.OrderBy(attack => attack.Sequence).ThenBy(attack => attack.Hit)
+                .Select(attack => new AttackValue(attack.Sequence, attack.Hit, attack.Kind, attack.Value, attack.MaxValue, attack.DurationSeconds, attack.IntervalSeconds))
+                .ToList())
+            .ToListAsync()).Select(DamageFormatter.Format).ToList();
         List<bool> ravahRotation = await _db.EternalVersions.AsNoTracking()
             .Where(version => version.Name == "Ravah")
             .OrderBy(version => version.Patch.ReleasedOn)
@@ -476,11 +479,11 @@ public class DataModelTests
             Assert.That(shadowsmoke.UpgradeEffect, Is.EqualTo("You and your teammates gain 1.5 seconds of invisibility when leaving smoke."));
             Assert.That(passThrough.UnlockedAtLevel, Is.EqualTo(3));
             Assert.That(unloadCooldowns, Is.EqualTo(new[] { 15m, 10m, 10m }));
-            Assert.That(slashing.DamageText, Is.EqualTo("15 / 15 / 10+10"));
+            Assert.That(DamageFormatter.Format(slashing.Attacks.OrderBy(attack => attack.Sequence).ThenBy(attack => attack.Hit).Select(attack => new AttackValue(attack.Sequence, attack.Hit, attack.Kind, attack.Value)).ToList()), Is.EqualTo("15 / 15 / 10+10"));
             Assert.That(patches.First(), Is.EqualTo("0.16.0"));
             Assert.That(patches.Last(), Is.EqualTo("0.23.0a"));
             Assert.That(potionStacks, Is.EqualTo(new short[] { 3, 4 }));
-            Assert.That(twistingThorn, Is.EqualTo(new[] { "10/45", "10/40" }));
+            Assert.That(twistingThorn, Is.EqualTo(new[] { "10 / 45", "10 / 40" }));
             Assert.That(ravahRotation, Is.EqualTo(new[] { false, true, false, true, true, false, true }));
         }
     }

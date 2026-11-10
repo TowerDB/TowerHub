@@ -99,21 +99,22 @@ const gradients = {
   },
 };
 
-// Each eternal's main and accent color, taken from its art, and optionally how strong its card
-// gradient is (1 if left out). Keyed by slug.
+// Each eternal's main and accent color, from the HUD colors the Arkheron API gives it, and
+// optionally how strong its card gradient is (1 if left out). Keyed by slug.
 const eternalColors = {
-  dahla: ['#e0409a', '#a0409a'],
-  edani: ['#7a4fc0', '#4a3a78'],
-  grimwold: ['#4a62d8', '#2a3a8a'],
-  hollow: ['#2f8f5a', '#4aa3c0'],
-  irenna: ['#4d6fd0', '#1c2a66'],
-  karriv: ['#ee6a1f', '#b02a1a', 0.7],
-  leodin: ['#d4af5a', '#3a3a44'],
-  penelope: ['#6f8fd6', '#5a4fa8'],
-  ravah: ['#d4af5a', '#1f2a55'],
-  rynshi: ['#a02a5a', '#6a3fc0'],
-  tsubo: ['#2a9d8a', '#8a6a3a'],
-  vaton: ['#c8283a', '#8a1a2c', 1.1],
+  dahla: ['#4b3acd', '#d94c88'],
+  edani: ['#bbb2cc', '#9b5cf5'],
+  grimwold: ['#a8e0f6', '#0e80c9'],
+  hollow: ['#2b8b76', '#90edef'],
+  irenna: ['#477fc4', '#b4ddf9'],
+  karriv: ['#d44614', '#ee992a', 0.7],
+  leodin: ['#7e6b31', '#f5e06b'],
+  penelope: ['#c6c4d0', '#5b78ff'],
+  ravah: ['#20393d', '#e2a232'],
+  rynshi: ['#866aee', '#8e375a'],
+  shasur: ['#cf8d0f', '#df2a33'],
+  tsubo: ['#439f95', '#fa015c'],
+  vaton: ['#aea4a4', '#e25252', 1.1],
 };
 
 // The glow behind each monster's art, taken from it. Keyed by the art's file name.

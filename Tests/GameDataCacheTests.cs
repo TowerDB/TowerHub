@@ -32,7 +32,6 @@ public class GameDataCacheTests
     }
 
     [Test]
-    [Ignore("Importing is switched off")]
     public async Task Get_ImportsANewBuild_WhenTheCacheIsCold()
     {
         _factory.Arkheron.IsOnline = true;
@@ -49,7 +48,6 @@ public class GameDataCacheTests
     }
 
     [Test]
-    [Ignore("Importing is switched off")]
     public async Task Get_ServesTheDatabase_WhenTheArkheronApiIsDown()
     {
         int requests = _factory.Arkheron.Requests;
@@ -64,7 +62,6 @@ public class GameDataCacheTests
     }
 
     [Test]
-    [Ignore("Importing is switched off")]
     public async Task Get_ChecksTheArkheronApiAgain_OnlyOnceTheCacheIsFourHoursOld()
     {
         GameData first = await _cache.GetAsync(CancellationToken.None);
@@ -86,7 +83,6 @@ public class GameDataCacheTests
     }
 
     [Test]
-    [Ignore("Importing is switched off")]
     public async Task Get_KeepsTheCachedData_WhenTheBuildIsAlreadyImported()
     {
         _factory.Arkheron.IsOnline = true;
@@ -106,7 +102,6 @@ public class GameDataCacheTests
     }
 
     [Test]
-    [Ignore("Importing is switched off")]
     public async Task Get_ChecksOnce_ForRequestsThatArriveTogether()
     {
         _factory.Arkheron.IsOnline = true;

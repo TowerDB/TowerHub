@@ -139,8 +139,8 @@ public class EternalsTests
                 new AbilityMechanicSummary("Pass Through", "Hits every target in its path.", 3),
             ],
             [
-                new AbilityLevelDetails(1, "20", null, [new AbilityStatValue("AoE Range", Unit.Meters, 1.5m), new AbilityStatValue("Cooldown", Unit.Seconds, 12m)]),
-                new AbilityLevelDetails(2, "25", "Leaves a wound.", [new AbilityStatValue("Cooldown", Unit.Seconds, 10m)]),
+                new AbilityLevelDetails(1, Direct(20m), null, [new AbilityStatValue("AoE Range", Unit.Meters, 1.5m), new AbilityStatValue("Cooldown", Unit.Seconds, 12m)]),
+                new AbilityLevelDetails(2, Direct(25m), "Leaves a wound.", [new AbilityStatValue("Cooldown", Unit.Seconds, 10m)]),
             ])).UsingPropertiesComparer());
     }
 
@@ -156,7 +156,7 @@ public class EternalsTests
             "Pack Hunt",
             "Hunt with the pack.",
             [new AbilityMechanicSummary("Bleed", "Loses health over time.", 1)],
-            [new AbilityLevelDetails(1, "35", null, [new AbilityStatValue("Cooldown", Unit.Seconds, 25m)])])).UsingPropertiesComparer());
+            [new AbilityLevelDetails(1, Direct(35m), null, [new AbilityStatValue("Cooldown", Unit.Seconds, 25m)])])).UsingPropertiesComparer());
     }
 
     [Test]
@@ -297,11 +297,11 @@ public class EternalsTests
         ];
         rip.Levels =
         [
-            new AbilityLevel { Level = 2, DamageText = "25", UpgradeEffect = "Leaves a wound.", Stats = [new AbilityStat { Stat = cooldown, Value = 10m }] },
+            new AbilityLevel { Level = 2, Attacks = Hit(25m), UpgradeEffect = "Leaves a wound.", Stats = [new AbilityStat { Stat = cooldown, Value = 10m }] },
             new AbilityLevel
             {
                 Level = 1,
-                DamageText = "20",
+                Attacks = Hit(20m),
                 Stats = [new AbilityStat { Stat = cooldown, Value = 12m }, new AbilityStat { Stat = new Stat { Name = "AoE Range", Unit = Unit.Meters }, Value = 1.5m }],
             },
         ];
@@ -309,12 +309,12 @@ public class EternalsTests
         // Tsu'bo's core ability is reworked in the later patch.
         AbilityVersion packHunt = NewAbilityVersion(later, "Pack Hunt", "Hunt with the pack.");
         packHunt.Mechanics = [new AbilityMechanic { Mechanic = new Mechanic { Name = "Bleed", Definition = "Loses health over time." } }];
-        packHunt.Levels = [new AbilityLevel { Level = 1, DamageText = "35", Stats = [new AbilityStat { Stat = cooldown, Value = 25m }] }];
+        packHunt.Levels = [new AbilityLevel { Level = 1, Attacks = Hit(35m), Stats = [new AbilityStat { Stat = cooldown, Value = 25m }] }];
 
         AbilityVersion lunge = NewAbilityVersion(earlier, "Tear", "A lunge.");
-        lunge.Levels = [new AbilityLevel { Level = 1, DamageText = "15" }];
+        lunge.Levels = [new AbilityLevel { Level = 1, Attacks = Hit(15m) }];
         AbilityVersion piercingLunge = NewAbilityVersion(later, "Tear", "A Piercing lunge.");
-        piercingLunge.Levels = [new AbilityLevel { Level = 1, DamageText = "18" }];
+        piercingLunge.Levels = [new AbilityLevel { Level = 1, Attacks = Hit(18m) }];
 
         db.Eternals.AddRange(
             new Eternal
@@ -400,6 +400,16 @@ public class EternalsTests
     private static ItemAbility NewItemAbility(Patch patch, string name, string description = "Does a thing.")
     {
         return new() { Ability = new Ability { Versions = [NewAbilityVersion(patch, name, description)] } };
+    }
+
+    private static List<AbilityAttack> Hit(decimal value)
+    {
+        return [new AbilityAttack { Sequence = 1, Hit = 1, Kind = DamageKind.Direct, Value = value }];
+    }
+
+    private static List<AttackValue> Direct(decimal value)
+    {
+        return [new AttackValue(1, 1, DamageKind.Direct, value)];
     }
 
     private static AbilityVersion NewAbilityVersion(Patch patch, string name, string description)

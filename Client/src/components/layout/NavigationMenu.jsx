@@ -7,7 +7,9 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../items/IconTile';
 
 // ref.focusFirst() focuses the first link, for a menu opened from the keyboard. onExit is called
-// when the keyboard leaves the menu, by Escape or Up from the top of a column.
+// when the keyboard leaves the menu, by Escape or Up from the top of a column. A section has its
+// links, isLoading while they come from elsewhere, or load to fetch them the first time the menu
+// opens; count is how many rows a loading section holds.
 export function NavigationMenu({ ref, sections, isOpen, onNavigate, onExit }) {
   const theme = useTheme();
   const styles = getStyles(theme);
@@ -70,24 +72,26 @@ export function NavigationMenu({ ref, sections, isOpen, onNavigate, onExit }) {
                 )
               }
               {
-                section.links
-                  ? section.links.map((link, linkIndex) => (
-                      <MenuLink
-                        key={linkIndex}
-                        link={link}
-                        linkRef={registerLink(index, linkIndex)}
-                        onNavigate={onNavigate}
-                      />
-                    ))
-                  : hasOpened
-                    ? (
-                        <LoadedLinks
-                          section={section}
-                          registerLink={(row) => registerLink(index, row)}
+                section.isLoading
+                  ? <LinkSkeletons count={section.count} />
+                  : section.links
+                    ? section.links.map((link, linkIndex) => (
+                        <MenuLink
+                          key={linkIndex}
+                          link={link}
+                          linkRef={registerLink(index, linkIndex)}
                           onNavigate={onNavigate}
                         />
-                      )
-                    : null
+                      ))
+                    : hasOpened
+                      ? (
+                          <LoadedLinks
+                            section={section}
+                            registerLink={(row) => registerLink(index, row)}
+                            onNavigate={onNavigate}
+                          />
+                        )
+                      : null
               }
             </Box>
           </Fragment>
@@ -107,28 +111,33 @@ function getColumns(linkRefs) {
 
 // A failed load leaves the section empty, since its error already shows a toast.
 function LoadedLinks({ section, registerLink, onNavigate }) {
-  const theme = useTheme();
-  const styles = getStyles(theme);
   const { data: links, isLoading } = useApi(section.load);
 
   return isLoading
-    ? (
-        <Box role="progressbar" aria-label="Loading links" sx={styles.skeleton}>
-          {
-            Array.from({ length: section.count }, (_, index) => (
-              <Box key={index} sx={styles.skeletonRow}>
-                <Skeleton variant="rectangular" sx={styles.skeletonIcon} />
-                <Skeleton variant="text" sx={styles.skeletonLabel} />
-              </Box>
-            ))
-          }
-        </Box>
-      )
+    ? <LinkSkeletons count={section.count} />
     : links
       ? links.map((link, index) => (
           <MenuLink key={index} link={link} linkRef={registerLink(index)} onNavigate={onNavigate} />
         ))
       : null;
+}
+
+function LinkSkeletons({ count }) {
+  const theme = useTheme();
+  const styles = getStyles(theme);
+
+  return (
+    <Box role="progressbar" aria-label="Loading links" sx={styles.skeleton}>
+      {
+        Array.from({ length: count }, (_, index) => (
+          <Box key={index} sx={styles.skeletonRow}>
+            <Skeleton variant="rectangular" sx={styles.skeletonIcon} />
+            <Skeleton variant="text" sx={styles.skeletonLabel} />
+          </Box>
+        ))
+      }
+    </Box>
+  );
 }
 
 // A link to another site opens in a new tab. A coming soon one can't be followed, so it takes no

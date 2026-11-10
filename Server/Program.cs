@@ -27,6 +27,7 @@ builder.Services.AddDbContext<TowerDbContext>((services, options) => options.Use
         ?? throw new InvalidOperationException("Connection string 'Tower' is not configured."),
     npgsql => npgsql.MapEnum<ItemSlot>("ItemSlot", nameTranslator: keepNames)
         .MapEnum<Unit>("Unit", nameTranslator: keepNames)
+        .MapEnum<DamageKind>("DamageKind", nameTranslator: keepNames)
         .MapEnum<Role>("Role", nameTranslator: keepNames)
         .MapEnum<NewsCategory>("NewsCategory", nameTranslator: keepNames)
         .MapEnum<GuideCategory>("GuideCategory", nameTranslator: keepNames)
@@ -62,6 +63,7 @@ builder.Services.AddHttpClient<ArkheronClient>((services, client) =>
     // The request that finds the game data cache cold waits for the check, so a slow API can't hold it for long.
     client.Timeout = TimeSpan.FromSeconds(10);
 });
+
 builder.Services.AddHttpClient<SteamNewsClient>(client =>
 {
     client.BaseAddress = new Uri("https://api.steampowered.com/");
