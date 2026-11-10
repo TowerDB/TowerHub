@@ -314,7 +314,7 @@ public class ArkheronImporterTests
         int blade = locale.Items.FindIndex(item => item.Identifier == "item_E01_blade_lvl2");
         locale.Items[blade] = locale.Items[blade] with { UpgradeLevel = 3 };
 
-        InvalidOperationException? exception = Assert.ThrowsAsync<InvalidOperationException>(() => _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None));
+        InvalidOperationException? exception = await Assert.ThrowsAsync<InvalidOperationException>(() => _importer.ImportAsync(index with { Version = "0.24.0" }, locale, CancellationToken.None));
 
         Assert.That(exception!.Message, Does.Contain("item_E01_blade_lvl2"));
     }

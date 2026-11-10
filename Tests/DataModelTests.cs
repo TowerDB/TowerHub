@@ -170,18 +170,18 @@ public class DataModelTests
     }
 
     [Test]
-    public void Ability_SharedByTwoItems_IsRejected()
+    public async Task Ability_SharedByTwoItems_IsRejected()
     {
         Ability shared = new Ability();
         _db.Items.AddRange(
             new Item { Slug = "elusive-crown", GameIdentifier = "item_E00_crown_anticc", Slot = ItemSlot.Crown, Abilities = [new ItemAbility { Ability = shared }] },
             new Item { Slug = "vitality-crown", GameIdentifier = "item_E00_crown_essence", Slot = ItemSlot.Crown, Abilities = [new ItemAbility { Ability = shared }] });
 
-        Assert.That(ViolatedConstraint(), Is.EqualTo("ItemAbilities_AbilityId_key"));
+        Assert.That(await ViolatedConstraint(), Is.EqualTo("ItemAbilities_AbilityId_key"));
     }
 
     [Test]
-    public void SecondAbilityVersion_InTheSamePatch_IsRejected()
+    public async Task SecondAbilityVersion_InTheSamePatch_IsRejected()
     {
         Patch patch = NewPatch();
         _db.Abilities.Add(new Ability
@@ -193,7 +193,7 @@ public class DataModelTests
             ],
         });
 
-        Assert.That(ViolatedConstraint(), Is.EqualTo("AbilityVersionsAbilityIdPatchIdKey"));
+        Assert.That(await ViolatedConstraint(), Is.EqualTo("AbilityVersionsAbilityIdPatchIdKey"));
     }
 
     [Test]
@@ -224,23 +224,23 @@ public class DataModelTests
     }
 
     [Test]
-    public void Username_DifferingOnlyInCase_IsRejected()
+    public async Task Username_DifferingOnlyInCase_IsRejected()
     {
         _db.Users.AddRange(
             new User { SteamId = 76561198000000001, Username = "Ravah" },
             new User { SteamId = 76561198000000002, Username = "rAVAH" });
 
-        Assert.That(ViolatedConstraint(), Is.EqualTo("UsersUsernameKey"));
+        Assert.That(await ViolatedConstraint(), Is.EqualTo("UsersUsernameKey"));
     }
 
     [Test]
-    public void Users_WithNoUsernameYet_DontClash()
+    public async Task Users_WithNoUsernameYet_DontClash()
     {
         _db.Users.AddRange(
             new User { SteamId = 76561198000000001 },
             new User { SteamId = 76561198000000002 });
 
-        Assert.DoesNotThrowAsync(() => _db.SaveChangesAsync());
+        await Assert.DoesNotThrowAsync(() => _db.SaveChangesAsync());
     }
 
     [Test]
@@ -359,13 +359,13 @@ public class DataModelTests
     }
 
     [Test]
-    public void Build_WithTheSameWeaponTwice_IsRejected()
+    public async Task Build_WithTheSameWeaponTwice_IsRejected()
     {
         Build build = NewBuild(new User { SteamId = 76561198000000001, Username = "Ravah" }, NewPatch());
         build.SecondWeapon = build.FirstWeapon;
         _db.Builds.Add(build);
 
-        Assert.That(ViolatedConstraint(), Is.EqualTo("BuildsWeaponsCheck"));
+        Assert.That(await ViolatedConstraint(), Is.EqualTo("BuildsWeaponsCheck"));
     }
 
     [Test]
@@ -420,14 +420,14 @@ public class DataModelTests
     }
 
     [Test]
-    public void NewsArticles_FromTheSameSteamAnnouncement_AreRejected()
+    public async Task NewsArticles_FromTheSameSteamAnnouncement_AreRejected()
     {
         User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
         _db.NewsArticles.AddRange(
             new NewsArticle { Slug = "patch-notes", Author = author, Title = "Patch Notes", Summary = "", Body = "", SteamGid = "1846651706683120" },
             new NewsArticle { Slug = "patch-notes-2", Author = author, Title = "Patch Notes", Summary = "", Body = "", SteamGid = "1846651706683120" });
 
-        Assert.That(ViolatedConstraint(), Is.EqualTo("NewsArticles_SteamGid_key"));
+        Assert.That(await ViolatedConstraint(), Is.EqualTo("NewsArticles_SteamGid_key"));
     }
 
     [Test]
@@ -488,9 +488,9 @@ public class DataModelTests
         }
     }
 
-    private string? ViolatedConstraint()
+    private async Task<string?> ViolatedConstraint()
     {
-        DbUpdateException? exception = Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
+        DbUpdateException? exception = await Assert.ThrowsAsync<DbUpdateException>(() => _db.SaveChangesAsync());
         return (exception?.InnerException as PostgresException)?.ConstraintName;
     }
 
