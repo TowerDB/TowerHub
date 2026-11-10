@@ -44,7 +44,7 @@ public class DiscordChangelogTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(messages, Has.Count.GreaterThan(1));
-            Assert.That(messages, Has.All.Matches<string>(message => message.Length <= DiscordClient.MaxMessageLength));
+            Assert.That(messages.Select(message => message.Length), Has.All.LessThanOrEqualTo(DiscordClient.MaxMessageLength));
         }
     }
 }
