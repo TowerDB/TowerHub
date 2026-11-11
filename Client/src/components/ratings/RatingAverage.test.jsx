@@ -124,7 +124,7 @@ describe('RatingAverage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Rate this guide' }));
 
     const link = await screen.findByRole('link', { name: 'Sign in' });
-    expect(link.getAttribute('href')).toMatch(/^\/api\/auth\/steam\/login\?returnUrl=/);
+    expect(link.getAttribute('href')).toMatch(/^\/api\/auth\/discord\/login\?returnUrl=/);
     expect(screen.getByRole('alert')).toHaveTextContent('Sign in to rate this guide.');
     expect(screen.queryByRole('radio', { name: '3 Stars' })).not.toBeInTheDocument();
   });

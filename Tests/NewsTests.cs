@@ -798,7 +798,7 @@ public class NewsTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         User user = new User
         {
-            SteamId = 76561198000000000 + await db.Users.CountAsync() + 1,
+            DiscordId = 76561198000000000 + await db.Users.CountAsync() + 1,
             Username = username,
             UserRole = role,
             IsBanned = isBanned,

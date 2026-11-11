@@ -5,7 +5,7 @@ Tower is the database and community hub for [Arkheron](https://arkheron.com), li
 - **Game data:** eternals, items and abilities, versioned by patch, with a changelog of what each patch changed.
 - **News:** Arkheron's Steam announcements, imported and rendered as Markdown.
 - **Community content:** guides (Markdown) and builds, written by signed-in users.
-- **Accounts:** Steam sign-in, usernames and profiles.
+- **Accounts:** Discord sign-in, usernames and profiles.
 - **Search** across all of the above, and a `sitemap.xml`.
 
 This README is for contributors. [CLAUDE.md](CLAUDE.md) holds the full coding rules in one place (AI assistants read it too), and you should skim it before your first pull request.
@@ -72,12 +72,13 @@ The local database credentials are in `compose.yaml` and `Server/appsettings.Dev
 | `docker compose down`                | Stop Postgres (add `-v` to also delete its data)      |
 | `./Database/Reset.ps1`               | Wipe the local database and reapply every migration   |
 
-### Optional: Steam avatars
+### Optional: Discord sign-in
 
-Sign-in works without any setup, but users get no avatar. To read avatars, get a [Steam Web API key](https://steamcommunity.com/dev/apikey) and store it outside the repo:
+The API won't start serving without a Discord application. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications), add `http://localhost:5173/api/auth/discord/callback` under **OAuth2 → Redirects**, and store its client ID and secret outside the repo:
 
 ```sh
-dotnet user-secrets set "Steam:ApplicationKey" "<your key>" --project Server
+dotnet user-secrets set "Discord:ClientId" "<client id>" --project Server
+dotnet user-secrets set "Discord:ClientSecret" "<client secret>" --project Server
 ```
 
 ### Everyday commands
@@ -138,7 +139,7 @@ Server/                      ASP.NET Core Web API
   Utilities/
     Cache/                   In-memory caches and the Arkheron and Steam importers
     Changelogs/              Snapshots, diffs and the game timeline behind changelogs
-    Auth/                    Steam OpenID sign-in
+    Auth/                    Discord sign-in
     Extensions/              IQueryable projections and other extensions
     Expressions.cs           Shared projection expressions
     TowerDbContext.cs
@@ -211,13 +212,14 @@ Game data is stored as history, not as a single current state:
 
 ### Authentication and permissions
 
-- Sign-in is Steam OpenID. `SteamSignIn` saves the user through `UserAccessor` and puts only their `Id` in the `towerhub.auth` cookie. **Role and ban status are read from the `Users` table on each request, never from claims.**
+- Sign-in is Discord OAuth, asking only for `identify`. `DiscordSignIn` saves the user through `UserAccessor` and puts only their `Id` in the `towerhub.auth` cookie. **Role and ban status are read from the `Users` table on each request, never from claims.**
 - A username is null until the user chooses one (3–20 ASCII letters, numbers, underscores or hyphens; unique case-insensitively; set once, never changed). Anything shown or published under a user's name must refuse a user with none.
 - **Guides:** creators and admins write them. An author edits and deletes their own; an admin can edit or delete anyone's.
 - **Builds:** any user with a username can publish. The same own/admin edit rules apply.
 - Banned users can't write either.
 - **Bans:** an admin bans from the user's page (`POST /api/users/{id}/ban`), optionally deleting their comments and ratings and/or their guides and builds, all in one transaction. Admins and TowerHub's own accounts can't be banned. There's no unban yet; clear `Users.IsBanned` by hand.
-- TowerHub Official and Arkheron Official are accounts created by `V1__Initial.sql` with made-up Steam IDs (1 and 2), so no one can sign in to them.
+- TowerHub Official and Arkheron Official are accounts created by `V1__Initial.sql`, with made-up Discord IDs (1 and 2), so no one can sign in to them.
+- Sign-in used to be Steam's. `Users.SteamId` is left from then and nothing reads it; a user from then has no `DiscordId` until it's set by hand, and signs in to the same account once it is.
 
 ### Client structure
 
@@ -305,8 +307,8 @@ Vitest and Testing Library, in `*.test.jsx` files next to the code. Query by rol
 NUnit, in `Tests/`. The API tests run against a real Postgres:
 
 - `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and applies every migration in order, the seed included, then keeps the game data they leave (`pg_dump`) and empties those tables. Tests that need game data replay it with `TestDatabase.SeedAsync`.
-- `TowerApiFactory` runs the API in memory with a `FakeArkheron` (offline unless turned on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`, or the next build in its `1.0.0` folder), a `FakeSteam` (offline unless turned on) and a movable `TestClock`.
-- A test that commits data calls `ResetAsync`, which empties the tables (except TowerHub's own accounts) and the caches. Tests that delete users keep the official accounts (`user.SteamId > 2`).
+- `TowerApiFactory` runs the API in memory with a `FakeArkheron` (offline unless turned on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`, or the next build in its `1.0.0` folder), a `FakeSteam` (offline unless turned on), a `FakeDiscord` that answers sign-ins, and a movable `TestClock`.
+- A test that commits data calls `ResetAsync`, which empties the tables (except TowerHub's own accounts) and the caches. Tests that delete users keep the official accounts (`user.DiscordId > 2`).
 
 When you change behavior, add or update a test. When you change the importer, keep `Import_WritesNoVersions_WhenTheBuildChangedNothing` and `Import_LosesNothing_WhenTheBuildChangesEverything` passing.
 
@@ -356,7 +358,8 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `Cache__GuidePages__LifetimeHours` | No  | Hours a cached guide list page lives. Defaults to `0.5`                                 |
 | `RateLimit__Reads__BotKey`     | No      | Secret. The Discord bot sends it as `X-Bot-Key` and its reads aren't counted against the limits above. Without it nobody is exempt |
 | `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there, along with every ban and report. Without it nothing is posted |
-| `Steam__ApplicationKey`        | Railway | Secret. A Steam Web API key used to read avatars at sign-in; without it users have no avatar |
+| `Discord__ClientId`            | Railway | The Discord application's client ID. Required with the secret: the API fails every request without them |
+| `Discord__ClientSecret`        | Railway | Secret. The Discord application's client secret. The application must list `https://towerhub.io/api/auth/discord/callback` under OAuth2 → Redirects |
 
 **Client variables:** Vite compiles any `VITE_*` variable into public JavaScript, so never put a secret in one. The client needs none today, because it calls the API at relative `/api` paths.
 
@@ -379,7 +382,7 @@ If `Server` ever references another project, add its `.csproj` to the Dockerfile
 
 ### Railway
 
-Railway ends HTTPS at its proxy, so the app trusts `X-Forwarded-Proto` and `X-Forwarded-Host`. Steam's return address and the cookie's `Secure` flag depend on that. Railway settings live in the dashboard, not in a `railway.json`.
+Railway ends HTTPS at its proxy, so the app trusts `X-Forwarded-Proto` and `X-Forwarded-Host`. Discord's return address and the cookie's `Secure` flag depend on that. Railway settings live in the dashboard, not in a `railway.json`.
 
 **App service**
 

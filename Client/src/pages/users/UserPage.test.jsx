@@ -5,7 +5,7 @@ import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ToastProvider } from '../../components/providers/ToastProvider';
 import { UserPage } from './UserPage';
 
-const ravah = { id: 4, username: 'Ravah', avatarUrl: 'https://avatars.steamstatic.com/ravah_full.jpg' };
+const ravah = { id: 4, username: 'Ravah', avatarUrl: 'https://cdn.discordapp.com/avatars/80351110224678912/ravah.png' };
 
 const guide = {
   id: 1,

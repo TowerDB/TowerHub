@@ -1,4 +1,4 @@
-using AspNet.Security.OpenId.Steam;
+using AspNet.Security.OAuth.Discord;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -11,21 +11,22 @@ using Tower.Server.Utilities.Cache;
 
 namespace Tower.Server.Tests;
 
-/// <summary>Runs the API in memory, pointed at the test database, with fake Arkheron and Steam news APIs and a clock tests can move.</summary>
+/// <summary>Runs the API in memory, pointed at the test database, with fake Arkheron, Steam news and Discord sign-in APIs and a clock tests can move.</summary>
 public class TowerApiFactory : WebApplicationFactory<Program>
 {
-    public const string SteamLoginEndpoint = "https://steamcommunity.com/openid/login";
-
     /// <summary>Offline unless a test turns it on, so a cold game data cache never imports a build by surprise.</summary>
     public FakeArkheron Arkheron { get; } = new();
     /// <summary>Offline unless a test turns it on, so a request for the news never imports announcements by surprise.</summary>
     public FakeSteam Steam { get; } = new();
+    public FakeDiscord Discord { get; } = new();
     public TestClock Clock { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Tower", TestDatabase.ConnectionString);
         // High enough that tests writing or reading in a loop never trip them; RateLimitTests lowers them.
+        builder.UseSetting("Discord:ClientId", "test-client-id");
+        builder.UseSetting("Discord:ClientSecret", "test-client-secret");
         builder.UseSetting("RateLimit:Writes:Burst", "10000");
         builder.UseSetting("RateLimit:Reads:PerMinute", "100000");
         builder.UseSetting("RateLimit:Reads:SearchesPerMinute", "100000");
@@ -43,10 +44,10 @@ public class TowerApiFactory : WebApplicationFactory<Program>
             // run passes the twenty after which EF throws.
             services.ConfigureDbContext<TowerDbContext>(options => options.ConfigureWarnings(
                 warnings => warnings.Ignore(CoreEventId.ManyServiceProvidersCreatedWarning)));
-            // Steam's login endpoint never changes, so naming it spares sign-in tests a trip to Steam to discover it.
-            services.Configure<SteamAuthenticationOptions>(
-                SteamAuthenticationDefaults.AuthenticationScheme,
-                options => options.Configuration = new() { AuthenticationEndpoint = SteamLoginEndpoint });
+            // The sign-in swaps Discord's code for the account through this, so no test reaches Discord.
+            services.Configure<DiscordAuthenticationOptions>(
+                DiscordAuthenticationDefaults.AuthenticationScheme,
+                options => options.BackchannelHttpHandler = Discord.CreateHandler());
         });
     }
 
@@ -61,7 +62,7 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         await db.Guides.ExecuteDeleteAsync();
         await db.Builds.ExecuteDeleteAsync();
         await db.NewsArticles.ExecuteDeleteAsync();
-        await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+        await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
         await db.AbilityStats.ExecuteDeleteAsync();
         await db.AbilityAttacks.ExecuteDeleteAsync();
         await db.AbilityLevels.ExecuteDeleteAsync();
@@ -81,6 +82,7 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         Steam.Announcements.Clear();
         Steam.Covers.Clear();
         Steam.EventsAreDown = false;
+        Discord.Reset();
         Services.GetRequiredService<GameDataCache>().Invalidate();
         Services.GetRequiredService<NewsCache>().Invalidate();
         Services.GetRequiredService<BuildCache>().Invalidate();

@@ -9,7 +9,7 @@ namespace Tower.Server.Models.Responses;
 /// ratings and reports need no more than not being banned, so they check <see cref="IsBanned"/> itself.
 /// </summary>
 /// <param name="Username">Null until the user chooses one.</param>
-/// <param name="AvatarUrl">On Steam's image servers. Null when the Steam profile couldn't be read.</param>
+/// <param name="AvatarUrl">On Discord's image servers, or Steam's until a user from then signs in again. Null for TowerHub's own accounts.</param>
 public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role, bool IsBanned)
 {
     /// <summary>

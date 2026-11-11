@@ -17,13 +17,14 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     private static readonly HashSet<string> ReservedUsernames =
     [
         "admin", "administrator", "moderator", "mod", "staff", "support", "official", "system",
-        "tower", "towerhub", "towerdb", "arkheron", "bonfire", "bonfirestudios", "steam", "valve",
+        "tower", "towerhub", "towerdb", "arkheron", "bonfire", "bonfirestudios", "steam", "valve", "discord",
         "towerhubofficial", "arkheronofficial",
         "anonymous", "deleted", "null", "undefined",
     ];
 
-    // No admin bans another, or themselves. TowerHub's own accounts have the made-up Steam IDs 1 and 2 and are never banned.
-    private static readonly Expression<Func<User, bool>> IsBannable = user => user.UserRole != Role.Admin && user.SteamId > 2;
+    // No admin bans another, or themselves. TowerHub's own accounts have the made-up Discord IDs 1 and 2 and are never
+    // banned. A user with no Discord ID yet can be.
+    private static readonly Expression<Func<User, bool>> IsBannable = user => user.UserRole != Role.Admin && (user.DiscordId == null || user.DiscordId > 2);
 
     /// <summary>Null when there's no such user, such as an account deleted while its cookie was still valid.</summary>
     public async Task<CurrentUser?> GetCurrentAsync(int id, CancellationToken cancellationToken)
@@ -101,7 +102,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     /// Creates the user on their first sign-in, with no username until they choose one, and returns the session for their
     /// cookie. Every sign-in refreshes the avatar.
     /// </summary>
-    public async Task<UserSession> SignInAsync(SteamProfile profile, CancellationToken cancellationToken)
+    public async Task<UserSession> SignInAsync(DiscordProfile profile, CancellationToken cancellationToken)
     {
         try
         {
@@ -109,22 +110,22 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
         }
         catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
-            // A second sign-in from the same Steam account created the user first, so this one finds them.
+            // A second sign-in from the same Discord account created the user first, so this one finds them.
             db.ChangeTracker.Clear();
             return await SaveSignInAsync(profile, cancellationToken);
         }
     }
 
-    private async Task<UserSession> SaveSignInAsync(SteamProfile profile, CancellationToken cancellationToken)
+    private async Task<UserSession> SaveSignInAsync(DiscordProfile profile, CancellationToken cancellationToken)
     {
-        User? user = await db.Users.SingleOrDefaultAsync(existing => existing.SteamId == profile.SteamId, cancellationToken);
+        User? user = await db.Users.SingleOrDefaultAsync(existing => existing.DiscordId == profile.DiscordId, cancellationToken);
         if (user is null)
         {
-            user = new User { SteamId = profile.SteamId };
+            user = new User { DiscordId = profile.DiscordId };
             db.Users.Add(user);
         }
 
-        user.AvatarUrl = profile.AvatarUrl ?? user.AvatarUrl;
+        user.AvatarUrl = profile.AvatarUrl;
         await db.SaveChangesAsync(cancellationToken);
         return new UserSession(user.Id);
     }

@@ -249,7 +249,7 @@ function CommentGate({ user }) {
     <Typography sx={styles.empty}>
       {
         !user
-          ? <><Link href={`/api/auth/steam/login?returnUrl=${returnUrl}`}>Sign in</Link> to join the discussion.</>
+          ? <><Link href={`/api/auth/discord/login?returnUrl=${returnUrl}`}>Sign in</Link> to join the discussion.</>
           : user.isBanned
             ? 'You can\'t comment while you\'re banned.'
             : <><Link component={RouterLink} to="/profile">Choose a username</Link> to join the discussion.</>

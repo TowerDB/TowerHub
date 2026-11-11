@@ -6,7 +6,7 @@ namespace Tower.Server.Utilities.Extensions;
 
 public static class AuthenticationExtensions
 {
-    /// <summary>Adds the auth cookie and Steam sign-in.</summary>
+    /// <summary>Adds the auth cookie and Discord sign-in.</summary>
     public static IServiceCollection AddTowerAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddDataProtection()
@@ -34,16 +34,19 @@ public static class AuthenticationExtensions
                     return Task.CompletedTask;
                 };
             })
-            .AddSteam(options =>
+            .AddDiscord(options =>
             {
-                // Without a key, sign-in still works, but users get a placeholder name and no avatar.
-                options.ApplicationKey = configuration["Steam:ApplicationKey"];
+                options.ClientId = configuration["Discord:ClientId"]!;
+                options.ClientSecret = configuration["Discord:ClientSecret"]!;
                 // Under /api, so the Vite proxy forwards it and the client fallback doesn't answer it.
-                options.CallbackPath = "/api/auth/steam/callback";
-                // Steam sends the browser back with a top-level GET, which Lax cookies survive, even over http on localhost.
+                options.CallbackPath = "/api/auth/discord/callback";
+                // Someone who has approved TowerHub before goes straight through, without Discord asking again.
+                options.Prompt = "none";
+                // Discord sends the browser back with a top-level GET, which Lax cookies survive, even over http on localhost.
                 options.CorrelationCookie.SameSite = SameSiteMode.Lax;
                 options.CorrelationCookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
-                options.Events.OnAuthenticated = SteamSignIn.OnAuthenticatedAsync;
+                options.Events.OnCreatingTicket = DiscordSignIn.OnCreatingTicketAsync;
+                options.Events.OnAccessDenied = DiscordSignIn.OnAccessDeniedAsync;
             });
 
         return services;
