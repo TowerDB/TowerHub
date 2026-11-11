@@ -219,7 +219,6 @@ Game data is stored as history, not as a single current state:
 - Banned users can't write either.
 - **Bans:** an admin bans from the user's page (`POST /api/users/{id}/ban`), optionally deleting their comments and ratings and/or their guides and builds, all in one transaction. Admins and TowerHub's own accounts can't be banned. There's no unban yet; clear `Users.IsBanned` by hand.
 - TowerHub Official and Arkheron Official are accounts created by `V1__Initial.sql`, with made-up Discord IDs (1 and 2), so no one can sign in to them.
-- Sign-in used to be Steam's. `Users.SteamId` is left from then and nothing reads it; a user from then has no `DiscordId` until it's set by hand, and signs in to the same account once it is.
 
 ### Client structure
 
