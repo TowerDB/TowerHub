@@ -12,7 +12,7 @@ export function ProfileHeader({ user, children }) {
 
   return (
     <Box sx={styles.root}>
-      {/* Steam serves the avatar, and no-referrer keeps the page's address from it. */}
+      {/* Discord serves the avatar, and no-referrer keeps the page's address from it. */}
       <Avatar
         src={user.avatarUrl}
         alt={user.username ?? 'Your avatar'}

@@ -6,7 +6,7 @@ import { ThemeProvider } from '../providers/ThemeProvider';
 import { ToastProvider } from '../providers/ToastProvider';
 import { AccountMenu } from './AccountMenu';
 
-const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://avatars.steamstatic.com/ravah_full.jpg', role: 'User' };
+const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://cdn.discordapp.com/avatars/80351110224678912/ravah.png', role: 'User' };
 
 // Answers /api/users/me with `me`, and the sign-out with `logout`.
 function renderMenu({ me, logout = Promise.resolve(new Response(null, { status: 204 })), path = '/' }) {
@@ -43,15 +43,15 @@ describe('AccountMenu', () => {
     expect(screen.getByRole('progressbar', { name: 'Loading your account' })).toBeInTheDocument();
   });
 
-  it('shows a Sign in link to Steam that comes back to the same page', async () => {
+  it('shows a Sign in link to Discord that comes back to the same page', async () => {
     renderMenu({ me: signedOut(), path: '/eternals/ravah?tab=lore' });
 
     expect(await screen.findByRole('link', { name: 'Sign in' }))
-      .toHaveAttribute('href', '/api/auth/steam/login?returnUrl=%2Feternals%2Fravah%3Ftab%3Dlore');
+      .toHaveAttribute('href', '/api/auth/discord/login?returnUrl=%2Feternals%2Fravah%3Ftab%3Dlore');
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });
 
-  it('opens the account menu with the signed-in user\'s Steam avatar and profile link', async () => {
+  it('opens the account menu with the signed-in user\'s Discord avatar and profile link', async () => {
     renderMenu({ me: signedIn() });
 
     const account = await screen.findByRole('button', { name: 'Account menu for Ravah' });

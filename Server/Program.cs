@@ -80,7 +80,7 @@ builder.Services.AddRateLimiting(builder.Configuration);
 WebApplication app = builder.Build();
 
 // Railway ends HTTPS at its proxy and forwards plain HTTP. Taking the scheme and host from X-Forwarded-Proto and
-// X-Forwarded-Host makes Steam send people back to the public address over HTTPS and marks the sign-in cookie Secure.
+// X-Forwarded-Host makes Discord send people back to the public address over HTTPS and marks the sign-in cookie Secure.
 // Only Railway's proxy can reach the app, and its address isn't fixed, so any sender is trusted. That makes the
 // forwarded host untrusted input, so host filtering runs again after it and rejects any host not in AllowedHosts.
 // X-Forwarded-For gives the rate limiter the caller's address. Only the last entry is used (ForwardLimit is 1),

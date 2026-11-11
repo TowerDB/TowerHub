@@ -7,7 +7,7 @@ import { ToastProvider } from '../../components/providers/ToastProvider';
 import { formatDate } from '../../utilities/content/date';
 import { ProfilePage } from './ProfilePage';
 
-const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://avatars.steamstatic.com/ravah_full.jpg', role: 'User' };
+const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://cdn.discordapp.com/avatars/80351110224678912/ravah.png', role: 'User' };
 const newUser = { ...ravah, username: null };
 
 const guide = {

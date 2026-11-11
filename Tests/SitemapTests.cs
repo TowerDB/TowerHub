@@ -40,7 +40,7 @@ public class SitemapTests
         Guide guide = new Guide
         {
             Slug = "ravah-101",
-            Author = new User { SteamId = 76561198000000001, Username = "Ravah", UserRole = Role.Creator },
+            Author = new User { DiscordId = 76561198000000001, Username = "Ravah", UserRole = Role.Creator },
             Title = "Ravah 101",
             Summary = "Getting started with Ravah.",
             Body = "Open with The Parliament.",

@@ -50,15 +50,15 @@ public class UserAccessorTests
     [Test]
     public async Task SignIn_CreatesAUserWithNoUsernameYet()
     {
-        UserSession session = await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/ravah.jpg"), CancellationToken.None);
+        UserSession session = await _users.SignInAsync(new DiscordProfile(76561198000000001, "https://cdn.discordapp.com/avatars/76561198000000001/ravah.png"), CancellationToken.None);
 
         User user = await _db.Users.AsNoTracking().SingleAsync(row => row.Id == session.UserId);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(user.SteamId, Is.EqualTo(76561198000000001));
+            Assert.That(user.DiscordId, Is.EqualTo(76561198000000001));
             Assert.That(user.Username, Is.Null);
-            Assert.That(user.AvatarUrl, Is.EqualTo("https://avatars.steamstatic.com/ravah.jpg"));
+            Assert.That(user.AvatarUrl, Is.EqualTo("https://cdn.discordapp.com/avatars/76561198000000001/ravah.png"));
             Assert.That(user.UserRole, Is.EqualTo(Role.User));
             Assert.That(user.IsBanned, Is.False);
         }
@@ -67,18 +67,33 @@ public class UserAccessorTests
     [Test]
     public async Task SignIn_FindsTheSameUser_AndRefreshesTheAvatar_OnLaterSignIns()
     {
-        int first = (await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/old.jpg"), CancellationToken.None)).UserId;
+        int first = (await _users.SignInAsync(new DiscordProfile(76561198000000001, "https://cdn.discordapp.com/avatars/76561198000000001/old.png"), CancellationToken.None)).UserId;
         await _users.SetUsernameAsync(first, "Ravah", CancellationToken.None);
-        int changed = (await _users.SignInAsync(new SteamProfile(76561198000000001, "https://avatars.steamstatic.com/new.jpg"), CancellationToken.None)).UserId;
-        int unreadable = (await _users.SignInAsync(new SteamProfile(76561198000000001, null), CancellationToken.None)).UserId;
+        int changed = (await _users.SignInAsync(new DiscordProfile(76561198000000001, "https://cdn.discordapp.com/avatars/76561198000000001/new.png"), CancellationToken.None)).UserId;
 
         CurrentUser? user = await _users.GetCurrentAsync(first, CancellationToken.None);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(new[] { changed, unreadable }, Is.All.EqualTo(first));
+            Assert.That(changed, Is.EqualTo(first));
             Assert.That(user?.Username, Is.EqualTo("Ravah"));
-            Assert.That(user?.AvatarUrl, Is.EqualTo("https://avatars.steamstatic.com/new.jpg"));
+            Assert.That(user?.AvatarUrl, Is.EqualTo("https://cdn.discordapp.com/avatars/76561198000000001/new.png"));
+        }
+    }
+
+    // How a user from when sign-in was Steam's comes back: their Discord ID is set by hand, and they sign in to the same account.
+    [Test]
+    public async Task SignIn_FindsAUserWhoseDiscordIdWasSetByHand()
+    {
+        int id = await NewUserAsync(76561198000000001);
+        await _users.SetUsernameAsync(id, "Ravah", CancellationToken.None);
+
+        UserSession session = await _users.SignInAsync(new DiscordProfile(76561198000000001, "https://cdn.discordapp.com/avatars/76561198000000001/ravah.png"), CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(session.UserId, Is.EqualTo(id));
+            Assert.That(await _db.Users.CountAsync(user => user.DiscordId == 76561198000000001), Is.EqualTo(1));
         }
     }
 
@@ -162,9 +177,9 @@ public class UserAccessorTests
         Assert.That(await _users.GetCurrentAsync(-1, CancellationToken.None), Is.Null);
     }
 
-    private async Task<int> NewUserAsync(long steamId)
+    private async Task<int> NewUserAsync(long discordId)
     {
-        User user = new User { SteamId = steamId };
+        User user = new User { DiscordId = discordId };
         _db.Users.Add(user);
         await _db.SaveChangesAsync();
         return user.Id;

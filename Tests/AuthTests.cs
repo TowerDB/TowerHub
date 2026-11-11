@@ -3,11 +3,9 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using AspNet.Security.OpenId;
-using AspNet.Security.OpenId.Steam;
+using AspNet.Security.OAuth.Discord;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +16,6 @@ using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
-using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Tests;
 
@@ -29,6 +26,8 @@ public class AuthTests
     {
         Converters = { new JsonStringEnumConverter(allowIntegerValues: false) },
     };
+
+    private const string AuthCookiePrefix = "towerhub.auth=";
 
     private TowerApiFactory _factory = null!;
 
@@ -52,10 +51,10 @@ public class AuthTests
     }
 
     [Test]
-    public async Task LoginWithSteam_SendsTheBrowserToSteam_ToComeBackOverTheSchemeTheProxyReceived()
+    public async Task LoginWithDiscord_SendsTheBrowserToDiscord_ToComeBackOverTheSchemeTheProxyReceived()
     {
         using HttpClient client = CreateClient();
-        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/steam/login?returnUrl=/eternals");
+        using HttpRequestMessage request = new HttpRequestMessage(HttpMethod.Get, "/api/auth/discord/login?returnUrl=/eternals");
         request.Headers.Add("X-Forwarded-Proto", "https");
 
         using HttpResponseMessage response = await client.SendAsync(request);
@@ -65,8 +64,11 @@ public class AuthTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
-            Assert.That(location.GetLeftPart(UriPartial.Path), Is.EqualTo(TowerApiFactory.SteamLoginEndpoint));
-            Assert.That(query["openid.return_to"].ToString(), Does.StartWith("https://localhost/api/auth/steam/callback"));
+            Assert.That(location.GetLeftPart(UriPartial.Path), Is.EqualTo(DiscordAuthenticationDefaults.AuthorizationEndpoint));
+            Assert.That(query["redirect_uri"].ToString(), Is.EqualTo("https://localhost/api/auth/discord/callback"));
+            // Only who they are: no email, no servers.
+            Assert.That(query["scope"].ToString(), Is.EqualTo("identify"));
+            Assert.That(query["prompt"].ToString(), Is.EqualTo("none"));
         }
     }
 
@@ -74,7 +76,7 @@ public class AuthTests
     [TestCase("https://example.com/", "/")]
     [TestCase("//example.com/", "/")]
     [TestCase("", "/")]
-    public async Task LoginWithSteam_ReturnsOnlyToAPathOnThisSite(string returnUrl, string expected)
+    public async Task LoginWithDiscord_ReturnsOnlyToAPathOnThisSite(string returnUrl, string expected)
     {
         AuthenticationProperties? properties = await SignInPropertiesAsync(returnUrl);
 
@@ -82,7 +84,7 @@ public class AuthTests
     }
 
     [Test]
-    public async Task LoginWithSteam_KeepsTheCookieWhenTheBrowserCloses()
+    public async Task LoginWithDiscord_KeepsTheCookieWhenTheBrowserCloses()
     {
         AuthenticationProperties? properties = await SignInPropertiesAsync("/");
 
@@ -100,10 +102,11 @@ public class AuthTests
     }
 
     [Test]
-    public async Task GetCurrent_ReturnsTheUserWhoSignedInThroughSteam_WithNoUsernameYet()
+    public async Task GetCurrent_ReturnsTheUserWhoSignedInThroughDiscord_WithNoUsernameYet()
     {
-        ClaimsPrincipal principal = await SignInThroughSteamAsync();
-        using HttpClient client = CreateClient(CookieFor(principal));
+        string cookie = await SignInThroughDiscordAsync();
+        ClaimsPrincipal principal = PrincipalOf(cookie);
+        using HttpClient client = CreateClient(cookie);
 
         CurrentUser? user = await client.GetFromJsonAsync<CurrentUser>("/api/users/me", Json);
 
@@ -112,7 +115,7 @@ public class AuthTests
             Assert.That(principal.Claims.Select(claim => claim.Type), Is.EqualTo(new[] { ClaimTypes.NameIdentifier }));
             Assert.That(user?.Id.ToString(), Is.EqualTo(principal.FindFirstValue(ClaimTypes.NameIdentifier)));
             Assert.That(user?.Username, Is.Null);
-            Assert.That(user?.AvatarUrl, Is.EqualTo("https://avatars.steamstatic.com/ravah_full.jpg"));
+            Assert.That(user?.AvatarUrl, Is.EqualTo(FakeDiscord.RavahAvatarUrl));
             Assert.That(user?.Role, Is.EqualTo(Role.User));
         }
     }
@@ -120,29 +123,60 @@ public class AuthTests
     [Test]
     public async Task SignIn_SendsAUserWithNoUsernameToTheirProfile()
     {
-        OpenIdAuthenticatedContext context = await HandOverFromSteamAsync("/eternals/ravah");
+        using HttpResponseMessage response = await ReturnFromDiscordAsync("/eternals/ravah");
 
-        Assert.That(context.Ticket.Properties.RedirectUri, Is.EqualTo("/profile"));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/profile"));
+        }
     }
 
     [Test]
     public async Task SignIn_SendsAUserWithAUsernameBackWhereTheyWere()
     {
-        ClaimsPrincipal principal = await SignInThroughSteamAsync();
-        using (HttpClient client = CreateClient(CookieFor(principal)))
+        using (HttpClient client = CreateClient(await SignInThroughDiscordAsync()))
         {
             using HttpResponseMessage saved = await client.PutAsJsonAsync("/api/users/me/username", new { username = "Ravah_04" });
         }
 
-        OpenIdAuthenticatedContext context = await HandOverFromSteamAsync("/eternals/ravah");
+        using HttpResponseMessage response = await ReturnFromDiscordAsync("/eternals/ravah");
 
-        Assert.That(context.Ticket.Properties.RedirectUri, Is.EqualTo("/eternals/ravah"));
+        Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/eternals/ravah"));
+    }
+
+    [Test]
+    public async Task SignIn_FindsTheSameUser_TheNextTimeTheySignIn()
+    {
+        ClaimsPrincipal first = PrincipalOf(await SignInThroughDiscordAsync());
+        ClaimsPrincipal second = PrincipalOf(await SignInThroughDiscordAsync());
+        _factory.Discord.UserId = 80351110224678913;
+        ClaimsPrincipal someoneElse = PrincipalOf(await SignInThroughDiscordAsync());
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(second.FindFirstValue(ClaimTypes.NameIdentifier), Is.EqualTo(first.FindFirstValue(ClaimTypes.NameIdentifier)));
+            Assert.That(someoneElse.FindFirstValue(ClaimTypes.NameIdentifier), Is.Not.EqualTo(first.FindFirstValue(ClaimTypes.NameIdentifier)));
+        }
+    }
+
+    [Test]
+    public async Task SignIn_ReturnsSomeoneWhoCancelsAtDiscordWhereTheyWere_StillSignedOut()
+    {
+        using HttpResponseMessage response = await ReturnFromDiscordAsync("/eternals/ravah", "error=access_denied");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/eternals/ravah"));
+            Assert.That(SetCookies(response), Has.None.StartsWith(AuthCookiePrefix));
+        }
     }
 
     [Test]
     public async Task SetUsername_ReturnsTheUserWithTheirUsername()
     {
-        using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
 
         using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username = "Ravah_04" });
         CurrentUser? user = await response.Content.ReadFromJsonAsync<CurrentUser>(Json);
@@ -163,7 +197,7 @@ public class AuthTests
     [TestCase("")]
     public async Task SetUsername_Returns400_ForAUsernameThatBreaksTheRules(string username)
     {
-        using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
 
         using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username });
 
@@ -176,11 +210,11 @@ public class AuthTests
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
             TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-            db.Users.Add(new User { SteamId = 76561198000000002, Username = "Ravah" });
+            db.Users.Add(new User { DiscordId = 76561198000000002, Username = "Ravah" });
             await db.SaveChangesAsync();
         }
 
-        using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
         using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username = "RAVAH" });
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
@@ -189,12 +223,11 @@ public class AuthTests
     [Test]
     public async Task SetUsername_Returns404_ForABannedUser()
     {
-        ClaimsPrincipal principal = await SignInThroughSteamAsync();
-        using HttpClient client = CreateClient(CookieFor(principal));
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
             TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-            await db.Users.Where(user => user.SteamId > 2).ExecuteUpdateAsync(set => set.SetProperty(user => user.IsBanned, true));
+            await db.Users.Where(user => user.DiscordId > 2).ExecuteUpdateAsync(set => set.SetProperty(user => user.IsBanned, true));
         }
 
         using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username = "Ravah" });
@@ -205,11 +238,11 @@ public class AuthTests
     [Test]
     public async Task SetUsername_Returns401_WhenTheAccountWasDeletedButTheCookieStillWorks()
     {
-        using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
             TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-            await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+            await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
         }
 
         using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username = "Ravah" });
@@ -220,7 +253,7 @@ public class AuthTests
     [Test]
     public async Task SetUsername_Returns403_OnceTheUsernameIsSet()
     {
-        using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
         await client.PutAsJsonAsync("/api/users/me/username", new { username = "Ravah" });
 
         using HttpResponseMessage response = await client.PutAsJsonAsync("/api/users/me/username", new { username = "Vaton" });
@@ -241,7 +274,7 @@ public class AuthTests
 
         UserProfile? profile = await client.GetFromJsonAsync<UserProfile>($"/api/users/{id}", Json);
 
-        Assert.That(profile, Is.EqualTo(new UserProfile(id, "Ravah", Role.User, "https://avatars.steamstatic.com/ravah_full.jpg", false, false)));
+        Assert.That(profile, Is.EqualTo(new UserProfile(id, "Ravah", Role.User, FakeDiscord.RavahAvatarUrl, false, false)));
     }
 
     [Test]
@@ -273,13 +306,13 @@ public class AuthTests
     [Test]
     public async Task GetCurrent_Returns401_WhenTheAccountWasDeletedAfterSigningIn()
     {
-        ClaimsPrincipal principal = await SignInThroughSteamAsync();
+        string cookie = await SignInThroughDiscordAsync();
         using (IServiceScope scope = _factory.Services.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<TowerDbContext>().Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+            await scope.ServiceProvider.GetRequiredService<TowerDbContext>().Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
         }
 
-        using HttpClient client = CreateClient(CookieFor(principal));
+        using HttpClient client = CreateClient(cookie);
         using HttpResponseMessage response = await client.GetAsync("/api/users/me");
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
@@ -288,7 +321,7 @@ public class AuthTests
     [Test]
     public async Task Logout_ExpiresTheSignInCookie()
     {
-        using HttpClient client = CreateClient(CookieFor(await SignInThroughSteamAsync()));
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
 
         using HttpResponseMessage response = await client.PostAsync("/api/auth/logout", null);
         string cookie = response.Headers.GetValues("Set-Cookie").Single();
@@ -306,7 +339,7 @@ public class AuthTests
     [Test]
     public async Task SignIn_KeepsTheCookiesKeysInTheDatabase_SoSessionsOutlastADeploy()
     {
-        CookieFor(await SignInThroughSteamAsync());
+        await SignInThroughDiscordAsync();
 
         using IServiceScope scope = _factory.Services.CreateScope();
         bool hasKeys = await scope.ServiceProvider.GetRequiredService<TowerDbContext>().DataProtectionKeys.AnyAsync();
@@ -314,16 +347,15 @@ public class AuthTests
         Assert.That(hasKeys, Is.True);
     }
 
-    // What the sign-in carries through Steam and back, read from the state in the address Steam returns to.
+    // What the sign-in carries through Discord and back, read from the state Discord returns with.
     private async Task<AuthenticationProperties?> SignInPropertiesAsync(string returnUrl)
     {
         using HttpClient client = CreateClient();
-        using HttpResponseMessage response = await client.GetAsync($"/api/auth/steam/login?returnUrl={Uri.EscapeDataString(returnUrl)}");
-        Uri returnTo = new Uri(QueryHelpers.ParseQuery(response.Headers.Location!.Query)["openid.return_to"].ToString());
-        string state = QueryHelpers.ParseQuery(returnTo.Query)["state"].ToString();
-        SteamAuthenticationOptions steam = _factory.Services.GetRequiredService<IOptionsMonitor<SteamAuthenticationOptions>>()
-            .Get(SteamAuthenticationDefaults.AuthenticationScheme);
-        return steam.StateDataFormat?.Unprotect(state);
+        using HttpResponseMessage response = await client.GetAsync($"/api/auth/discord/login?returnUrl={Uri.EscapeDataString(returnUrl)}");
+        string state = QueryHelpers.ParseQuery(response.Headers.Location!.Query)["state"].ToString();
+        DiscordAuthenticationOptions discord = _factory.Services.GetRequiredService<IOptionsMonitor<DiscordAuthenticationOptions>>()
+            .Get(DiscordAuthenticationDefaults.AuthenticationScheme);
+        return discord.StateDataFormat.Unprotect(state);
     }
 
     // Saved straight to the database, as someone who signed in before.
@@ -331,49 +363,48 @@ public class AuthTests
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-        User user = new User { SteamId = 76561198000000001, Username = username, AvatarUrl = "https://avatars.steamstatic.com/ravah_full.jpg" };
+        User user = new User { DiscordId = FakeDiscord.RavahId, Username = username, AvatarUrl = FakeDiscord.RavahAvatarUrl };
         db.Users.Add(user);
         await db.SaveChangesAsync();
         return user.Id;
     }
 
-    // Steam's side of the sign-in can't run in a test, so this starts where Steam's handler hands over to ours.
-    private async Task<ClaimsPrincipal> SignInThroughSteamAsync()
+    /// <summary>Signs in the way a browser does, with <see cref="FakeDiscord"/> as Discord, and returns the sign-in cookie.</summary>
+    private async Task<string> SignInThroughDiscordAsync()
     {
-        return (await HandOverFromSteamAsync("/")).Ticket.Principal;
+        using HttpResponseMessage response = await ReturnFromDiscordAsync("/");
+        return SetCookies(response).Single(cookie => cookie.StartsWith(AuthCookiePrefix, StringComparison.Ordinal));
     }
 
-    private async Task<OpenIdAuthenticatedContext> HandOverFromSteamAsync(string redirectUri)
+    /// <summary>
+    /// Starts a sign-in, then comes back the way Discord sends the browser back: with a code to swap for the account, or
+    /// the answer given. Returns what the callback answers.
+    /// </summary>
+    private async Task<HttpResponseMessage> ReturnFromDiscordAsync(string returnUrl, string answer = "code=code")
     {
-        using IServiceScope scope = _factory.Services.CreateScope();
-        using JsonDocument summaries = SteamProfileTests.Summaries("https://avatars.steamstatic.com/ravah_full.jpg");
-        ClaimsIdentity steamIdentity = new ClaimsIdentity(
-            [new Claim(ClaimTypes.NameIdentifier, SteamProfileTests.Identifier), new Claim(ClaimTypes.Name, "Ravah")],
-            SteamAuthenticationDefaults.AuthenticationScheme);
-        OpenIdAuthenticatedContext context = new OpenIdAuthenticatedContext(
-            new DefaultHttpContext { RequestServices = scope.ServiceProvider },
-            new AuthenticationScheme(SteamAuthenticationDefaults.AuthenticationScheme, null, typeof(SteamAuthenticationHandler)),
-            new SteamAuthenticationOptions(),
-            new AuthenticationTicket(
-                new ClaimsPrincipal(steamIdentity),
-                new AuthenticationProperties { RedirectUri = redirectUri },
-                SteamAuthenticationDefaults.AuthenticationScheme))
-        {
-            UserPayload = summaries,
-        };
-
-        await SteamSignIn.OnAuthenticatedAsync(context);
-
-        return context;
+        using HttpClient client = CreateClient();
+        using HttpResponseMessage challenge = await client.GetAsync($"/api/auth/discord/login?returnUrl={Uri.EscapeDataString(returnUrl)}");
+        string state = QueryHelpers.ParseQuery(challenge.Headers.Location!.Query)["state"].ToString();
+        using HttpRequestMessage callback = new HttpRequestMessage(HttpMethod.Get, $"/api/auth/discord/callback?{answer}&state={Uri.EscapeDataString(state)}");
+        // The cookie that ties Discord's answer to the browser that asked.
+        callback.Headers.Add("Cookie", string.Join("; ", SetCookies(challenge)));
+        return await client.SendAsync(callback);
     }
 
-    // The cookie the app would set for this principal.
-    private string CookieFor(ClaimsPrincipal principal)
+    // Each cookie the response sets, as name=value.
+    private static List<string> SetCookies(HttpResponseMessage response)
+    {
+        return response.Headers.TryGetValues("Set-Cookie", out IEnumerable<string>? cookies)
+            ? cookies.Select(cookie => cookie.Split(';')[0]).ToList()
+            : [];
+    }
+
+    // Who the app reads the sign-in cookie as.
+    private ClaimsPrincipal PrincipalOf(string cookie)
     {
         CookieAuthenticationOptions options = _factory.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
             .Get(CookieAuthenticationDefaults.AuthenticationScheme);
-        AuthenticationTicket ticket = new AuthenticationTicket(principal, CookieAuthenticationDefaults.AuthenticationScheme);
-        return $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}";
+        return options.TicketDataFormat.Unprotect(cookie[AuthCookiePrefix.Length..])!.Principal;
     }
 
     private HttpClient CreateClient(string? cookie = null)

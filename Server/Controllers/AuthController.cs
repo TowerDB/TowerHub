@@ -1,9 +1,8 @@
-using AspNet.Security.OpenId.Steam;
+using AspNet.Security.OAuth.Discord;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Tower.Server.Accessors;
-using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Controllers;
 
@@ -11,9 +10,9 @@ namespace Tower.Server.Controllers;
 [Route("api/[controller]")]
 public class AuthController(UserAccessor userAccessor) : TowerController(userAccessor)
 {
-    /// <summary>Sends the browser to Steam to sign in. Steam returns it to the callback, which sends it on to returnUrl.</summary>
-    [HttpGet("steam/login")]
-    public IActionResult LoginWithSteam(string? returnUrl)
+    /// <summary>Sends the browser to Discord to sign in. Discord returns it to the callback, which sends it on to returnUrl.</summary>
+    [HttpGet("discord/login")]
+    public IActionResult LoginWithDiscord(string? returnUrl)
     {
         AuthenticationProperties properties = new()
         {
@@ -22,7 +21,7 @@ public class AuthController(UserAccessor userAccessor) : TowerController(userAcc
             // Otherwise the cookie would go when the browser closes.
             IsPersistent = true,
         };
-        return Challenge(properties, SteamAuthenticationDefaults.AuthenticationScheme);
+        return Challenge(properties, DiscordAuthenticationDefaults.AuthenticationScheme);
     }
 
     [HttpPost("logout")]

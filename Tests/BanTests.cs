@@ -56,7 +56,7 @@ public class BanTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         await db.NewsArticles.Where(article => article.SteamGid == null).ExecuteDeleteAsync();
         // TowerHub's own accounts come from the migrations, so they stay.
-        await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+        await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
         _factory.Services.GetRequiredService<GuideCache>().Invalidate();
         _factory.Services.GetRequiredService<BuildCache>().Invalidate();
     }
@@ -292,7 +292,7 @@ public class BanTests
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-        return await db.Users.Where(user => user.SteamId == 1).Select(user => user.Id).SingleAsync();
+        return await db.Users.Where(user => user.DiscordId == 1).Select(user => user.Id).SingleAsync();
     }
 
     private async Task<User> AddUserAsync(string? username, Role role = Role.User, bool isBanned = false)
@@ -301,7 +301,7 @@ public class BanTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         User user = new User
         {
-            SteamId = 76561198000000000 + await db.Users.CountAsync() + 1,
+            DiscordId = 76561198000000000 + await db.Users.CountAsync() + 1,
             Username = username,
             UserRole = role,
             IsBanned = isBanned,

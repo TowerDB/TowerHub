@@ -36,7 +36,7 @@ export function RatingAverage({ rating, target, targetId, noun }) {
     const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
     showToast(
       !user
-        ? <><Link href={`/api/auth/steam/login?returnUrl=${returnUrl}`}>Sign in</Link> to rate this {noun}.</>
+        ? <><Link href={`/api/auth/discord/login?returnUrl=${returnUrl}`}>Sign in</Link> to rate this {noun}.</>
         : user.isBanned
           ? 'You can\'t rate while you\'re banned.'
           : `You can't rate your own ${noun}.`,

@@ -53,7 +53,7 @@ public class ClientRoutingTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         await db.Guides.ExecuteDeleteAsync();
         await db.NewsArticles.ExecuteDeleteAsync();
-        await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+        await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
         _withClient.Services.GetRequiredService<GuideCache>().Invalidate();
         _withClient.Services.GetRequiredService<NewsCache>().Invalidate();
     }
@@ -171,7 +171,7 @@ public class ClientRoutingTests
                 Body = "Everything.",
                 ImageUrl = "https://cdn.example.com/cover.jpg",
                 PublishedAt = new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero),
-                Author = new User { SteamId = 76561198000000002, Username = "Writer", UserRole = Role.Creator },
+                Author = new User { DiscordId = 76561198000000002, Username = "Writer", UserRole = Role.Creator },
             });
             await db.SaveChangesAsync();
         }
@@ -192,7 +192,7 @@ public class ClientRoutingTests
         db.Guides.Add(new Guide
         {
             Slug = slug,
-            Author = new User { SteamId = 76561198000000001, Username = "Ravah", UserRole = Role.Creator },
+            Author = new User { DiscordId = 76561198000000001, Username = "Ravah", UserRole = Role.Creator },
             Title = title,
             Summary = summary,
             Body = "Open with The Parliament.",

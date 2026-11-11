@@ -56,7 +56,7 @@ public class GuidesTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         await db.Guides.ExecuteDeleteAsync();
         // TowerHub's own accounts come from the migrations, so they stay.
-        await db.Users.Where(user => user.SteamId > 2).ExecuteDeleteAsync();
+        await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
         _factory.Services.GetRequiredService<GuideCache>().Invalidate();
     }
 
@@ -1338,7 +1338,7 @@ public class GuidesTests
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
         User user = new User
         {
-            SteamId = 76561198000000000 + await db.Users.CountAsync() + 1,
+            DiscordId = 76561198000000000 + await db.Users.CountAsync() + 1,
             Username = username,
             UserRole = role,
             IsBanned = isBanned,

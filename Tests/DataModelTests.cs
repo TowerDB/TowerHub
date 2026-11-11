@@ -201,9 +201,9 @@ public class DataModelTests
     {
         User user = new User
         {
-            SteamId = 76561198000000001,
+            DiscordId = 76561198000000001,
             Username = "Ravah",
-            AvatarUrl = "https://avatars.steamstatic.com/ravah_full.jpg",
+            AvatarUrl = "https://cdn.discordapp.com/avatars/76561198000000001/ravah.png",
             UserRole = Role.Creator,
             IsBanned = true,
         };
@@ -215,9 +215,9 @@ public class DataModelTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(saved.SteamId, Is.EqualTo(76561198000000001));
+            Assert.That(saved.DiscordId, Is.EqualTo(76561198000000001));
             Assert.That(saved.Username, Is.EqualTo("Ravah"));
-            Assert.That(saved.AvatarUrl, Is.EqualTo("https://avatars.steamstatic.com/ravah_full.jpg"));
+            Assert.That(saved.AvatarUrl, Is.EqualTo("https://cdn.discordapp.com/avatars/76561198000000001/ravah.png"));
             Assert.That(saved.UserRole, Is.EqualTo(Role.Creator));
             Assert.That(saved.IsBanned, Is.True);
         }
@@ -227,8 +227,8 @@ public class DataModelTests
     public async Task Username_DifferingOnlyInCase_IsRejected()
     {
         _db.Users.AddRange(
-            new User { SteamId = 76561198000000001, Username = "Ravah" },
-            new User { SteamId = 76561198000000002, Username = "rAVAH" });
+            new User { DiscordId = 76561198000000001, Username = "Ravah" },
+            new User { DiscordId = 76561198000000002, Username = "rAVAH" });
 
         Assert.That(await ViolatedConstraint(), Is.EqualTo("UsersUsernameKey"));
     }
@@ -237,8 +237,8 @@ public class DataModelTests
     public async Task Users_WithNoUsernameYet_DontClash()
     {
         _db.Users.AddRange(
-            new User { SteamId = 76561198000000001 },
-            new User { SteamId = 76561198000000002 });
+            new User { DiscordId = 76561198000000001 },
+            new User { DiscordId = 76561198000000002 });
 
         await Assert.DoesNotThrowAsync(() => _db.SaveChangesAsync());
     }
@@ -246,7 +246,7 @@ public class DataModelTests
     [Test]
     public async Task TheMigrations_AddTowerHubsOwnAccounts_WhichNoOneSignsInTo()
     {
-        List<string?> usernames = await _db.Users.AsNoTracking().Where(user => user.SteamId <= 2).Select(user => user.Username).ToListAsync();
+        List<string?> usernames = await _db.Users.AsNoTracking().Where(user => user.DiscordId <= 2).Select(user => user.Username).ToListAsync();
 
         Assert.That(usernames, Is.EquivalentTo(new[] { "TowerHub Official", "Arkheron Official" }));
     }
@@ -254,7 +254,7 @@ public class DataModelTests
     [Test]
     public async Task Guides_RoundTrip()
     {
-        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        User author = new User { DiscordId = 76561198000000001, Username = "Ravah" };
         Guide guide = new Guide
         {
             Slug = "ravah-101",
@@ -301,7 +301,7 @@ public class DataModelTests
     [Test]
     public async Task DeletingAUser_DeletesTheirGuides()
     {
-        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        User author = new User { DiscordId = 76561198000000001, Username = "Ravah" };
         _db.Guides.Add(new Guide
         {
             Slug = "ranked-basics",
@@ -321,7 +321,7 @@ public class DataModelTests
     [Test]
     public async Task Builds_RoundTrip()
     {
-        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        User author = new User { DiscordId = 76561198000000001, Username = "Ravah" };
         Build build = NewBuild(author, NewPatch());
         build.UpdatedAt = new DateTimeOffset(2026, 10, 3, 12, 0, 0, TimeSpan.Zero);
         build.Tags = [new BuildTag { Tag = Tag.Nuker }, new BuildTag { Tag = Tag.Mobile }];
@@ -361,7 +361,7 @@ public class DataModelTests
     [Test]
     public async Task Build_WithTheSameWeaponTwice_IsRejected()
     {
-        Build build = NewBuild(new User { SteamId = 76561198000000001, Username = "Ravah" }, NewPatch());
+        Build build = NewBuild(new User { DiscordId = 76561198000000001, Username = "Ravah" }, NewPatch());
         build.SecondWeapon = build.FirstWeapon;
         _db.Builds.Add(build);
 
@@ -371,7 +371,7 @@ public class DataModelTests
     [Test]
     public async Task DeletingAUser_DeletesTheirBuilds()
     {
-        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        User author = new User { DiscordId = 76561198000000001, Username = "Ravah" };
         Build build = NewBuild(author, NewPatch());
         build.Tags = [new BuildTag { Tag = Tag.Frontline }];
         _db.Builds.Add(build);
@@ -393,7 +393,7 @@ public class DataModelTests
         {
             Slug = "developer-update-1",
             Category = NewsCategory.Announcement,
-            Author = new User { SteamId = 76561198000000001, Username = "Ravah" },
+            Author = new User { DiscordId = 76561198000000001, Username = "Ravah" },
             Title = "Developer Update #1",
             Summary = "What the team is working on.",
             Body = "A new eternal is on the way.",
@@ -422,7 +422,7 @@ public class DataModelTests
     [Test]
     public async Task NewsArticles_FromTheSameSteamAnnouncement_AreRejected()
     {
-        User author = new User { SteamId = 76561198000000001, Username = "Ravah" };
+        User author = new User { DiscordId = 76561198000000001, Username = "Ravah" };
         _db.NewsArticles.AddRange(
             new NewsArticle { Slug = "patch-notes", Author = author, Title = "Patch Notes", Summary = "", Body = "", SteamGid = "1846651706683120" },
             new NewsArticle { Slug = "patch-notes-2", Author = author, Title = "Patch Notes", Summary = "", Body = "", SteamGid = "1846651706683120" });

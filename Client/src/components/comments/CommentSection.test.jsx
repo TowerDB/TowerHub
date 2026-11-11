@@ -140,7 +140,7 @@ describe('CommentSection', () => {
     renderSection({ comments: [comment(1)] });
 
     const link = await screen.findByRole('link', { name: 'Sign in' });
-    expect(link.getAttribute('href')).toMatch(/^\/api\/auth\/steam\/login\?returnUrl=/);
+    expect(link.getAttribute('href')).toMatch(/^\/api\/auth\/discord\/login\?returnUrl=/);
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
   });
