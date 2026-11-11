@@ -22,9 +22,8 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
         "anonymous", "deleted", "null", "undefined",
     ];
 
-    // No admin bans another, or themselves. TowerHub's own accounts have the made-up Discord IDs 1 and 2 and are never
-    // banned. A user with no Discord ID yet can be.
-    private static readonly Expression<Func<User, bool>> IsBannable = user => user.UserRole != Role.Admin && (user.DiscordId == null || user.DiscordId > 2);
+    // No admin bans another, or themselves. TowerHub's own accounts have the made-up Discord IDs 1 and 2 and are never banned.
+    private static readonly Expression<Func<User, bool>> IsBannable = user => user.UserRole != Role.Admin && user.DiscordId > 2;
 
     /// <summary>Null when there's no such user, such as an account deleted while its cookie was still valid.</summary>
     public async Task<CurrentUser?> GetCurrentAsync(int id, CancellationToken cancellationToken)
