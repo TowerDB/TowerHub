@@ -331,6 +331,9 @@ public class ArkheronImporterTests
             .SingleAsync(mechanic => mechanic.AbilityVersion.Name == "Twisting Thorn" && mechanic.Mechanic.Name == "Reset on Kill");
         Stat payback = await _db.Stats.AsNoTracking().SingleAsync(stat => stat.Name == "Payback");
         AbilityVersion barrage = await _db.AbilityVersions.AsNoTracking().SingleAsync(version => version.Name == "Barrage");
+        AbilityVersion silence = await _db.AbilityVersions.AsNoTracking().SingleAsync(version => version.Name == "Silence");
+        AbilityVersion cullTheHerd = await _db.AbilityVersions.AsNoTracking().SingleAsync(version => version.Name == "Cull the Herd");
+        AbilityVersion groundlings = await _db.AbilityVersions.AsNoTracking().SingleAsync(version => version.Name == "Gloomy Groundlings");
         Eternal shasur = await _db.Eternals.AsNoTracking().Include(eternal => eternal.Versions).SingleAsync(eternal => eternal.Id == 12);
         List<string> shasurItems = await _db.Items.AsNoTracking().Where(item => item.EternalId == 12).Select(item => item.GameIdentifier).OrderBy(identifier => identifier).ToListAsync();
 
@@ -341,7 +344,11 @@ public class ArkheronImporterTests
             // With no glossary to match, a stat's unit is guessed from its name.
             Assert.That(payback.Unit, Is.EqualTo(Unit.Percent));
             // The cooldown the API writes at the end of a description is a stat.
-            Assert.That(barrage.Description, Is.EqualTo("Rain down a barrage of projectiles, dealing 40 DMG and SLOW for 0.5s."));
+            Assert.That(barrage.Description, Is.EqualTo("Rain down a barrage of projectiles, dealing 40 damage and slow for 0.5s."));
+            // The API's capitals for keywords go to plain case, except where a sentence starts, and HP stays.
+            Assert.That(silence.Description, Is.EqualTo("Silence nearby enemies 4m AoE for 4s and deal 25 damage."));
+            Assert.That(cullTheHerd.Description, Does.StartWith("A primal scream that lacerates enemies in a 7m AoE, dealing 20 crushing damage and causing them to bleed for 10 damage over 5s."));
+            Assert.That(groundlings.Description, Is.EqualTo("Summon 2 Gloomies that attack nearby enemies for 7 damage/0.5s each for 5s. While not attacking, they heal you and teammates for 1.3 HP/0.5s each within a 2m aura, with 50% lifesteal."));
             Assert.That(await _db.Eternals.CountAsync(), Is.EqualTo(13));
             Assert.That((shasur.Slug, shasur.Versions.Single().Name, shasur.Versions.Single().SetBonusName), Is.EqualTo(("shasur", "Shasur", "Vampiric")));
             Assert.That(shasurItems, Is.EqualTo(new[] { "item_E12_amulet_trap", "item_E12_crown_shadowstep", "item_E12_daggers", "item_E12_fan" }));

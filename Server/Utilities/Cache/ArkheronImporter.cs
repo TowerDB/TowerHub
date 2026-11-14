@@ -32,6 +32,9 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
 
     private sealed record SetBonus(string Name, string Description);
 
+    // Capitals that stay as written: acronyms, and the "*TEMP*" the API once put in an anchor's text.
+    private static readonly HashSet<string> Capitals = ["HP", "DPS", "TEMP"];
+
     /// <summary>One build's import: the database's current state, and the versions the build adds to it.</summary>
     private sealed class Build(TowerDbContext db, Patch patch, ILogger logger)
     {
@@ -214,7 +217,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                 {
                     Patch = patch,
                     Name = Clean(first.DisplayName),
-                    Description = CleanOrNull(first.DisplayDescription),
+                    Description = DescribeOrNull(first.DisplayDescription),
                     Lore = CleanOrNull(first.ItemLore),
                     IconPath = first.Icon,
                     MaxStackCount = first.MaxStackCount,
@@ -240,7 +243,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
                 {
                     Patch = patch,
                     Name = Clean(anchor.DisplayName),
-                    Description = CleanOrNull(anchor.Description),
+                    Description = DescribeOrNull(anchor.Description),
                     IconPath = anchor.Icon,
                 };
 
@@ -454,7 +457,7 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
             ArkheronAbility first = levels[0];
             return new AbilitySnapshot(
                 Clean(first.DisplayName),
-                CooldownLine().Replace(Clean(first.DisplayDescription), ""),
+                CooldownLine().Replace(Describe(first.DisplayDescription), ""),
                 first.Icon,
                 mechanics.Select(pair => new MechanicUnlock(pair.Key, pair.Value)).ToList(),
                 levels.Select((ability, index) => new LevelSnapshot((short)(index + 1), AttacksOf(ability, interval), index == 2 ? upgradeEffect : null, StatsAt(ability, index + 1))).ToList());
@@ -683,6 +686,39 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
     }
 
     /// <summary>
+    /// Clean for text people read. The API writes each keyword in capitals ("deal 30 DMG and STUN"), so they're put in plain
+    /// case, with DMG spelled out, and a keyword that starts a sentence keeps its capital.
+    /// </summary>
+    private static string Describe(string text)
+    {
+        string cleaned = Clean(text);
+        return CapitalWord().Replace(cleaned, match =>
+        {
+            if (Capitals.Contains(match.Value))
+            {
+                return match.Value;
+            }
+
+            string word = match.Value switch
+            {
+                "DMG" => "damage",
+                "AOE" => "AoE",
+                _ => match.Value.ToLowerInvariant(),
+            };
+            string before = cleaned[..match.Index];
+            bool startsSentence = before.Trim().Length == 0 || before.TrimEnd()[^1] is '.' or '!' or '?' || before[before.TrimEnd().Length..].Contains('\n');
+            return startsSentence ? char.ToUpperInvariant(word[0]) + word[1..] : word;
+        });
+    }
+
+    /// <summary>Like Describe, but returns null for missing or blank text.</summary>
+    private static string? DescribeOrNull(string? text)
+    {
+        string described = Describe(text ?? "");
+        return described.Length == 0 ? null : described;
+    }
+
+    /// <summary>
     /// The API doesn't give units, so a new stat's unit is guessed from the last word of its name.
     /// Unreliable but wcyd.
     /// </summary>
@@ -726,6 +762,10 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
     /// </summary>
     [GeneratedRegex(@"(?:\r?\n){2}\d+(?:\.\d+)?s Cooldown\.$")]
     private static partial Regex CooldownLine();
+
+    /// <summary>Matches a word written in capitals, as the API writes its keywords.</summary>
+    [GeneratedRegex(@"\b[A-Z]{2,}\b")]
+    private static partial Regex CapitalWord();
 
     /// <summary>Matches the API's keyword markup: [keyword tag=pierce] and [/keyword].</summary>
     [GeneratedRegex(@"\[/?keyword[^\]]*\]")]
