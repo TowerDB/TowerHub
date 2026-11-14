@@ -76,7 +76,7 @@ export function SearchBox({ inputRef, showShortcut = false, sx }) {
           {...params}
           inputRef={inputRef}
           size="small"
-          placeholder="Search guides, builds, Eternals..."
+          placeholder="Search guides, builds, eternals..."
           slotProps={{
             ...params.slotProps,
             htmlInput: { ...params.slotProps.htmlInput, 'aria-label': 'Search', maxLength },
