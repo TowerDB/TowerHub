@@ -1,4 +1,4 @@
-import { Alert, Box } from '@mui/material';
+import { Alert, Box, Tooltip } from '@mui/material';
 import { OutdatedAlert } from '../alerts/OutdatedAlert';
 import { BuildChanges } from './BuildChanges';
 
@@ -22,14 +22,28 @@ export function BuildWarnings({ build, sx }) {
           {
             build.outOfRotationItems.length > 0 && (
               <Alert severity="warning">
-                The following items belong to eternals that are out of rotation: {build.outOfRotationItems.join(', ')}
+                <Tooltip
+                  title={build.outOfRotationItems.map((name) => <div key={name}>{name}</div>)}
+                  enterTouchDelay={0}
+                >
+                  <Box component="span" tabIndex={0} sx={styles.hint}>
+                    Some items belong to eternals that are out of rotation
+                  </Box>
+                </Tooltip>
               </Alert>
             )
           }
           {
             build.unavailableItems.length > 0 && (
               <Alert severity="error">
-                This build uses items that are no longer in game
+                <Tooltip
+                  title={build.unavailableItems.map((name) => <div key={name}>{name}</div>)}
+                  enterTouchDelay={0}
+                >
+                  <Box component="span" tabIndex={0} sx={styles.hint}>
+                    This build uses items that are no longer in game
+                  </Box>
+                </Tooltip>
               </Alert>
             )
           }
@@ -45,6 +59,12 @@ function getStyles() {
       flexWrap: 'wrap',
       alignItems: 'flex-start',
       gap: 1,
+    },
+    // Dotted, so it reads as something to hover or tap for the list.
+    hint: {
+      textDecoration: 'underline dotted',
+      textUnderlineOffset: '0.25em',
+      cursor: 'help',
     },
   };
 }

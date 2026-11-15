@@ -16,6 +16,7 @@ import { MarkdownLink } from './MarkdownLink';
 import { MarkdownItem } from './MarkdownItem';
 import { MarkdownList } from './MarkdownList';
 import { MarkdownMechanic } from './MarkdownMechanic';
+import { MarkdownOrnament } from './MarkdownOrnament';
 import { MarkdownParagraph } from './MarkdownParagraph';
 import { MarkdownQuote } from './MarkdownQuote';
 import { MarkdownRule } from './MarkdownRule';
@@ -36,6 +37,7 @@ const components = {
   'blockquote': MarkdownQuote,
   'table': MarkdownTable,
   'hr': MarkdownRule,
+  'ornament-rule': MarkdownOrnament,
   'code': MarkdownCode,
   'pre': MarkdownCodeBlock,
   'item-embed': MarkdownItem,

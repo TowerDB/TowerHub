@@ -10,6 +10,7 @@ const syntaxHelp = [
   ['- item', 'Bulleted list (1. for a numbered one)'],
   ['> quote', 'Block quote'],
   ['---', 'Horizontal rule'],
+  ['<--->', 'Decorative divider, on a line of its own'],
   ['| Item      | Slot   |\n| --------- | ------ |\n| Ringblade | Weapon |', 'Table'],
   ['[text](/eternals/ravah)', 'Link to a page on this site'],
 ];

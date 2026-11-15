@@ -1,5 +1,5 @@
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import { Box, Button, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Button, Divider, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router';
 import { BuildWarnings } from '../../components/builds/BuildWarnings';
 import { ReportButton } from '../../components/buttons/ReportButton';
@@ -90,6 +90,7 @@ function BuildArticle({ build }) {
   return (
     <Stack component="article" aria-labelledby="build-name" sx={styles.article}>
       <BuildHeader build={build} rating={rating} />
+      <Divider sx={styles.divider} />
       <BuildWarnings build={build} sx={styles.warnings} />
       <BuildLoadout loadout={build.loadout} />
       <BuildSetBonuses setBonuses={build.setBonuses} />
@@ -149,9 +150,15 @@ function getStyles(theme) {
     article: {
       gap: theme.tokens.layout.sectionGap,
     },
-    // Shrinks the article's gap above and below the alerts to a quarter.
+    // Shrinks the gap below the alerts to a quarter. Above, the divider has already halved it, so
+    // this takes it down to a quarter from there.
     warnings: {
-      my: { xs: -3, md: -4.5 },
+      mt: { xs: -1, md: -1.5 },
+      mb: { xs: -3, md: -4.5 },
+    },
+    // Halves the article's gap above and below it.
+    divider: {
+      my: { xs: -2, md: -3 },
     },
     heading: {
       mb: { xs: 2, md: 3 },

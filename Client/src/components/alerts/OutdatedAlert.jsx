@@ -1,4 +1,4 @@
-import { Alert, ClickAwayListener, Tooltip } from '@mui/material';
+import { Alert, Box, ClickAwayListener, Tooltip } from '@mui/material';
 import { useState } from 'react';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
@@ -20,7 +20,7 @@ export function OutdatedAlert({ Details }) {
         disableTouchListener
       >
         <Alert severity="warning" tabIndex={0} onClick={() => setIsOpen(true)} sx={styles.root}>
-          This build is out of date
+          <Box component="span" sx={styles.hint}>This build is out of date</Box>
         </Alert>
       </Tooltip>
     </ClickAwayListener>
@@ -31,6 +31,11 @@ function getStyles() {
   return {
     root: {
       cursor: 'help',
+    },
+    // Dotted, so it reads as something to hover or tap for the details.
+    hint: {
+      textDecoration: 'underline dotted',
+      textUnderlineOffset: '0.25em',
     },
   };
 }
