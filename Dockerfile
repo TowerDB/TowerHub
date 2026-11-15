@@ -9,7 +9,7 @@ COPY Client/ ./
 RUN npm run build
 
 # Publish the API, with the built client in wwwroot.
-FROM mcr.microsoft.com/dotnet/sdk:10.0.403 AS server
+FROM mcr.microsoft.com/dotnet/sdk:11.0.100 AS server
 WORKDIR /src
 COPY global.json ./
 COPY Server/Tower.Server.csproj Server/
