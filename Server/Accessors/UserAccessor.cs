@@ -12,7 +12,7 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache buildCache)
+public class UserAccessor(TowerDbContext db, ContentCache contentCache)
 {
     private static readonly HashSet<string> ReservedUsernames =
     [
@@ -89,9 +89,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
         await transaction.CommitAsync(cancellationToken);
         if (request.DeleteGuidesAndBuilds)
         {
-            // Bans are rare, so dropping every cached guide and build beats finding which were theirs.
-            guideCache.Invalidate();
-            buildCache.Invalidate();
+            contentCache.RemoveAuthor(id);
         }
 
         return true;

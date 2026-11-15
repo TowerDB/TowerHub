@@ -54,8 +54,8 @@ public class ClientRoutingTests
         await db.Guides.ExecuteDeleteAsync();
         await db.NewsArticles.ExecuteDeleteAsync();
         await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
-        _withClient.Services.GetRequiredService<GuideCache>().Invalidate();
-        _withClient.Services.GetRequiredService<NewsCache>().Invalidate();
+        _withClient.Services.GetRequiredService<ContentCache>().Invalidate();
+        _withClient.Services.GetRequiredService<SteamNewsCheck>().Invalidate();
     }
 
     [Test]

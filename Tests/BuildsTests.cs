@@ -26,6 +26,8 @@ public class BuildsTests
     };
 
     private static readonly DateTimeOffset Morning = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
+    /// <summary>How long the first page of a ranked list is held; it expires on a boundary of this.</summary>
+    private static readonly TimeSpan PageSlot = TimeSpan.FromMinutes(30);
 
     // The seed's latest patch, which a build is locked to when it's saved.
     private const string CurrentPatch = "0.23.0a";
@@ -59,7 +61,7 @@ public class BuildsTests
         await db.Builds.ExecuteDeleteAsync();
         // TowerHub's own accounts come from the migrations, so they stay.
         await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
-        _factory.Services.GetRequiredService<BuildCache>().Invalidate();
+        _factory.Services.GetRequiredService<ContentCache>().Invalidate();
     }
 
     [Test]
@@ -254,6 +256,7 @@ public class BuildsTests
         int busy = await AddBuildAsync(author, CurrentPatch, name: "Busy", publishedAt: Morning);
         await AddRatingsAsync(busy, now, 4);
         using HttpClient client = CreateClient();
+        _factory.Clock.AlignTo(PageSlot);
         await GetTrendingNamesAsync(client);
 
         await AddRatingsAsync(quiet, now, 5, 5);
@@ -269,6 +272,25 @@ public class BuildsTests
             Assert.That(justBeforeExpiry, Is.EqualTo(new[] { "Busy", "Quiet" }));
             Assert.That(afterExpiry, Is.EqualTo(new[] { "Quiet", "Busy" }));
         }
+    }
+
+    // Replicas fill a page at different times in its slot, so it ranks as of the slot's start rather than of the fill.
+    [Test]
+    public async Task GetPage_RanksTheCachedPageOfTrending_AsOfTheStartOfItsSlot()
+    {
+        User author = await AddUserAsync("Ravah");
+        _factory.Clock.AlignTo(PageSlot);
+        DateTimeOffset slotStart = _factory.Clock.SlotStart(PageSlot);
+        _factory.Clock.Advance(TimeSpan.FromMinutes(10));
+        await AddBuildAsync(author, CurrentPatch, name: "Newer", publishedAt: Morning.AddDays(1));
+        int older = await AddBuildAsync(author, CurrentPatch, name: "Older", publishedAt: Morning);
+        // In the week before the slot began, but not the week before the fill ten minutes later.
+        await AddRatingsAsync(older, slotStart - Ranking.TrendingWindow + TimeSpan.FromMinutes(5), 4);
+        using HttpClient client = CreateClient();
+
+        List<string> names = await GetTrendingNamesAsync(client);
+
+        Assert.That(names, Is.EqualTo(new[] { "Older", "Newer" }));
     }
 
     // Fewer than five ratings go after the rest, so one 5 can't lead. The same average goes to the most ratings.
@@ -360,24 +382,26 @@ public class BuildsTests
     }
 
     [Test]
-    public async Task Get_CachesTwentyBuilds_DroppingTheLeastRecentlyRead()
+    public async Task Get_CachesUpToTheCapacity_DroppingTheLeastRecentlyRead()
     {
+        const int capacity = 3;
+        using WebApplicationFactory<Program> small = _factory.WithWebHostBuilder(builder => builder.UseSetting("Cache:Builds:Capacity", capacity.ToString()));
         User author = await AddUserAsync("Ravah");
         List<int> ids = [];
-        for (int number = 1; number <= 21; number++)
+        for (int number = 0; number <= capacity; number++)
         {
             ids.Add(await AddBuildAsync(author, CurrentPatch, name: "Original"));
         }
 
-        using HttpClient client = CreateClient();
-        foreach (int id in ids.Take(20))
+        using HttpClient client = small.CreateClient();
+        foreach (int id in ids.Take(capacity))
         {
             await GetNameAsync(client, id);
         }
 
-        // Reading the first build again leaves the second the least recently read, so reading the 21st drops it.
+        // Reading the first build again leaves the second the least recently read, so reading one more drops it.
         await GetNameAsync(client, ids[0]);
-        await GetNameAsync(client, ids[20]);
+        await GetNameAsync(client, ids[capacity]);
         await SetNameAsync(ids[0], "Edited");
         await SetNameAsync(ids[1], "Edited");
 

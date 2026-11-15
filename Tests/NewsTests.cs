@@ -187,18 +187,20 @@ public class NewsTests
     }
 
     [Test]
-    public async Task GetArticle_CachesTenArticles_DroppingTheLeastRecentlyRead()
+    public async Task GetArticle_CachesUpToTheCapacity_DroppingTheLeastRecentlyRead()
     {
-        await AddArticlesAsync(11);
-        using HttpClient client = _factory.CreateClient();
-        for (int number = 1; number <= 10; number++)
+        const int capacity = 3;
+        using WebApplicationFactory<Program> small = _factory.WithWebHostBuilder(builder => builder.UseSetting("Cache:News:Capacity", capacity.ToString()));
+        await AddArticlesAsync(capacity + 1);
+        using HttpClient client = small.CreateClient();
+        for (int number = 1; number <= capacity; number++)
         {
             await GetBodyAsync(client, $"Article {number}".ToSlug());
         }
 
-        // Reading article 1 again leaves article 2 the least recently read, so reading article 11 drops it.
+        // Reading article 1 again leaves article 2 the least recently read, so reading one more drops it.
         await GetBodyAsync(client, "article-1");
-        await GetBodyAsync(client, "article-11");
+        await GetBodyAsync(client, $"article-{capacity + 1}");
         await SetBodyAsync("article-1", "Edited");
         await SetBodyAsync("article-2", "Edited");
 

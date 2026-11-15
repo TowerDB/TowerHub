@@ -101,6 +101,27 @@ public class GameDataCacheTests
         }
     }
 
+    // With no Redis to tell it, a replica still finds the patch another imported, at its own next check.
+    [Test]
+    public async Task Get_ReloadsTheData_WhenAnotherReplicaImportedTheBuild()
+    {
+        GameData before = await _cache.GetAsync(CancellationToken.None);
+        using TowerApiFactory other = new TowerApiFactory();
+        other.Arkheron.IsOnline = true;
+        await other.Services.GetRequiredService<GameDataCache>().GetAsync(CancellationToken.None);
+        _factory.Arkheron.IsOnline = true;
+
+        _factory.Clock.Advance(TimeSpan.FromHours(4));
+        GameData after = await _cache.GetAsync(CancellationToken.None);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(before.Eternals, Is.Empty);
+            Assert.That(after.Eternals, Has.Count.EqualTo(12));
+            Assert.That(await PatchesAsync(), Is.EqualTo(new[] { "0.23.0" }));
+        }
+    }
+
     [Test]
     public async Task Get_ChecksOnce_ForRequestsThatArriveTogether()
     {

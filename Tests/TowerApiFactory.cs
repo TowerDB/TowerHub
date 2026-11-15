@@ -20,6 +20,8 @@ public class TowerApiFactory : WebApplicationFactory<Program>
     public FakeSteam Steam { get; } = new();
     public FakeDiscord Discord { get; } = new();
     public TestClock Clock { get; } = new();
+    /// <summary>Set to run as one of several replicas that share this Redis. Without it the API runs alone, as most tests want.</summary>
+    public string? Redis { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -30,10 +32,12 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("RateLimit:Writes:Burst", "10000");
         builder.UseSetting("RateLimit:Reads:PerMinute", "100000");
         builder.UseSetting("RateLimit:Reads:SearchesPerMinute", "100000");
-        // Last in line, so it beats the developer's user secrets: tests must never post to the real Discord channel.
+        // Last in line, so it beats the developer's user secrets: tests must never post to the real Discord channel,
+        // or signal a real Redis.
         builder.ConfigureAppConfiguration((_, configuration) => configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Discord:CacheWebhook"] = "",
+            ["ConnectionStrings:Redis"] = Redis ?? "",
         }));
         builder.ConfigureTestServices(services =>
         {
@@ -84,9 +88,8 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         Steam.EventsAreDown = false;
         Discord.Reset();
         Services.GetRequiredService<GameDataCache>().Invalidate();
-        Services.GetRequiredService<NewsCache>().Invalidate();
-        Services.GetRequiredService<BuildCache>().Invalidate();
-        Services.GetRequiredService<GuideCache>().Invalidate();
+        Services.GetRequiredService<SteamNewsCheck>().Invalidate();
+        Services.GetRequiredService<ContentCache>().Invalidate();
         Services.GetRequiredService<SitemapCache>().Invalidate();
     }
 }

@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.ResponseCompression;
 using Microsoft.EntityFrameworkCore;
 using Npgsql.NameTranslation;
-using Tower.Server.Accessors;
 using Tower.Server.Enums;
 using Tower.Server.Utilities;
 using Tower.Server.Utilities.Cache;
@@ -33,29 +32,7 @@ builder.Services.AddDbContext<TowerDbContext>((services, options) => options.Use
         .MapEnum<GuideCategory>("GuideCategory", nameTranslator: keepNames)
         .MapEnum<Tag>("Tag", nameTranslator: keepNames)));
 
-builder.Services.AddScoped<HistoryAccessor>();
-builder.Services.AddScoped<BuildAccessor>();
-builder.Services.AddScoped<CommentAccessor>();
-builder.Services.AddScoped<EternalAccessor>();
-builder.Services.AddScoped<GuideAccessor>();
-builder.Services.AddScoped<ItemAccessor>();
-builder.Services.AddScoped<MechanicAccessor>();
-builder.Services.AddScoped<NewsAccessor>();
-builder.Services.AddScoped<RatingAccessor>();
-builder.Services.AddScoped<ReportAccessor>();
-builder.Services.AddScoped<SystemAccessor>();
-builder.Services.AddScoped<UserAccessor>();
-builder.Services.AddScoped<ShadowRealm>();
-builder.Services.AddScoped<ArkheronImporter>();
-builder.Services.AddScoped<SteamNewsImporter>();
-builder.Services.AddSingleton<GameDataCache>();
-builder.Services.AddSingleton<NewsCache>();
-builder.Services.AddSingleton<BuildCache>();
-builder.Services.AddSingleton<GuideCache>();
-builder.Services.AddSingleton<SitemapCache>();
-builder.Services.AddSingleton<ClientPageRenderer>();
-builder.Services.AddScoped<ClientPageResolver>();
-builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddTowerServices();
 builder.Services.AddHttpClient<ArkheronClient>((services, client) =>
 {
     client.BaseAddress = new Uri(services.GetRequiredService<IConfiguration>()["Arkheron:BaseUrl"]
@@ -72,7 +49,7 @@ builder.Services.AddHttpClient<SteamNewsClient>(client =>
 
 builder.Services.AddHttpClient<DiscordClient>(client => client.Timeout = TimeSpan.FromSeconds(10));
 
-builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>();
+builder.Services.AddHealthChecks().AddDbContextCheck<TowerDbContext>().AddCheck<RedisHealthCheck>("redis");
 
 builder.Services.AddTowerAuthentication(builder.Configuration);
 builder.Services.AddRateLimiting(builder.Configuration);

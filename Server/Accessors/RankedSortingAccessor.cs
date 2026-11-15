@@ -13,7 +13,7 @@ public abstract class RankedSortingAccessor<T>(TimeProvider time) : SortingAcces
     protected abstract Expression<Func<T, double>> AverageRating { get; }
 
     /// <summary>Top is the best average first, with anything under the minimum number of ratings after the rest.</summary>
-    protected override IOrderedQueryable<T> Sorted(IQueryable<T> items, Sort sort)
+    protected override IOrderedQueryable<T> Sorted(IQueryable<T> items, Sort sort, DateTimeOffset asOf)
     {
         if (sort == Sort.Top)
         {
@@ -23,7 +23,7 @@ public abstract class RankedSortingAccessor<T>(TimeProvider time) : SortingAcces
                 .ThenByDescending(RatingCount));
         }
 
-        return base.Sorted(items, sort);
+        return base.Sorted(items, sort, asOf);
     }
 
     private static Expression<Func<T, bool>> AtLeast(Expression<Func<T, int>> value, int minimum)

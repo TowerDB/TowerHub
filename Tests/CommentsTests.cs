@@ -59,8 +59,7 @@ public class CommentsTests
         await db.NewsArticles.Where(article => article.SteamGid == null).ExecuteDeleteAsync();
         // TowerHub's own accounts come from the migrations, so they stay.
         await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
-        _factory.Services.GetRequiredService<GuideCache>().Invalidate();
-        _factory.Services.GetRequiredService<BuildCache>().Invalidate();
+        _factory.Services.GetRequiredService<ContentCache>().Invalidate();
     }
 
     [TestCase(CommentTarget.News)]

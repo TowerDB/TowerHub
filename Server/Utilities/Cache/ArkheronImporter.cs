@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Tower.Server.Enums;
 using Tower.Server.Models.Arkheron;
 using Tower.Server.Models.Entities;
@@ -642,7 +643,10 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         }
     }
 
-    /// <summary>Imports the API's current build unless it's already a patch. Returns whether it imported one.</summary>
+    /// <summary>
+    /// Imports the API's current build unless it's already a patch. Returns whether it imported one. Replicas that find the
+    /// build together import it one at a time (<see cref="ImportLock"/>), so only the first does.
+    /// </summary>
     public async Task<bool> ImportNewBuildAsync(CancellationToken cancellationToken)
     {
         ArkheronIndex index = await arkheron.GetIndexAsync(cancellationToken);
@@ -652,7 +656,19 @@ public partial class ArkheronImporter(TowerDbContext db, ArkheronClient arkheron
         }
 
         ArkheronLocale locale = await arkheron.GetLocaleAsync(index.Version, cancellationToken);
+        await using IDbContextTransaction? transaction = await ImportLock.TakeAsync(db, ImportLock.Arkheron, cancellationToken);
+        // Another replica may have imported the build while this one waited for the lock.
+        if (await db.Patches.AnyAsync(patch => patch.Version == index.Version, cancellationToken))
+        {
+            return false;
+        }
+
         await ImportAsync(index, locale, cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return true;
     }
 

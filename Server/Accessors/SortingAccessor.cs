@@ -12,12 +12,15 @@ public abstract class SortingAccessor<T>(TimeProvider time) where T : class, ISo
     /// <summary>What trending ranks by: the comments, ratings and the like made since the given time.</summary>
     protected abstract Expression<Func<T, int>> RecentActivity(DateTimeOffset since);
 
-    /// <summary>Trending is the most recent activity first. Latest, and any value Sort doesn't name, is newest first.</summary>
-    protected virtual IOrderedQueryable<T> Sorted(IQueryable<T> items, Sort sort)
+    /// <summary>
+    /// Trending is the most recent activity first, counted back from asOf. Latest, and any value Sort doesn't name, is newest
+    /// first.
+    /// </summary>
+    protected virtual IOrderedQueryable<T> Sorted(IQueryable<T> items, Sort sort, DateTimeOffset asOf)
     {
         if (sort == Sort.Trending)
         {
-            return Newest(items.OrderByDescending(RecentActivity(Time.GetUtcNow() - Ranking.TrendingWindow)));
+            return Newest(items.OrderByDescending(RecentActivity(asOf - Ranking.TrendingWindow)));
         }
 
         return items

@@ -11,16 +11,19 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvider time) : RankedSortingAccessor<Guide>(time)
+public class GuideAccessor(TowerDbContext db, ContentCache contentCache, TimeProvider time) : RankedSortingAccessor<Guide>(time)
 {
     /// <summary>One page of the published guides that pass the filters, in the sort's order.</summary>
     public async Task<PagedResults<GuideSummary>> GetPageAsync(GuideFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
         // Trending and Top are the sorts that are costly, and a search is too varied to be worth holding.
         bool isCacheable = page == 1 && filters.Search is null && sort is Sort.Trending or Sort.Top;
+        // A cached page ranks as of the start of its slot, so replicas that fill it at different times in the slot agree.
+        DateTimeOffset asOf = isCacheable ? contentCache.GuidePages.Slot() : Time.GetUtcNow();
+        GuidePageKey pageKey = GuidePageKey.From(filters, sort, pageSize);
         if (isCacheable)
         {
-            PagedResults<GuideSummary>? cached = guideCache.GetPage(filters, sort, pageSize);
+            PagedResults<GuideSummary>? cached = contentCache.GuidePages.Get(asOf, pageKey);
             if (cached is not null)
             {
                 return cached;
@@ -46,7 +49,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
         }
 
         int total = await guides.CountAsync(cancellationToken);
-        List<GuideSummary> items = await Sorted(guides, sort)
+        List<GuideSummary> items = await Sorted(guides, sort, asOf)
             .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .SelectSummaries()
@@ -54,7 +57,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
         PagedResults<GuideSummary> results = new(items, total);
         if (isCacheable)
         {
-            guideCache.SetPage(filters, sort, pageSize, results);
+            contentCache.GuidePages.Set(asOf, pageKey, results);
         }
 
         return results;
@@ -75,7 +78,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
     public async Task<GuideDetails?> GetAsync(string slug, CurrentUser? user, CancellationToken cancellationToken)
     {
         string lowered = slug.ToLowerInvariant();
-        GuideDetails? guide = guideCache.Get(slug);
+        GuideDetails? guide = contentCache.Guides.Get(slug);
         if (guide is null)
         {
             guide = await db.Guides.AsNoTracking()
@@ -87,7 +90,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
                 return null;
             }
 
-            guideCache.Set(guide);
+            contentCache.Guides.Set(guide.Slug, guide);
         }
 
         GuideOwner owner = new(guide.AuthorId, guide.Category, guide.IsPublished);
@@ -171,7 +174,7 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
                     .SetProperty(guide => guide.Thumbnail, contents.Thumbnail)
                     .SetProperty(guide => guide.UpdatedAt, now),
                 cancellationToken);
-        guideCache.Remove(slug);
+        contentCache.RemoveGuide(slug);
     }
 
     /// <summary>Publishes a draft now, with these contents. It counts as new, so it hasn't been edited.</summary>
@@ -191,14 +194,14 @@ public class GuideAccessor(TowerDbContext db, GuideCache guideCache, TimeProvide
                     .SetProperty(guide => guide.PublishedAt, now)
                     .SetProperty(guide => guide.UpdatedAt, (DateTimeOffset?)null),
                 cancellationToken);
-        guideCache.Remove(slug);
+        contentCache.RemoveGuide(slug);
     }
 
     public async Task DeleteAsync(string slug, CancellationToken cancellationToken)
     {
         string lowered = slug.ToLowerInvariant();
         await db.Guides.Where(guide => guide.Slug.ToLower() == lowered).ExecuteDeleteAsync(cancellationToken);
-        guideCache.Remove(slug);
+        contentCache.RemoveGuide(slug);
     }
 
     protected override Expression<Func<Guide, int>> RatingCount

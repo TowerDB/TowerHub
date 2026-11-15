@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Steam;
@@ -19,10 +20,14 @@ public class SteamNewsImporter(TowerDbContext db, SteamNewsClient steam, ILogger
     public const int PageSize = 25;
     private const int SummaryLength = 300;
 
-    /// <summary>Returns the slugs of the articles it already had and changed.</summary>
+    /// <summary>
+    /// Returns the slugs of the articles it already had and changed. Replicas import one at a time
+    /// (<see cref="ImportLock"/>), so one that waited finds the announcements already imported.
+    /// </summary>
     public async Task<List<string>> ImportAsync(CancellationToken cancellationToken)
     {
         List<string> changed = [];
+        await using IDbContextTransaction? transaction = await ImportLock.TakeAsync(db, ImportLock.Steam, cancellationToken);
         List<SteamNewsItem> announcements = await GetRecentAnnouncementsAsync(cancellationToken);
         if (announcements.Count == 0)
         {
@@ -88,6 +93,11 @@ public class SteamNewsImporter(TowerDbContext db, SteamNewsClient steam, ILogger
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return changed;
     }
 

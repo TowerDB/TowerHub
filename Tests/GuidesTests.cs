@@ -27,6 +27,8 @@ public class GuidesTests
     };
 
     private static readonly DateTimeOffset Morning = new(2026, 10, 1, 9, 0, 0, TimeSpan.Zero);
+    /// <summary>How long the first page of a ranked list is held; it expires on a boundary of this.</summary>
+    private static readonly TimeSpan PageSlot = TimeSpan.FromMinutes(30);
 
     private TowerApiFactory _factory = null!;
 
@@ -57,7 +59,7 @@ public class GuidesTests
         await db.Guides.ExecuteDeleteAsync();
         // TowerHub's own accounts come from the migrations, so they stay.
         await db.Users.Where(user => user.DiscordId > 2).ExecuteDeleteAsync();
-        _factory.Services.GetRequiredService<GuideCache>().Invalidate();
+        _factory.Services.GetRequiredService<ContentCache>().Invalidate();
     }
 
     [Test]
@@ -288,6 +290,7 @@ public class GuidesTests
         int busy = await AddGuideAsync(author, "Busy", Morning);
         await AddRatingsAsync(busy, now, 4);
         using HttpClient client = CreateClient();
+        _factory.Clock.AlignTo(PageSlot);
         await GetTrendingTitlesAsync(client);
 
         await AddRatingsAsync(quiet, now, 5, 5);
@@ -303,6 +306,25 @@ public class GuidesTests
             Assert.That(justBeforeExpiry, Is.EqualTo(new[] { "Busy", "Quiet" }));
             Assert.That(afterExpiry, Is.EqualTo(new[] { "Quiet", "Busy" }));
         }
+    }
+
+    // Replicas fill a page at different times in its slot, so it ranks as of the slot's start rather than of the fill.
+    [Test]
+    public async Task GetList_RanksTheCachedPageOfTrending_AsOfTheStartOfItsSlot()
+    {
+        User author = await AddUserAsync("Ravah");
+        _factory.Clock.AlignTo(PageSlot);
+        DateTimeOffset slotStart = _factory.Clock.SlotStart(PageSlot);
+        _factory.Clock.Advance(TimeSpan.FromMinutes(10));
+        await AddGuideAsync(author, "Newer", Morning.AddDays(1));
+        int older = await AddGuideAsync(author, "Older", Morning);
+        // In the week before the slot began, but not the week before the fill ten minutes later.
+        await AddRatingsAsync(older, slotStart - Ranking.TrendingWindow + TimeSpan.FromMinutes(5), 4);
+        using HttpClient client = CreateClient();
+
+        List<string> titles = await GetTrendingTitlesAsync(client);
+
+        Assert.That(titles, Is.EqualTo(new[] { "Older", "Newer" }));
     }
 
     [Test]

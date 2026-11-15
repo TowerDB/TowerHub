@@ -11,7 +11,7 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache buildCache, TimeProvider time) : RankedSortingAccessor<Build>(time)
+public class BuildAccessor(TowerDbContext db, GameDataCache cache, ContentCache contentCache, TimeProvider time) : RankedSortingAccessor<Build>(time)
 {
     /// <summary>The Id of the build with the slug, ignoring case. Null when there's no such build.</summary>
     public async Task<int?> FindIdAsync(string slug, CancellationToken cancellationToken)
@@ -26,7 +26,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
     /// <summary>Null when there's no such build. The user is null when no one is signed in.</summary>
     public async Task<BuildDetails?> GetAsync(int id, CurrentUser? user, CancellationToken cancellationToken)
     {
-        BuildRow? build = buildCache.Get(id);
+        BuildRow? build = contentCache.Builds.Get(id);
         if (build is null)
         {
             build = await db.Builds.AsNoTracking()
@@ -38,7 +38,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
                 return null;
             }
 
-            buildCache.Set(build);
+            contentCache.Builds.Set(build.Id, build);
         }
 
         GameData game = await cache.GetAsync(cancellationToken);
@@ -50,13 +50,16 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
     {
         // Trending and Top are the sorts that are costly, and a search is too varied to be worth holding.
         bool isCacheable = page == 1 && filters.Search is null && sort is Sort.Trending or Sort.Top;
-        PagedResults<BuildRow>? results = isCacheable ? buildCache.GetPage(filters, sort, pageSize) : null;
+        // A cached page ranks as of the start of its slot, so replicas that fill it at different times in the slot agree.
+        DateTimeOffset asOf = isCacheable ? contentCache.BuildPages.Slot() : Time.GetUtcNow();
+        BuildPageKey pageKey = BuildPageKey.From(filters, sort, pageSize);
+        PagedResults<BuildRow>? results = isCacheable ? contentCache.BuildPages.Get(asOf, pageKey) : null;
         if (results is null)
         {
-            results = await QueryPageAsync(filters, sort, page, pageSize, cancellationToken);
+            results = await QueryPageAsync(filters, sort, page, pageSize, asOf, cancellationToken);
             if (isCacheable)
             {
-                buildCache.SetPage(filters, sort, pageSize, results);
+                contentCache.BuildPages.Set(asOf, pageKey, results);
             }
         }
 
@@ -65,7 +68,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         return new PagedResults<BuildSummary>(results.Items.Select(row => row.ToSummary(game.Timeline)).ToList(), results.Total);
     }
 
-    private async Task<PagedResults<BuildRow>> QueryPageAsync(BuildFilters filters, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
+    private async Task<PagedResults<BuildRow>> QueryPageAsync(BuildFilters filters, Sort sort, int page, int pageSize, DateTimeOffset asOf, CancellationToken cancellationToken)
     {
         IQueryable<Build> builds = db.Builds.AsNoTracking();
         if (filters.Search is not null)
@@ -105,7 +108,7 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         }
 
         int total = await builds.CountAsync(cancellationToken);
-        List<BuildRow> rows = await Sorted(builds, sort)
+        List<BuildRow> rows = await Sorted(builds, sort, asOf)
             .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .SelectRows()
@@ -195,14 +198,14 @@ public class BuildAccessor(TowerDbContext db, GameDataCache cache, BuildCache bu
         List<BuildTag> added = tags.Where(tag => build.Tags.All(existing => existing.Tag != tag)).Select(tag => new BuildTag { Tag = tag }).ToList();
         build.Tags.AddRange(added);
         await db.SaveChangesAsync(cancellationToken);
-        buildCache.Remove(id);
+        contentCache.RemoveBuild(id);
         return true;
     }
 
     public async Task DeleteAsync(int id, CancellationToken cancellationToken)
     {
         await db.Builds.Where(build => build.Id == id).ExecuteDeleteAsync(cancellationToken);
-        buildCache.Remove(id);
+        contentCache.RemoveBuild(id);
     }
 
     private static List<Tag> TagsOf(BuildRequest request)

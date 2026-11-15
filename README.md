@@ -70,6 +70,7 @@ The local database credentials are in `compose.yaml` and `Server/appsettings.Dev
 | `docker compose up -d`               | Start Postgres and apply any new migrations           |
 | `docker compose run --rm migrate`    | Apply new migrations to a running database            |
 | `docker compose down`                | Stop Postgres (add `-v` to also delete its data)      |
+| `docker compose --profile redis up -d` | Also start Redis on :6379, to try several replicas  |
 | `./Database/Reset.ps1`               | Wipe the local database and reapply every migration   |
 
 ### Optional: Discord sign-in
@@ -188,7 +189,20 @@ Eternals, items and abilities are served from `GameDataCache`, an in-memory copy
 
 Direct database edits therefore only show up after the app restarts. The client loads the game data once through `/api/system/gamedata` and filters it in memory.
 
-Guides, builds and news articles have small LRU caches (`LruCache`) whose size and lifetime are configurable (see [Configuration](#configuration)).
+Guides, builds and news articles share `ContentCache`, a set of small LRU caches (`LruCache`) whose size and lifetime are configurable (see [Configuration](#configuration)).
+
+### More than one replica
+
+Every replica keeps its own caches in memory, so nothing needs sticky sessions. What keeps them in step:
+
+- **Redis carries signals, not data.** With `ConnectionStrings:Redis` set, a replica that saves, deletes or imports something tells the others through `CacheSignals` (Redis pub/sub), and they drop the same entry or reload the game data. A replica that reconnects drops what it cached, as it may have missed a signal. While Redis is down the site works and entries expire on their own lifetimes.
+- **Imports take a Postgres lock** (`ImportLock`), so replicas that find a new Arkheron build or Steam announcement together import it once. The one that imported posts the changes to Discord.
+- **Each replica checks Arkheron and Steam on its own clock.** At its check a replica reloads the game data if the database has a later patch than it holds, so it catches up even without Redis.
+- **The Trending and Top first pages agree across replicas without sharing anything.** They expire on the clock, in 30-minute slots counted from midnight UTC, and are ranked as of the slot's start, so replicas that fill one at different times show the same list. They can still differ for up to a slot if the data changed between two fills.
+- **`RedisMonitor` keeps it healthy and visible.** Every 15 seconds on each replica it starts the listening once Redis is up (however late, so Redis being down at boot only delays it), sends a heartbeat that it should hear back itself, and subscribes again if its own stops coming back (a subscription can go quiet without a disconnect). It posts to the Discord webhook when Redis has been unreachable for 2 minutes and when it's back, or when a replica had to resubscribe. `/api/health` reports `Degraded` (still HTTP 200, so Railway doesn't restart anything) while Redis is configured but not working.
+- **Rate limits are counted per replica**, so a caller can get the replica count times each limit. Lower the `RateLimit__*` settings as replicas are added.
+
+Without `ConnectionStrings:Redis`, as in development and with a single replica, nothing is sent.
 
 ### Versioned game data
 
@@ -208,7 +222,7 @@ Game data is stored as history, not as a single current state:
 ### Importers
 
 - **Arkheron:** each new build becomes a patch named after its version, with a version written only for what changed. Damage comes from the API's damage values; what the API lacks carries over from the previous version (damage it lists no values for, an eternal's description, its title when the build has none, whether it's in the game). An item's level 3 upgrade effect comes from the API, worded as the API words it. New eternals and items start out of the game, and the log lists them so they can be filled in. Glossary definitions are never changed. Its mapping must reproduce `V2__Seed.sql`; two importer tests guard this.
-- **Steam news:** `NewsCache` checks Steam once 30 minutes have passed, on demand. `SteamNewsImporter` reads back from the newest announcement until it reaches one it already has, converts BBCode to Markdown (`SteamMarkupExtensions`) and saves each as an article by the Arkheron Official account. If Steam is unreachable, the news page shows what's already imported.
+- **Steam news:** `SteamNewsCheck` checks Steam once 30 minutes have passed, on demand. `SteamNewsImporter` reads back from the newest announcement until it reaches one it already has, converts BBCode to Markdown (`SteamMarkupExtensions`) and saves each as an article by the Arkheron Official account. If Steam is unreachable, the news page shows what's already imported.
 
 ### Authentication and permissions
 
@@ -307,6 +321,7 @@ NUnit, in `Tests/`. The API tests run against a real Postgres:
 
 - `TestDatabase` (a `[SetUpFixture]`) starts one Postgres container per run and applies every migration in order, the seed included, then keeps the game data they leave (`pg_dump`) and empties those tables. Tests that need game data replay it with `TestDatabase.SeedAsync`.
 - `TowerApiFactory` runs the API in memory with a `FakeArkheron` (offline unless turned on; online it serves the saved 0.23.0 build in `Tests/Fixtures/Arkheron`, or the next build in its `1.0.0` folder), a `FakeSteam` (offline unless turned on), a `FakeDiscord` that answers sign-ins, and a movable `TestClock`.
+- `ReplicaTests` starts a Redis container and two `TowerApiFactory` instances that share it and the database, as two replicas do. `RedisOutageTests` starts an app while Redis is down, then starts Redis. A test that checks when a list page expires calls `TestClock.AlignTo` first, as pages expire on slot boundaries.
 - A test that commits data calls `ResetAsync`, which empties the tables (except TowerHub's own accounts) and the caches. Tests that delete users keep the official accounts (`user.DiscordId > 2`).
 
 When you change behavior, add or update a test. When you change the importer, keep `Import_WritesNoVersions_WhenTheBuildChangedNothing` and `Import_LosesNothing_WhenTheBuildChangesEverything` passing.
@@ -337,6 +352,7 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | Variable                       | Needed  | Notes                                                                                   |
 | ------------------------------ | ------- | --------------------------------------------------------------------------------------- |
 | `ConnectionStrings__Tower`     | Always  | Postgres connection string                                                              |
+| `ConnectionStrings__Redis`     | Replicas | Secret. A StackExchange.Redis connection string (`host:6379,password=...`). Needed only with more than one replica; without it nothing is sent |
 | `PORT`                         | Railway | Set to `8080`, the port the container listens on                                        |
 | `ASPNETCORE_ENVIRONMENT`       | No      | Defaults to `Production` in the container                                               |
 | `Arkheron__BaseUrl`            | No      | Defaults to `https://api.arkheron.net/`                                                 |
@@ -345,16 +361,16 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `RateLimit__Writes__RefillSeconds` | No  | Seconds to earn back one write. Defaults to `3`                                         |
 | `RateLimit__Reads__PerMinute`  | No      | API reads an address can make in a minute. Defaults to `300`                            |
 | `RateLimit__Reads__SearchesPerMinute` | No | Of those, how many can be searches (`?search=` and `/api/system/search`). Defaults to `120` |
-| `Cache__Builds__Capacity`      | No      | Recently read builds held in memory. Defaults to `20`                                   |
-| `Cache__Guides__Capacity`      | No      | Recently read guides held in memory. Defaults to `10`                                   |
-| `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `10`                            |
-| `Cache__BuildPages__Capacity`  | No      | First pages of the Trending and Top build lists held in memory. Defaults to `30`        |
-| `Cache__GuidePages__Capacity`  | No      | First pages of the Trending and Top guide lists held in memory. Defaults to `30`        |
-| `Cache__Builds__LifetimeHours` | No      | Hours a cached build lives. Defaults to `8`                                             |
-| `Cache__Guides__LifetimeHours` | No      | Hours a cached guide lives. Defaults to `8`                                             |
-| `Cache__News__LifetimeHours`   | No      | Hours a cached news article lives. Defaults to `24`                                     |
-| `Cache__BuildPages__LifetimeHours` | No  | Hours a cached build list page lives. Defaults to `0.5`                                 |
-| `Cache__GuidePages__LifetimeHours` | No  | Hours a cached guide list page lives. Defaults to `0.5`                                 |
+| `Cache__Builds__Capacity`      | No      | Recently read builds held in memory. Defaults to `300`                                  |
+| `Cache__Guides__Capacity`      | No      | Recently read guides held in memory. Defaults to `100`                                  |
+| `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `30`                            |
+| `Cache__BuildPages__Capacity`  | No      | First pages of the Trending and Top build lists held in memory. Defaults to `60`        |
+| `Cache__GuidePages__Capacity`  | No      | First pages of the Trending and Top guide lists held in memory. Defaults to `40`        |
+| `Cache__Builds__LifetimeHours` | No      | Hours a cached build lives. Defaults to `1`                                             |
+| `Cache__Guides__LifetimeHours` | No      | Hours a cached guide lives. Defaults to `1`                                             |
+| `Cache__News__LifetimeHours`   | No      | Hours a cached news article lives. Defaults to `4`                                      |
+| `Cache__BuildPages__LifetimeHours` | No  | Length of a build list page's slot, which it expires at the end of. Defaults to `0.5`   |
+| `Cache__GuidePages__LifetimeHours` | No  | Length of a guide list page's slot, which it expires at the end of. Defaults to `0.5`   |
 | `RateLimit__Reads__BotKey`     | No      | Secret. The Discord bot sends it as `X-Bot-Key` and its reads aren't counted against the limits above. Without it nobody is exempt |
 | `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there, along with every ban and report. Without it nothing is posted |
 | `Discord__ClientId`            | Railway | The Discord application's client ID. Required with the secret: the API fails every request without them |
@@ -401,6 +417,13 @@ Railway ends HTTPS at its proxy, so the app trusts `X-Forwarded-Proto` and `X-Fo
 4. Under **Networking**, add the custom domain `towerhub.io` with port `8080`. A generated `*.up.railway.app` domain gets a 400 unless you add it to `AllowedHosts`.
 
 **Postgres service.** Add a PostgreSQL service with no public networking (no TCP proxy). The app reaches it over Railway's private network.
+
+**Replicas (optional).** One replica needs none of this. For more:
+
+1. Add a Redis service with no public networking.
+2. On the app service add `ConnectionStrings__Redis=${{Redis.REDISHOST}}:${{Redis.REDISPORT}},password=${{Redis.REDISPASSWORD}}` (replace `Redis` if the service is named differently).
+3. Add `;Maximum Pool Size=40` to `ConnectionStrings__Tower`. Npgsql opens up to 100 connections per replica by default and Postgres accepts 100 in all, so the replicas' pools together must stay under that.
+4. Set the replica count in the app service's settings.
 
 **Migrations service**
 

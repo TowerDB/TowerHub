@@ -10,7 +10,7 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider time) : SortingAccessor<NewsArticle>(time)
+public class NewsAccessor(TowerDbContext db, ContentCache contentCache, SteamNewsCheck steamNews, TimeProvider time) : SortingAccessor<NewsArticle>(time)
 {
     /// <summary>The account V1__Initial.sql adds to publish TowerHub's own news.</summary>
     public const string TowerHubOfficial = "TowerHub Official";
@@ -21,7 +21,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
     /// </summary>
     public async Task<PagedResults<NewsArticleSummary>> GetPageAsync(string? search, NewsCategory? category, Sort sort, int page, int pageSize, CancellationToken cancellationToken)
     {
-        await newsCache.WaitForCheckAsync(cancellationToken);
+        await steamNews.WaitAsync(cancellationToken);
 
         IQueryable<NewsArticle> articles = db.NewsArticles.AsNoTracking();
         if (search is not null)
@@ -36,7 +36,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
         }
 
         int total = await articles.CountAsync(cancellationToken);
-        List<NewsArticleSummary> items = await Sorted(articles, sort)
+        List<NewsArticleSummary> items = await Sorted(articles, sort, Time.GetUtcNow())
             .Skip(Paging.Offset(page, pageSize))
             .Take(pageSize)
             .Select(article => new NewsArticleSummary(article.Slug, article.Category, article.Title, article.Summary, article.Author.Username!, article.PublishedAt, article.ImageUrl, ReadingTime.Minutes(article.Body)))
@@ -61,7 +61,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
     /// <summary>Null when there's no such article. The user is null when no one is signed in.</summary>
     public async Task<NewsArticleDetails?> GetAsync(string slug, CurrentUser? user, CancellationToken cancellationToken)
     {
-        NewsArticleDetails? details = newsCache.GetArticle(slug);
+        NewsArticleDetails? details = contentCache.Articles.Get(slug);
         if (details is null)
         {
             string lowered = slug.ToLowerInvariant();
@@ -74,7 +74,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
                 return null;
             }
 
-            newsCache.SetArticle(details);
+            contentCache.Articles.Set(details.Slug, details);
         }
 
         // IsTowerHubArticleAsync says the same.
@@ -128,7 +128,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
         article.Summary = request.Summary.Trim();
         article.Body = request.Body.Trim();
         await db.SaveChangesAsync(cancellationToken);
-        newsCache.RemoveArticle(article.Slug);
+        contentCache.RemoveArticle(article.Slug);
         return article.Slug;
     }
 
@@ -143,7 +143,7 @@ public class NewsAccessor(TowerDbContext db, NewsCache newsCache, TimeProvider t
 
         db.NewsArticles.Remove(article);
         await db.SaveChangesAsync(cancellationToken);
-        newsCache.RemoveArticle(article.Slug);
+        contentCache.RemoveArticle(article.Slug);
     }
 
     /// <summary>Used to feed the sitemap.</summary>

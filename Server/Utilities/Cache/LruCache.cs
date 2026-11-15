@@ -6,6 +6,7 @@ namespace Tower.Server.Utilities.Cache;
 /// defaults given. A capacity below 1 counts as 1, and a negative lifetime as 0.
 /// </summary>
 public class LruCache<TKey, TValue>(TimeProvider time, IConfiguration configuration, string name, int defaultCapacity, double defaultLifetimeHours, IEqualityComparer<TKey>? comparer = null)
+    : ICacheStore<TKey, TValue>
     where TKey : notnull
 {
     private readonly int _capacity = Math.Max(1, configuration.GetValue($"Cache:{name}:Capacity", defaultCapacity));
@@ -64,6 +65,19 @@ public class LruCache<TKey, TValue>(TimeProvider time, IConfiguration configurat
         {
             if (_entries.Remove(key, out LinkedListNode<Entry>? node))
             {
+                _recent.Remove(node);
+            }
+        }
+    }
+
+    /// <summary>Drops every value the test picks out.</summary>
+    public void RemoveWhere(Func<TValue, bool> isMatch)
+    {
+        lock (_lock)
+        {
+            foreach (LinkedListNode<Entry> node in _entries.Values.Where(node => isMatch(node.Value.Value)).ToList())
+            {
+                _entries.Remove(node.Value.Key);
                 _recent.Remove(node);
             }
         }
