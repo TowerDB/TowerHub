@@ -39,7 +39,6 @@ export function GuidePage() {
   // A draft has no page of its own: only its author gets it, and they get the editor.
   const isDraft = Boolean(guide && !guide.isPublished);
   const isEditing = isDraft || (canEdit && searchParams.has('edit'));
-  const endRef = useRef(null);
 
   function startEditing() {
     setSearchParams({ edit: 'true' });
@@ -98,13 +97,9 @@ export function GuidePage() {
                       />
                     )
                   : (
-                      <>
-                        <GuideArticle guide={guide} endRef={endRef} />
-                        <Box>
-                          <CommentSection target="guides" targetId={guide.id} />
-                          <Box ref={endRef} />
-                        </Box>
-                      </>
+                      <GuideArticle guide={guide}>
+                        <CommentSection target="guides" targetId={guide.id} />
+                      </GuideArticle>
                     )
                 : null
           }
@@ -112,7 +107,8 @@ export function GuidePage() {
       );
 }
 
-function GuideArticle({ guide, endRef }) {
+// The comments go inside the body's row, so the contents can stay on screen through them too.
+function GuideArticle({ guide, children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const rating = useRating('guides', guide.id);
@@ -147,11 +143,12 @@ function GuideArticle({ guide, endRef }) {
       <Box sx={styles.body}>
         {
           headings.length > 1 && (
-            <TableOfContents headings={headings} headingRefs={headingRefs} endRef={endRef} />
+            <TableOfContents headings={headings} headingRefs={headingRefs} />
           )
         }
         <Box sx={styles.content}>
           <MarkdownBody markdown={guide.body} headingRefs={headingRefs} />
+          <Box sx={styles.comments}>{children}</Box>
         </Box>
       </Box>
     </Box>
@@ -234,6 +231,9 @@ function getStyles(theme) {
     content: {
       flex: 1,
       minWidth: 0,
+    },
+    comments: {
+      mt: 3,
     },
     skeleton: {
       gap: 2,

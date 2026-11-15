@@ -94,7 +94,20 @@ describe('MarkdownBody', () => {
     expect(container.querySelectorAll('ul li')).toHaveLength(2);
     expect(container.querySelectorAll('ol li')).toHaveLength(2);
     expect(container.querySelector('blockquote')).toHaveTextContent('Worth keeping.');
-    expect(container.querySelector('hr')).toBeInTheDocument();
+    expect(container.querySelector('img[alt=""]')).toBeInTheDocument();
+  });
+
+  it('renders <---> on its own line as a decorative divider, not as text', () => {
+    const container = renderMarkdown('Above\n\n<--->\n\nBelow');
+
+    expect(container.querySelector('img[alt=""]')).toBeInTheDocument();
+    expect(container).not.toHaveTextContent('<--->');
+  });
+
+  it('leaves <---> inside a sentence as typed', () => {
+    const container = renderMarkdown('Left <---> right');
+
+    expect(container).toHaveTextContent('Left <---> right');
   });
 
   it('puts a table in a box of its own that scrolls sideways', () => {
