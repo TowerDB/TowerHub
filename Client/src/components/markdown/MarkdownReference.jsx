@@ -22,6 +22,7 @@ const richSyntaxHelp = [
     '![Caption](https://example.com/shot.png)',
     'Image, from a web address or a path on this site, with its caption below',
   ],
+  ['```yt\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n```', 'YouTube video'],
 ];
 
 // A cheat sheet for the editor's body field: a collapsible accordion on a phone, always open beside

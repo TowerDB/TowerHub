@@ -1,11 +1,20 @@
 import { Box } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
+import { getYouTubeId } from '../../utilities/content/youtube';
+import { MarkdownYouTube } from './MarkdownYouTube';
 
+// A ```yt block holding a YouTube address is a video; anything else stays code.
 export function MarkdownCodeBlock({ children }) {
   const theme = useTheme();
   const styles = getStyles(theme);
+  const code = children?.props;
+  const youTubeId = code?.className === 'language-yt' && typeof code.children === 'string'
+    ? getYouTubeId(code.children)
+    : null;
 
-  return <Box component="pre" sx={styles.root}>{children}</Box>;
+  return youTubeId
+    ? <MarkdownYouTube id={youTubeId} />
+    : <Box component="pre" sx={styles.root}>{children}</Box>;
 }
 
 function getStyles(theme) {

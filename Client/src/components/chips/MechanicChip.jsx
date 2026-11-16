@@ -50,6 +50,7 @@ export function MechanicChip({ mechanic, component = 'li' }) {
       >
         <Chip
           component={component}
+          clickable={false}
           label={label}
           size="small"
           tabIndex={0}
