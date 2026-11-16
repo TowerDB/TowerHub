@@ -28,6 +28,7 @@ public class AuthTests
     };
 
     private const string AuthCookiePrefix = "towerhub.auth=";
+    private const string HintCookiePrefix = "towerhub.signedin=";
 
     private TowerApiFactory _factory = null!;
 
@@ -170,6 +171,7 @@ public class AuthTests
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
             Assert.That(response.Headers.Location?.OriginalString, Is.EqualTo("/eternals/ravah"));
             Assert.That(SetCookies(response), Has.None.StartsWith(AuthCookiePrefix));
+            Assert.That(SetCookies(response), Has.None.StartsWith(HintCookiePrefix));
         }
     }
 
@@ -324,14 +326,42 @@ public class AuthTests
         using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
 
         using HttpResponseMessage response = await client.PostAsync("/api/auth/logout", null);
-        string cookie = response.Headers.GetValues("Set-Cookie").Single();
+        List<string> cookies = response.Headers.GetValues("Set-Cookie").ToList();
+        string authCookie = cookies.Single(cookie => cookie.StartsWith(AuthCookiePrefix, StringComparison.Ordinal));
+        string hintCookie = cookies.Single(cookie => cookie.StartsWith(HintCookiePrefix, StringComparison.Ordinal));
 
         using (Assert.EnterMultipleScope())
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-            Assert.That(cookie, Does.StartWith("towerhub.auth=;"));
-            Assert.That(cookie, Does.Contain("expires=Thu, 01 Jan 1970"));
+            Assert.That(authCookie, Does.StartWith("towerhub.auth=;"));
+            Assert.That(authCookie, Does.Contain("expires=Thu, 01 Jan 1970"));
+            Assert.That(hintCookie, Does.StartWith("towerhub.signedin=;"));
+            Assert.That(hintCookie, Does.Contain("expires=Thu, 01 Jan 1970"));
         }
+    }
+
+    [Test]
+    public async Task SignIn_SetsAHintCookieTheClientCanRead()
+    {
+        using HttpResponseMessage response = await ReturnFromDiscordAsync("/");
+        string hintCookie = response.Headers.GetValues("Set-Cookie")
+            .Single(cookie => cookie.StartsWith(HintCookiePrefix, StringComparison.Ordinal));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(hintCookie, Does.Not.Contain("httponly").IgnoreCase);
+            Assert.That(hintCookie, Does.Contain("expires="));
+        }
+    }
+
+    [Test]
+    public async Task GetCurrent_RenewsTheHintCookie()
+    {
+        using HttpClient client = CreateClient(await SignInThroughDiscordAsync());
+
+        using HttpResponseMessage response = await client.GetAsync("/api/users/me");
+
+        Assert.That(SetCookies(response), Has.Some.StartsWith(HintCookiePrefix));
     }
 
     // A deploy starts a new container, which can only read the cookies made before it with keys from the database. A
