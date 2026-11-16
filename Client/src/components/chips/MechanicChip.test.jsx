@@ -11,7 +11,8 @@ function renderChip(mechanic) {
       </ul>
     </ThemeProvider>,
   );
-  return screen.getByRole('button');
+  // Not a button: the chip takes focus for its tooltip but does nothing when clicked.
+  return screen.getByRole('listitem');
 }
 
 describe('MechanicChip', () => {

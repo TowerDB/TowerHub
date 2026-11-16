@@ -231,7 +231,7 @@ describe('MarkdownBody', () => {
   it('embeds a mechanic as a chip with its definition in a tooltip', async () => {
     const container = renderMarkdown('Use an @mechanic:airborne-attack here.');
 
-    const chip = await screen.findByRole('button', { name: 'Airborne Attack' });
+    const chip = await screen.findByText('Airborne Attack');
     expect(container.querySelector('p')).toContainElement(chip);
 
     fireEvent.mouseOver(chip);
