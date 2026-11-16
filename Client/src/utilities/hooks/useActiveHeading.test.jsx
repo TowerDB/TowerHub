@@ -5,87 +5,72 @@ import { useActiveHeading } from './useActiveHeading';
 
 const headings = [{ id: 'first' }, { id: 'second' }, { id: 'third' }];
 
-function renderActiveHeading() {
-  const headingRefs = { current: new Map(headings.map(({ id }) => [id, { id }])) };
-  const endRef = { current: { id: 'end' } };
+// A 1000px screen on a 3000px page, with each heading's top given in page pixels.
+function renderActiveHeading(tops) {
+  const headingRefs = {
+    current: new Map(headings.map(({ id }) => [id, {
+      getBoundingClientRect: () => ({ top: tops[id] - window.scrollY }),
+    }])),
+  };
 
-  return renderHook(() => useActiveHeading(headings, headingRefs, endRef), {
-    wrapper: ThemeProvider,
-  });
+  vi.stubGlobal('innerHeight', 1000);
+  vi.spyOn(document.documentElement, 'scrollHeight', 'get').mockReturnValue(3000);
+
+  return renderHook(() => useActiveHeading(headings, headingRefs), { wrapper: ThemeProvider });
 }
 
-// Records each observer, so a test can report what crossed it: the headings', then the end's.
-function stubIntersectionObserver() {
-  const observers = [];
-  vi.stubGlobal('IntersectionObserver', class {
-    constructor(callback) {
-      this.callback = callback;
-      this.disconnect = vi.fn();
-      observers.push(this);
-    }
-
-    observe() {}
+function scrollTo(y) {
+  vi.stubGlobal('scrollY', y);
+  act(() => {
+    window.dispatchEvent(new Event('scroll'));
   });
-  return observers;
-}
-
-function report(observer, states) {
-  const entries = Object.entries(states)
-    .map(([id, isIntersecting]) => ({ target: { id }, isIntersecting }));
-  act(() => observer.callback(entries));
 }
 
 describe('useActiveHeading', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('starts on the first heading before any passes the line', () => {
-    const observers = stubIntersectionObserver();
-    const { result } = renderActiveHeading();
-
-    report(observers[0], { first: false, second: false, third: false });
+    vi.stubGlobal('scrollY', 0);
+    const { result } = renderActiveHeading({ first: 900, second: 1500, third: 2500 });
 
     expect(result.current).toBe('first');
   });
 
   it('follows the last heading past the line, in both directions', () => {
-    const observers = stubIntersectionObserver();
-    const { result } = renderActiveHeading();
+    vi.stubGlobal('scrollY', 0);
+    const { result } = renderActiveHeading({ first: 100, second: 1500, third: 2900 });
 
-    report(observers[0], { first: true, second: true });
+    scrollTo(1400);
     expect(result.current).toBe('second');
 
-    report(observers[0], { second: false });
+    scrollTo(0);
     expect(result.current).toBe('first');
   });
 
-  it('marks the last heading at the end of the page, until the page scrolls back', () => {
-    const observers = stubIntersectionObserver();
-    const { result } = renderActiveHeading();
+  it('picks short final sections one at a time as the page nears its end', () => {
+    vi.stubGlobal('scrollY', 0);
+    const { result } = renderActiveHeading({ first: 100, second: 2500, third: 2800 });
 
-    report(observers[0], { first: true, second: true });
-    report(observers[1], { end: true });
-    expect(result.current).toBe('third');
+    scrollTo(1500);
+    expect(result.current).toBe('first');
 
-    report(observers[1], { end: false });
+    scrollTo(1800);
     expect(result.current).toBe('second');
+
+    scrollTo(2000);
+    expect(result.current).toBe('third');
   });
 
-  it('stops watching when unmounted', () => {
-    const observers = stubIntersectionObserver();
-    const { unmount } = renderActiveHeading();
+  it('stops listening when unmounted', () => {
+    vi.stubGlobal('scrollY', 0);
+    const remove = vi.spyOn(window, 'removeEventListener');
+    const { unmount } = renderActiveHeading({ first: 100, second: 1500, third: 2900 });
 
     unmount();
 
-    expect(observers[0].disconnect).toHaveBeenCalled();
-    expect(observers[1].disconnect).toHaveBeenCalled();
-  });
-
-  it('stays on the first heading without IntersectionObserver', () => {
-    vi.stubGlobal('IntersectionObserver', undefined);
-    const { result } = renderActiveHeading();
-
-    expect(result.current).toBe('first');
+    expect(remove).toHaveBeenCalledWith('scroll', expect.any(Function));
   });
 });

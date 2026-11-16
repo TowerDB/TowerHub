@@ -1,15 +1,21 @@
-import { Divider } from '@mui/material';
+import { Box } from '@mui/material';
+import ruleImage from '../../assets/ui/divider.webp';
+import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function MarkdownRule() {
-  const styles = getStyles();
+  const theme = useTheme();
+  const styles = getStyles(theme);
 
-  return <Divider sx={styles.root} />;
+  return <Box component="img" src={ruleImage} alt="" sx={styles.root} />;
 }
 
-function getStyles() {
+function getStyles(theme) {
   return {
     root: {
-      my: 4,
+      display: 'block',
+      width: '100%',
+      height: theme.spacing(1),
+      objectFit: 'fill',
     },
   };
 }

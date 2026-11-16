@@ -67,6 +67,7 @@ const shadows = {
   glowSm: `0 0 10px ${colors.tealGlow}`,
   glowMd: `0 0 22px ${colors.tealGlow}`,
   textGlow: '0 0 16px rgba(46, 201, 192, 0.45)',
+  textGlowGold: '0 0 18px rgba(234, 198, 59, 0.18)',
   header: '0 1px rgba(46, 190, 182, 0.08), 0 8px 24px rgba(0, 0, 0, 0.35)',
   // Keeps text legible where it overlaps artwork.
   textOnArt: '0 2px 12px rgba(5, 7, 13, 0.9)',

@@ -2,13 +2,22 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { api, setSignedOutHandler } from '../../utilities/api/api';
 import { CurrentUserContext } from '../../utilities/context/currentUserContext';
 import { useApi } from '../../utilities/hooks/useApi';
+import { clearSignedInHint, hasSignedInHint } from '../../utilities/signedInHint';
+
+function loadCurrentUser(signal) {
+  return hasSignedInHint() ? api.users.me(signal) : Promise.resolve(null);
+}
 
 // Loads who's signed in once and shares it, so the header and the profile page agree.
 export function CurrentUserProvider({ children }) {
-  const { data: user, isLoading, setData: setUser } = useApi(api.users.me);
+  const { data: user, isLoading, setData: setUser } = useApi(loadCurrentUser);
 
   useEffect(() => {
-    setSignedOutHandler(() => setUser(null));
+    setSignedOutHandler(() => {
+      // The session ended, so stop asking until the next sign-in sets the hint again.
+      clearSignedInHint();
+      setUser(null);
+    });
     return () => setSignedOutHandler(null);
   }, [setUser]);
 

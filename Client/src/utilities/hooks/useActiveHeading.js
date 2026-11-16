@@ -1,48 +1,37 @@
 import { useEffect, useState } from 'react';
 import { useTheme } from './useTheme';
 
-// The id of the section being read: the last heading past the rail's level, or the first heading
-// before any is. A last section too short to get there counts once `endRef`, at the end of the
-// page, is on screen. Without IntersectionObserver, as in tests, it stays on the first heading.
-export function useActiveHeading(headings, headingRefs, endRef) {
+// The id of the section being read: the last heading above the rail's line, or the first heading
+// before any is. Over the last stretch of the page the line slides down to the bottom of the
+// screen, so sections too short to ever reach the rail are still picked one by one, in order.
+export function useActiveHeading(headings, headingRefs) {
   const theme = useTheme();
   const { railTop } = theme.tokens.layout;
-  const [reachedId, setReachedId] = useState(null);
-  const [isAtEnd, setIsAtEnd] = useState(false);
+  const [activeId, setActiveId] = useState(null);
 
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') {
-      return undefined;
+    function update() {
+      const height = window.innerHeight;
+      const rail = railTop * height;
+      const remaining = document.documentElement.scrollHeight - height - window.scrollY;
+      const slide = Math.min(1, Math.max(0, 1 - remaining / (height - rail)));
+      const line = rail + (height - rail) * slide;
+      const reached = headings.findLast(({ id }) => (
+        headingRefs.current.get(id)?.getBoundingClientRect().top <= line
+      ));
+
+      setActiveId((reached ?? headings[0])?.id);
     }
 
-    const reached = new Set();
-    // The margins stretch the screen from far above the page down to the line, so a heading stays
-    // inside once it has scrolled off the top, however fast.
-    const headingObserver = new IntersectionObserver((entries) => {
-      entries.forEach(({ target, isIntersecting }) => {
-        if (isIntersecting) {
-          reached.add(target.id);
-        }
-        else {
-          reached.delete(target.id);
-        }
-      });
-      setReachedId(headings.findLast(({ id }) => reached.has(id))?.id ?? null);
-    }, { rootMargin: `100000px 0px ${(railTop - 1) * 100}% 0px` });
-    const endObserver = new IntersectionObserver(([entry]) => {
-      setIsAtEnd(entry.isIntersecting);
-    });
-
-    headings.forEach(({ id }) => {
-      headingObserver.observe(headingRefs.current.get(id));
-    });
-    endObserver.observe(endRef.current);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
 
     return () => {
-      headingObserver.disconnect();
-      endObserver.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
     };
-  }, [headings, headingRefs, endRef, railTop]);
+  }, [headings, headingRefs, railTop]);
 
-  return isAtEnd ? headings.at(-1)?.id : reachedId ?? headings[0]?.id;
+  return activeId ?? headings[0]?.id;
 }

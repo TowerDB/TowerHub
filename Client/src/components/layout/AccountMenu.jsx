@@ -91,9 +91,11 @@ function DiscordIcon(props) {
 
 function getStyles(theme) {
   return {
+    // The 44px the button takes, so the header doesn't shift when the account loads.
     skeleton: {
       width: theme.spacing(4),
       height: theme.spacing(4),
+      m: 0.75,
     },
     accountButton: {
       minWidth: theme.spacing(5.5),

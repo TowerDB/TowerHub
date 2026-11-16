@@ -6,8 +6,10 @@ import { useTheme } from '../../utilities/hooks/useTheme';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
-// The frame around every page: header, content column and footer.
-export function Layout() {
+// The frame around every page: header, content column and footer. `isLoading` is the first page's
+// chunk still arriving: the footer waits, as it would sit under an empty column and then jump down
+// when the page fills it.
+export function Layout({ isLoading = false }) {
   const theme = useTheme();
   const styles = getStyles(theme);
   const { pathname } = useLocation();
@@ -24,7 +26,7 @@ export function Layout() {
           <Outlet />
         </Container>
       </Box>
-      <Footer />
+      {isLoading ? null : <Footer />}
     </>
   );
 }

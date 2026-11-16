@@ -23,6 +23,16 @@ public static class AuthenticationExtensions
                 options.ExpireTimeSpan = TimeSpan.FromDays(14);
                 options.SlidingExpiration = true;
                 // The API answers with a status code rather than redirecting to a sign-in page.
+                options.Events.OnSignedIn = context =>
+                {
+                    SignedInHint.Set(context.Response);
+                    return Task.CompletedTask;
+                };
+                options.Events.OnSigningOut = context =>
+                {
+                    SignedInHint.Clear(context.Response);
+                    return Task.CompletedTask;
+                };
                 options.Events.OnRedirectToLogin = context =>
                 {
                     context.Response.StatusCode = StatusCodes.Status401Unauthorized;

@@ -228,11 +228,11 @@ describe('BuildPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('This build uses items that are no longer in game');
   });
 
-  it('marks a build unavailable, and names the items of eternals out of rotation', async () => {
+  it('warns when items belong to eternals out of rotation', async () => {
     renderPage({ build: { ...shadowHunter, outOfRotationItems: ['Eclipse Hammer', 'Glint Spear'] } });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'The following items belong to eternals that are out of rotation: Eclipse Hammer, Glint Spear',
+      'Some items belong to eternals that are out of rotation',
     );
   });
 

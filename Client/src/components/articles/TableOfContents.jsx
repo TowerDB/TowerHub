@@ -1,16 +1,38 @@
 import { Box, Link, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
 import { useActiveHeading } from '../../utilities/hooks/useActiveHeading';
 import { useTheme } from '../../utilities/hooks/useTheme';
-
-// `headingRefs` is the ref the guide's rendered headings register their elements in, and `endRef`
-// an element at the end of the page.
-export function TableOfContents({ headings, headingRefs, endRef }) {
+import markerImage from '../../assets/ui/vertical-ornament.webp';
+// `headingRefs` is the ref the guide's rendered headings register their elements in.
+export function TableOfContents({ headings, headingRefs }) {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const activeId = useActiveHeading(headings, headingRefs, endRef);
+  const [pinnedId, setPinnedId] = useState(null);
+  const scrolledId = useActiveHeading(headings, headingRefs);
+  const activeId = pinnedId ?? scrolledId;
+
+  // A clicked section stays selected, even one too near the end to scroll to the rail, until the
+  // reader scrolls on their own.
+  useEffect(() => {
+    if (pinnedId === null) {
+      return undefined;
+    }
+
+    function release() {
+      setPinnedId(null);
+    }
+
+    const events = ['wheel', 'touchmove', 'keydown'];
+    events.forEach((name) => window.addEventListener(name, release, { passive: true }));
+
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, release));
+    };
+  }, [pinnedId]);
 
   function scrollTo(event, id) {
     event.preventDefault();
+    setPinnedId(id);
     headingRefs.current.get(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
@@ -41,7 +63,7 @@ export function TableOfContents({ headings, headingRefs, endRef }) {
 }
 
 function getStyles(theme) {
-  const width = 24;
+  const width = 25;
   const gap = 6;
   // The page container's width plus the contents on both sides, so it only hangs where it fits.
   const hangsFrom = theme.tokens.layout.maxWidth + 2 * (parseFloat(theme.spacing(width + gap)));
@@ -68,15 +90,18 @@ function getStyles(theme) {
     // Sticky, as the page's entrance animation would make fixed follow the page. A list too long
     // for the screen scrolls by itself.
     root: {
-      position: { md: 'sticky' },
-      top: { md: restsAt },
-      maxHeight: { md: `calc(100dvh - ${restsAt} - ${theme.spacing(2)})` },
-      overflowY: { md: 'auto' },
+      'position': { md: 'sticky' },
+      'top': { md: restsAt },
+      'maxHeight': { md: `calc(100dvh - ${restsAt} - ${theme.spacing(2)})` },
+      'overflowY': { md: 'auto' },
+      // A list too long for the screen still scrolls, just without a bar.
+      'scrollbarWidth': 'none',
+      '&::-webkit-scrollbar': { display: 'none' },
       // A card above the text on a phone, a plain rail beside it from md up.
-      p: { xs: 2, md: 0 },
-      border: { xs: `1px solid ${theme.tokens.colors.border}`, md: 'none' },
-      borderRadius: theme.tokens.radius.lg,
-      bgcolor: { xs: theme.palette.background.paper, md: 'transparent' },
+      'p': { xs: 2, md: 0 },
+      'border': { xs: `1px solid ${theme.tokens.colors.border}`, md: 'none' },
+      'borderRadius': theme.tokens.radius.lg,
+      'bgcolor': { xs: theme.palette.background.paper, md: 'transparent' },
     },
     title: {
       color: theme.palette.primary.main,
@@ -99,7 +124,7 @@ function getStyles(theme) {
       'display': 'inline-flex',
       'alignItems': 'center',
       'minHeight': theme.spacing(theme.tokens.layout.buttonHeight),
-      'pr': 0.5,
+      'pr': 1,
       'overflowWrap': 'anywhere',
       'color': theme.palette.text.secondary,
       'textDecoration': 'none',
@@ -129,9 +154,17 @@ function getStyles(theme) {
       'color': theme.palette.secondary.main,
       '&::before': {
         scale: '1 1',
+        // The marker is art centred on the list's line, not a bar.
+        translate: '-50% 0',
+        width: theme.spacing(1.5),
+        bgcolor: 'transparent',
+        backgroundImage: `url(${markerImage})`,
+        backgroundSize: 'contain',
+        backgroundRepeat: 'no-repeat',
+        backgroundPosition: 'center',
       },
       '& > span': {
-        translate: `${theme.spacing(0.5)} 0`,
+        translate: `${theme.spacing(1)} 0`,
       },
     },
     linkText: {

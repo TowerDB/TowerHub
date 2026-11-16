@@ -26,8 +26,8 @@ public class ClientPageRenderer(IWebHostEnvironment environment)
             return null;
         }
 
-        string html = _template;
         string canonicalPath = path.TrimEnd('/');
+        string html = SetHomeOnly(_template, isHome: canonicalPath.Length == 0);
         html = SetContent(html, "og:url", $"{SiteUrl}{(canonicalPath.Length == 0 ? "/" : canonicalPath)}");
         if (head.Title is not null)
         {
@@ -63,6 +63,17 @@ public class ClientPageRenderer(IWebHostEnvironment environment)
 
         using StreamReader reader = new(file.CreateReadStream());
         return reader.ReadToEnd();
+    }
+
+    /// <summary>
+    /// Keeps the tags marked data-home-only, such as the home banner's image preload, on the home page and drops them
+    /// from every other page, which would fetch an image it doesn't show.
+    /// </summary>
+    private static string SetHomeOnly(string html, bool isHome)
+    {
+        return isHome
+            ? html.Replace(" data-home-only", string.Empty)
+            : Regex.Replace(html, """<link\b[^>]*\sdata-home-only\b[^>]*>\s*""", string.Empty);
     }
 
     private static string SetContent(string html, string key, string content)

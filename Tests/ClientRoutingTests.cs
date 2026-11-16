@@ -31,6 +31,7 @@ public class ClientRoutingTests
             <meta property="og:image" content="https://towerhub.io/og-image.webp" />
             <meta property="og:image:width" content="1200" />
             <meta name="twitter:image" content="https://towerhub.io/og-image.webp" />
+            <link rel="preload" as="image" href="/assets/hero.webp" data-home-only />
             """);
         _factory = new TowerApiFactory();
         _withClient = _factory.WithWebHostBuilder(builder => builder.UseWebRoot(_webRoot));
@@ -99,6 +100,26 @@ public class ClientRoutingTests
 
         Assert.That(html, Does.Contain("""<meta property="og:title" content="Tower" />"""));
         Assert.That(html, Does.Contain("""<meta property="og:url" content="https://towerhub.io/eternals" />"""));
+    }
+
+    [Test]
+    public async Task Home_KeepsTheBannerPreload()
+    {
+        using HttpClient client = _withClient.CreateClient();
+
+        string html = await client.GetStringAsync("/");
+
+        Assert.That(html, Does.Contain("""<link rel="preload" as="image" href="/assets/hero.webp" />"""));
+    }
+
+    [Test]
+    public async Task OtherPages_DropTheBannerPreload()
+    {
+        using HttpClient client = _withClient.CreateClient();
+
+        string html = await client.GetStringAsync("/eternals");
+
+        Assert.That(html, Does.Not.Contain("hero.webp"));
     }
 
     [Test]

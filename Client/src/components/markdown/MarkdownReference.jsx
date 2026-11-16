@@ -10,6 +10,7 @@ const syntaxHelp = [
   ['- item', 'Bulleted list (1. for a numbered one)'],
   ['> quote', 'Block quote'],
   ['---', 'Horizontal rule'],
+  ['<--->', 'Decorative divider, on a line of its own'],
   ['| Item      | Slot   |\n| --------- | ------ |\n| Ringblade | Weapon |', 'Table'],
   ['[text](/eternals/ravah)', 'Link to a page on this site'],
 ];
@@ -21,6 +22,7 @@ const richSyntaxHelp = [
     '![Caption](https://example.com/shot.png)',
     'Image, from a web address or a path on this site, with its caption below',
   ],
+  ['```yt\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ\n```', 'YouTube video'],
 ];
 
 // A cheat sheet for the editor's body field: a collapsible accordion on a phone, always open beside
