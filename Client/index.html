@@ -8,6 +8,10 @@
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>TowerHub — The Arkheron Database</title>
+    <!-- The home banner is the page's largest image, so it's requested before the app runs. The server (ClientPageRenderer)
+         keeps this tag on the home page only. The sources match HomeHero's. -->
+    <link rel="preload" as="image" imagesrcset="/src/assets/artwork/concept-art-5.webp 1200w, /src/assets/artwork/hero.webp 2400w" imagesizes="100vw" fetchpriority="high" data-home-only />
+
     <!-- Link previews read these without running the app. The server swaps the title and these tags for the page's
          own (ClientPageRenderer), so keep each on one line with its content last. PageMeta sets the description. -->
     <meta property="og:type" content="website" />
