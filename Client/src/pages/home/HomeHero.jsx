@@ -87,6 +87,8 @@ function getStyles(theme) {
       right: 0,
       width: { xs: '100%', md: '75%' },
       height: { xs: 'auto', md: '100%' },
+      // Holds the phone layout's space before the image arrives, so the text doesn't jump down.
+      aspectRatio: { xs: '2400 / 1496', md: 'auto' },
       objectFit: 'cover',
       objectPosition: 'center 35%',
       maskImage: theme.tokens.gradients.heroBannerMask,
