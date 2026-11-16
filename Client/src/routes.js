@@ -1,13 +1,14 @@
 import { Layout } from './components/layout/Layout';
+import { LayoutFallback } from './components/layout/LayoutFallback';
 import { ErrorPage } from './pages/errors/ErrorPage';
 
-// Each page is its own chunk, which the router fetches before it shows the page. Layout is also
-// the fallback, so the header and footer are up while the first page's chunk loads.
+// Each page is its own chunk, which the router fetches before it shows the page. The fallback is
+// Layout without its footer, so the header is up while the first page's chunk loads.
 // The pathless route catches a page's errors inside Layout, so the header and footer stay up.
 export const routes = [
   {
     Component: Layout,
-    HydrateFallback: Layout,
+    HydrateFallback: LayoutFallback,
     ErrorBoundary: ErrorPage,
     children: [
       {

@@ -18,18 +18,25 @@ describe('App', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders the header, main content area and footer around the home page', () => {
+  it('renders the header, main content area and footer around the home page', async () => {
     renderApp();
 
     expect(screen.getByRole('banner')).toHaveTextContent('TowerHub');
     expect(screen.getByRole('main')).toBeInTheDocument();
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('Not affiliated with Bonfire Studios or Arkheron');
+    expect(await screen.findByRole('contentinfo')).toHaveTextContent('Not affiliated with Bonfire Studios or Arkheron');
   });
 
-  it('links to the eternals page from the footer navigation', () => {
+  it('holds the footer back while the first page loads', () => {
     renderApp();
 
-    const nav = within(screen.getByRole('contentinfo')).getByRole('navigation');
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+  });
+
+  it('links to the eternals page from the footer navigation', async () => {
+    renderApp();
+
+    const nav = within(await screen.findByRole('contentinfo')).getByRole('navigation');
     expect(within(nav).getByRole('link', { name: 'Eternals' })).toHaveAttribute('href', '/eternals');
   });
 
