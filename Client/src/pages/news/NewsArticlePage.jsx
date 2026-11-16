@@ -177,8 +177,10 @@ function getStyles(theme) {
       ...entrance(theme, 3),
     },
     body: entrance(theme, 4),
+    // An article runs far longer than its skeleton, so the footer starts below the fold.
     skeleton: {
       gap: 2,
+      minHeight: '100dvh',
     },
     skeletonCover: {
       width: '100%',

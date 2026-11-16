@@ -110,7 +110,7 @@ function BuildSkeleton() {
   const styles = getStyles(theme);
 
   return (
-    <Stack role="progressbar" aria-label="Loading build" sx={styles.article}>
+    <Stack role="progressbar" aria-label="Loading build" sx={[styles.article, styles.skeleton]}>
       <Box>
         <Skeleton variant="text" sx={styles.skeletonMeta} />
         <Skeleton variant="text" sx={styles.skeletonMeta} />
@@ -165,6 +165,11 @@ function getStyles(theme) {
     },
     summary: {
       maxWidth: theme.tokens.layout.readingWidth,
+    },
+    // A build runs far longer than its skeleton, so the footer starts below the fold and the loaded
+    // page doesn't push it down in view.
+    skeleton: {
+      minHeight: '100dvh',
     },
     skeletonMeta: {
       typography: 'overline',

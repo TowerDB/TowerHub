@@ -235,8 +235,10 @@ function getStyles(theme) {
     comments: {
       mt: 3,
     },
+    // A guide runs far longer than its skeleton, so the footer starts below the fold.
     skeleton: {
       gap: 2,
+      minHeight: '100dvh',
     },
     skeletonMeta: {
       typography: 'overline',
