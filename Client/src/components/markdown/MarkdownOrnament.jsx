@@ -7,7 +7,8 @@ export function MarkdownOrnament() {
   const theme = useTheme();
   const styles = getStyles(theme);
 
-  return <Box component="img" src={ornamentImage} alt="" sx={styles.root} />;
+  // The image's own size, so its height is held before it loads.
+  return <Box component="img" src={ornamentImage} alt="" width={1445} height={200} sx={styles.root} />;
 }
 
 function getStyles(theme) {
