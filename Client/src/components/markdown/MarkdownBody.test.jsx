@@ -118,6 +118,21 @@ describe('MarkdownBody', () => {
     expect(getComputedStyle(table.parentElement).overflowX).toBe('auto');
   });
 
+  it('embeds a YouTube video from a yt block', () => {
+    const container = renderMarkdown(`${fence}yt\nhttps://youtu.be/dQw4w9WgXcQ\n${fence}`);
+
+    expect(container.querySelector('iframe').getAttribute('src'))
+      .toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    expect(container.querySelector('pre')).toBeNull();
+  });
+
+  it('keeps a yt block as code when it holds no YouTube address', () => {
+    const container = renderMarkdown(`${fence}yt\nhttps://example.com/watch?v=dQw4w9WgXcQ\n${fence}`);
+
+    expect(container.querySelector('iframe')).toBeNull();
+    expect(container.querySelector('pre')).not.toBeNull();
+  });
+
   it('keeps a code block as written, in a box of its own that scrolls sideways', () => {
     const container = renderMarkdown(`${fence}\nline one\n  line two\n${fence}`);
 
