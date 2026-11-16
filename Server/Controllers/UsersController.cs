@@ -18,6 +18,8 @@ public class UsersController(DiscordClient discord, UserAccessor userAccessor) :
     [HttpGet("me")]
     public ActionResult<CurrentUser> GetCurrent()
     {
+        // The auth cookie slides with use, so the hint does too.
+        SignedInHint.Set(Response);
         return SignedInUser;
     }
 
