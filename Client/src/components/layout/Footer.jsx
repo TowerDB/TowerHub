@@ -27,7 +27,6 @@ const sections = [
     links: [
       { label: 'Contact', href: 'mailto:support@towerhub.io', isEmail: true },
       { label: 'Discord', href: 'https://discord.gg/XxHMzADqUE' },
-      { label: 'Support Us', href: 'https://www.patreon.com/cw/TowerHub' },
       { label: 'Privacy Policy', to: '/privacy' },
     ],
   },
