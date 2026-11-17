@@ -1,6 +1,7 @@
 import { Box, Container } from '@mui/material';
 import { Outlet, useLocation } from 'react-router';
 import towerBackground from '../../assets/TowerBackground.webp';
+import towerBackgroundDesktop from '../../assets/TowerBackgroundDesktop.webp';
 import { useScrollToTop } from '../../utilities/hooks/useScrollToTop';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { Footer } from './Footer';
@@ -39,7 +40,7 @@ function getStyles(theme) {
       top: theme.tokens.layout.backdropOffset,
       zIndex: -1,
       pointerEvents: 'none',
-      backgroundImage: `url(${towerBackground})`,
+      backgroundImage: { xs: `url(${towerBackground})`, md: `url(${towerBackgroundDesktop})` },
       backgroundSize: 'cover',
       backgroundPosition: 'center top',
       opacity: theme.tokens.layout.backdropOpacity,
