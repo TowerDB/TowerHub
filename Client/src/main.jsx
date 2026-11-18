@@ -6,7 +6,8 @@ import { routes } from './routes';
 
 const router = createBrowserRouter(routes);
 
-// A deploy replaces the hashed chunks an open tab still points at, so reload once to get the new ones.
+// A deploy replaces the hashed chunks an open tab still points at, so reload once to get the new
+// ones.
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
 

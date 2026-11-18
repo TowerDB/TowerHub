@@ -51,6 +51,6 @@ describe('applyFormat', () => {
     const result = applyFormat('', selecting(0, 0), formats.video);
 
     expect(result.text.slice(result.selectionStart, result.selectionEnd))
-      .toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+      .toBe(formats.video.placeholder);
   });
 });
