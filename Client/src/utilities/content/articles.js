@@ -2,4 +2,4 @@
 export const maxTitleLength = 60;
 export const maxSummaryLength = 300;
 
-export const markdownHint = 'Markdown. The reference below shows what you can use.';
+export const markdownHint = 'Supports Markdown. Use the Formatting card to style it.';

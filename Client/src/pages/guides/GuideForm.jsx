@@ -82,6 +82,7 @@ export function GuideForm({ guide, category, subcategory, onSaved, onDraftSaved,
           template && cloneElement(template.Template, { key: template.value })
         }
         onInsertEmbed={form.insertEmbed}
+        onFormat={form.formatBody}
         onSave={publish}
         onSaveDraft={guide?.isPublished ? undefined : saveDraft}
         onCancel={onCancel}

@@ -30,6 +30,7 @@ export function NewsForm({ article, onSaved, onCancel }) {
         }
         Body={<NewsBody />}
         onInsertEmbed={form.insertEmbed}
+        onFormat={form.formatBody}
         onSave={save}
         onCancel={onCancel}
       />
@@ -46,7 +47,7 @@ function NewsBody() {
       label="Body"
       fullWidth
       multiline
-      minRows={12}
+      maxRows={12}
       slotProps={{ inputLabel: { shrink: true } }}
     />
   );

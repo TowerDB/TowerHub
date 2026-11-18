@@ -133,6 +133,7 @@ export function BuildForm({ build, onSaved, onCancel }) {
         }
         Body={<BuildSummary />}
         onInsertEmbed={form.insertEmbed}
+        onFormat={form.formatBody}
         onSave={save}
         onCancel={onCancel}
       />
@@ -155,7 +156,7 @@ function BuildSummary() {
       label="Summary"
       fullWidth
       multiline
-      minRows={12}
+      maxRows={12}
       slotProps={{ inputLabel: { shrink: true }, htmlInput: { maxLength: maxSummaryLength } }}
     />
   );

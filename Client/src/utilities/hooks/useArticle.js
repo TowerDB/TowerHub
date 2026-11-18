@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { joinSections, splitSections } from '../content/guideSections';
+import { applyFormat } from '../content/formatting';
 import { insertEmbed } from '../content/links';
 import { getRichMarkdownError } from '../content/markdown';
 
@@ -45,6 +46,7 @@ export function useArticle(article, { sectionTitles, isRestricted = false } = {}
   const [sections, setSections] = useState([]);
   const [refusedSave, setRefusedSave] = useState(null);
   const [focusRequest, setFocusRequest] = useState(null);
+  const [selectionRequest, setSelectionRequest] = useState(null);
   const focusedRef = useRef(null);
   const texts = Object.fromEntries(sections.map((section) => (
     [section.name, sanitize(section, values)]
@@ -94,22 +96,47 @@ export function useArticle(article, { sectionTitles, isRestricted = false } = {}
     setRefusedSave(null);
   }
 
+  // The body section last focused, or else the first, with the input to read its cursor from.
+  function getTarget() {
+    const focused = bodySections.find(({ name }) => name === focusedRef.current?.name);
+
+    return { ...(focused ?? bodySections[0]), input: focused && focusedRef.current.input };
+  }
+
   // Into the body section last focused, at its cursor, or else the end of the first. A link that
   // wouldn't fit the section's limit isn't inserted, as cutting it short would break it. The kind
   // is item, mechanic, ability or build.
   function insertEmbedded(kind, slug) {
-    const focused = bodySections.find(({ name }) => name === focusedRef.current?.name);
-    const { name, maxLength } = focused ?? bodySections[0];
-    const text = insertEmbed(
-      values[name] ?? '',
-      focused && focusedRef.current.input,
-      `@${kind}:${slug}`,
-    );
+    const { name, maxLength, input } = getTarget();
+    const text = insertEmbed(values[name] ?? '', input, `@${kind}:${slug}`);
 
     if (!(text.length > maxLength)) {
       change(name, text);
     }
   }
+
+  // A toolbar format, at the cursor of the same section, which keeps the cursor or selection it
+  // leaves. Left out when it wouldn't fit the limit.
+  function formatBody(format) {
+    const { name, maxLength, input, inputRef } = getTarget();
+    const result = applyFormat(values[name] ?? '', input, format);
+
+    if (!(result.text.length > maxLength)) {
+      change(name, result.text);
+      setSelectionRequest({ input: input ?? inputRef.current, ...result });
+    }
+  }
+
+  // After the render that holds the new text, so the selection fits it.
+  useEffect(() => {
+    if (selectionRequest?.input) {
+      selectionRequest.input.focus();
+      selectionRequest.input.setSelectionRange(
+        selectionRequest.selectionStart,
+        selectionRequest.selectionEnd,
+      );
+    }
+  }, [selectionRequest]);
 
   // After the render that shows why, so the input is visible to take focus.
   useEffect(() => {
@@ -138,6 +165,7 @@ export function useArticle(article, { sectionTitles, isRestricted = false } = {}
     recordLatestFocus,
     clearBody,
     insertEmbed: insertEmbedded,
+    formatBody,
     validate,
   };
 }
