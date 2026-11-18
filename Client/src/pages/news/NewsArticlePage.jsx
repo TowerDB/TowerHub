@@ -136,7 +136,7 @@ function getStyles(theme) {
       maxWidth: theme.tokens.layout.readingWidth,
       mx: 'auto',
     },
-    // The editor sets its own width, with room for the Markdown reference beside it.
+    // The editor sets its own width, with room for the formatting toolbar beside it.
     editing: {
       maxWidth: 'none',
       mx: 0,

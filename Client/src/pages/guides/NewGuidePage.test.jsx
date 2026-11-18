@@ -181,7 +181,7 @@ describe('NewGuidePage', () => {
       expect(field('Title')).toHaveValue('');
       expect(field('Summary')).toHaveValue('');
       expect(screen.queryByRole('textbox', { name: /^Body/ })).not.toBeInTheDocument();
-      expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Preview' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Cancel' })).not.toBeInTheDocument();
@@ -191,7 +191,7 @@ describe('NewGuidePage', () => {
     it('shows the rest once a kind is chosen', async () => {
       await renderFreeform();
 
-      expect(screen.getByRole('tab', { name: 'Write' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Preview' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Publish' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Save draft' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Cancel' })).toBeInTheDocument();
@@ -404,13 +404,13 @@ describe('NewGuidePage', () => {
       expect(field('Summary')).toBeInvalid();
     });
 
-    it('goes back to the Write tab to show what\'s missing', async () => {
+    it('goes back to the Preview box to show what\'s missing', async () => {
       await renderFreeform();
-      fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
       fireEvent.click(screen.getByRole('button', { name: 'Publish' }));
 
-      expect(screen.getByRole('tab', { name: 'Write' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByRole('button', { name: 'Preview' })).toBeInTheDocument();
       expect(field('Title')).toHaveFocus();
     });
 
@@ -432,17 +432,17 @@ describe('NewGuidePage', () => {
 
     function expectAllOffered() {
       expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
-      expect(screen.getByText(/^Link to another site/)).toBeInTheDocument();
-      expect(screen.getByText(/^Image, from a web address/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Off-site link' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Image' })).toBeInTheDocument();
     }
 
     it('keeps images and links to other sites out of the editor, but offers embeds', async () => {
       await renderFreeform();
 
       expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
-      expect(screen.queryByText(/^Link to another site/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/^Image, from a web address/)).not.toBeInTheDocument();
-      expect(screen.getByText('Link to a page on this site')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Off-site link' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Image' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'TowerHub link' })).toBeInTheDocument();
     });
 
     it('offers them to a creator', async () => {
@@ -493,7 +493,7 @@ describe('NewGuidePage', () => {
       fill('Body', `[Arkheron](${address})`);
 
       expect(field('Body')).toBeInvalid();
-      fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
       expect(screen.getByRole('link', { name: 'Arkheron' })).toHaveAttribute('href', href);
     });
@@ -518,7 +518,7 @@ describe('NewGuidePage', () => {
     await renderFreeform();
 
     expect(field('Summary')).toHaveAttribute('placeholder', 'Shown on the guide\'s card and under its title.');
-    expect(field('Body')).toHaveAttribute('placeholder', expect.stringMatching(/^Markdown\./));
+    expect(field('Body')).toHaveAttribute('placeholder', expect.stringMatching(/^Supports Markdown\./));
     expect(await picker('Subcategory')).toHaveAttribute('placeholder', 'Sets the sections you\'ll write');
     expect(screen.getByText('0/60')).toBeInTheDocument();
     expect(screen.getByText('0/300')).toBeInTheDocument();
@@ -536,7 +536,7 @@ describe('NewGuidePage', () => {
   it('says when there\'s nothing to preview yet', async () => {
     await renderFreeform();
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
     expect(screen.getByText('Nothing to preview yet.')).toBeInTheDocument();
   });
@@ -545,9 +545,9 @@ describe('NewGuidePage', () => {
     await renderFreeform();
     fill('Body', '## Opening\n\nUse **The Parliament**.');
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     expect(screen.getByRole('heading', { level: 3, name: 'Opening' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previewing' }));
 
     expect(field('Body')).toHaveValue('## Opening\n\nUse **The Parliament**.');
   });
@@ -556,10 +556,10 @@ describe('NewGuidePage', () => {
     await renderCommunityEternal();
     fillSection('Stay near the **shards**.  ');
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
     expect(screen.getByRole('heading', { level: 3, name: sectionTitle })).toBeInTheDocument();
     expect(screen.getByText('shards').tagName).toBe('STRONG');
-    fireEvent.click(screen.getByRole('tab', { name: 'Write' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Previewing' }));
 
     expect(field(sectionTitle)).toHaveValue('Stay near the **shards**.  ');
   });

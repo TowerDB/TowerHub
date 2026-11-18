@@ -222,7 +222,7 @@ describe('NewBuildPage', () => {
 
     await screen.findByRole('heading', { name: 'Publish a build' });
     fireEvent.change(screen.getByRole('textbox', { name: /^Summary/ }), { target: { value: '**Stay** hidden.' } });
-    fireEvent.click(screen.getByRole('tab', { name: 'Preview' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
     expect(screen.getByText('Stay').tagName).toBe('STRONG');
   });
@@ -251,9 +251,9 @@ describe('NewBuildPage', () => {
 
       await screen.findByRole('heading', { name: 'Publish a build' });
       expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
-      expect(screen.queryByText(/^Link to another site/)).not.toBeInTheDocument();
-      expect(screen.queryByText(/^Image, from a web address/)).not.toBeInTheDocument();
-      expect(screen.getByText('Link to a page on this site')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Off-site link' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Image' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'TowerHub link' })).toBeInTheDocument();
     });
 
     it.each(['Creator', 'Admin'])('offers them to a user with the role %s', async (role) => {
@@ -261,8 +261,8 @@ describe('NewBuildPage', () => {
 
       await screen.findByRole('heading', { name: 'Publish a build' });
       expect(screen.getByRole('heading', { name: 'Embed content' })).toBeInTheDocument();
-      expect(screen.getByText(/^Link to another site/)).toBeInTheDocument();
-      expect(screen.getByText(/^Image, from a web address/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Off-site link' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Image' })).toBeInTheDocument();
     });
 
     it('says what to remove, and sends nothing', async () => {
