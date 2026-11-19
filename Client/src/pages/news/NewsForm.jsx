@@ -47,7 +47,6 @@ function NewsBody() {
       label="Body"
       fullWidth
       multiline
-      maxRows={12}
       slotProps={{ inputLabel: { shrink: true } }}
     />
   );

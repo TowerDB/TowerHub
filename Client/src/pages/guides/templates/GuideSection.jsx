@@ -36,7 +36,6 @@ export function GuideSection({ title, maxLength = defaultMaxLength, hint, requir
         {...field}
         fullWidth
         multiline
-        maxRows={6}
         slotProps={{ htmlInput: { 'maxLength': maxLength, 'aria-label': title ?? 'Body' } }}
       />
     </Box>

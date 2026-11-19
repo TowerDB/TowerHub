@@ -156,7 +156,6 @@ function BuildSummary() {
       label="Summary"
       fullWidth
       multiline
-      maxRows={12}
       slotProps={{ inputLabel: { shrink: true }, htmlInput: { maxLength: maxSummaryLength } }}
     />
   );
