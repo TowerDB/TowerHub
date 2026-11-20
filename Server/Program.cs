@@ -111,7 +111,7 @@ if (!app.Environment.IsDevelopment())
 // changes), and sends its hits.
 const string contentSecurityPolicy = "default-src 'self'; script-src 'self' 'sha256-xaE5s6d8bNOR6VUjkCD1+TK2Oab44Ri2RVcPBgzInKg=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; "
     + "img-src 'self' data: https:; font-src 'self' data:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; "
-    + "connect-src 'self' https://www.googletagmanager.com https://www.google.com https://*.google-analytics.com https://*.analytics.google.com; object-src 'none'; "
+    + "connect-src 'self' https://www.googletagmanager.com https://*.google.com https://*.g.doubleclick.net https://*.google-analytics.com https://*.analytics.google.com; object-src 'none'; "
     + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 app.Use(async (context, next) =>
 {
