@@ -15,6 +15,16 @@ const article = {
   imageUrl: null,
 };
 
+const towerHubArticle = {
+  slug: 'welcome-to-towerhub',
+  category: 'News',
+  title: 'Welcome to TowerHub',
+  summary: 'Guides, builds and clips in one place.',
+  author: 'TowerHub Official',
+  publishedAt: '2026-10-20T09:00:00Z',
+  imageUrl: null,
+};
+
 const guide = {
   id: 1,
   title: 'Ravah 101',
@@ -56,18 +66,21 @@ function stubScreen(isDesktop) {
 }
 
 // The featured clip is null when no clip of last week's round got a like, which the API answers
-// with no content.
-function renderPage({ isDesktop = true, featured = clip } = {}) {
+// with no content. TowerHub's own news, the News category, takes its place, and `towerHubNews` is
+// what that category holds.
+function renderPage({ isDesktop = true, featured = clip, towerHubNews = [towerHubArticle] } = {}) {
   stubScreen(isDesktop);
   vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve(
     url === '/api/clips/featured'
       ? (featured ? Response.json(featured) : new Response(null, { status: 204 }))
       : Response.json(
-          url.startsWith('/api/news')
-            ? { items: [article], total: 1 }
-            : url.startsWith('/api/guides')
-              ? { items: [guide], total: 1 }
-              : { items: [build], total: 1 },
+          url === '/api/news?category=News&pageSize=1'
+            ? { items: towerHubNews, total: towerHubNews.length }
+            : url.startsWith('/api/news')
+              ? { items: [article], total: 1 }
+              : url.startsWith('/api/guides')
+                ? { items: [guide], total: 1 }
+                : { items: [build], total: 1 },
         ),
   )));
   render(
@@ -142,14 +155,25 @@ describe('HomePage', () => {
     expect(url.searchParams.get('muted')).toBe('true');
   });
 
-  it('leaves the player empty, with no submitter, until a clip has won', async () => {
+  it('shows TowerHub\'s latest news in place of the player until a clip has won', async () => {
     renderPage({ featured: null });
 
-    const section = screen.getByRole('region', { name: 'Featured clip' });
-    await vi.waitFor(() => expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument());
-    expect(within(section).queryByText(/Submitted by/)).not.toBeInTheDocument();
-    expect(within(section).queryByRole('link')).not.toBeInTheDocument();
-    expect(section.querySelector('iframe')).toBeNull();
+    const section = await screen.findByRole('region', { name: 'Latest from TowerHub' });
+    const card = (await within(section).findByRole('heading', { name: 'Welcome to TowerHub' })).closest('a');
+    expect(card).toHaveAttribute('href', '/news/welcome-to-towerhub');
+    expect(screen.queryByRole('region', { name: 'Featured clip' })).not.toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(fetch).toHaveBeenCalledWith('/api/news?category=News&pageSize=1', expect.anything());
+  });
+
+  it('shows neither the player nor a news card until a clip has won and TowerHub has posted', async () => {
+    renderPage({ featured: null, towerHubNews: [] });
+
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('region', { name: 'Featured clip' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Latest from TowerHub' })).not.toBeInTheDocument();
+    });
+    expect(fetch).toHaveBeenCalledWith('/api/news?category=News&pageSize=1', expect.anything());
   });
 
   it('links to install the Discord bot with its slash commands scope', () => {

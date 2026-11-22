@@ -11,13 +11,14 @@ export function ThumbnailCard({
   summary,
   isEager = false,
   backdropUrl,
+  ...rest
 }) {
   const theme = useTheme();
   const styles = getStyles(theme, Boolean(backdropUrl));
 
   return (
-    <Link component={RouterLink} to={to} underline="none" sx={styles.root}>
-      <Box sx={styles.frame}>
+    <Link component={RouterLink} to={to} underline="none" sx={[styles.root, rest.styles?.root]}>
+      <Box sx={[styles.frame, rest.styles?.frame]}>
         {
           // Backdrop gives us a way to use transparent cutouts without it looking bad
           backdropUrl && (
