@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CurrentUserProvider } from '../../components/providers/CurrentUserProvider';
@@ -7,7 +7,11 @@ import { ToastProvider } from '../../components/providers/ToastProvider';
 import { formatDate } from '../../utilities/content/date';
 import { ProfilePage } from './ProfilePage';
 
-const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://cdn.discordapp.com/avatars/80351110224678912/ravah.png', role: 'User' };
+const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://cdn.discordapp.com/avatars/80351110224678912/ravah.png', role: 'User', badge: null, badges: [] };
+const creatorBadge = { id: 2, name: 'Creator', description: 'This user is a TowerHub creator' };
+const bonfireBadge = { id: 3, name: 'Bonfire Studios', description: 'This user is a Bonfire Studios developer' };
+const withBoth = { ...ravah, badge: creatorBadge, badges: [creatorBadge, bonfireBadge] };
+const withCreator = { ...ravah, badge: creatorBadge, badges: [creatorBadge] };
 const newUser = { ...ravah, username: null };
 
 const guide = {
@@ -40,7 +44,7 @@ const build = {
 };
 
 // Answers /api/users/me with `me` (null for signed out), the lists with one guide and one build,
-// the user's drafts with `drafts`, and the username save with `save`.
+// the user's drafts with `drafts`, and a save of the username or the badge with `save`.
 function renderPage({ me = ravah, save = null, drafts = [] } = {}) {
   vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve(
     url === '/api/users/me'
@@ -173,5 +177,69 @@ describe('ProfilePage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+  });
+
+  it('offers no badge choice to a user who has earned none', async () => {
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Ravah' });
+    expect(screen.queryByRole('combobox', { name: 'My Badges' })).not.toBeInTheDocument();
+  });
+
+  it('shows the badge beside the user\'s name as chosen among those they\'ve earned', async () => {
+    renderPage({ me: withBoth });
+
+    expect(await screen.findByRole('combobox', { name: 'My Badges' })).toBeInTheDocument();
+    const input = screen.getByRole('combobox', { name: 'My Badges' });
+    expect(input).toHaveValue('Creator');
+    fireEvent.mouseDown(input);
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      'CreatorThis user is a TowerHub creator',
+      'Bonfire StudiosThis user is a Bonfire Studios developer',
+    ]);
+  });
+
+  it('shows the badge the user chooses, and saves it', async () => {
+    renderPage({
+      me: withBoth,
+      save: Response.json({ ...withBoth, badge: bonfireBadge }),
+    });
+
+    fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'My Badges' }));
+    fireEvent.click(screen.getByRole('option', { name: /Bonfire Studios/ }));
+
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue('Bonfire Studios'));
+    expect(fetch).toHaveBeenCalledWith('/api/users/me/badge', expect.objectContaining({
+      method: 'PUT',
+      body: JSON.stringify({ badgeId: 3 }),
+    }));
+  });
+
+  it('shows no badge when the user clears the choice', async () => {
+    renderPage({
+      me: withCreator,
+      save: Response.json({ ...withCreator, badge: null }),
+    });
+
+    await screen.findByRole('combobox', { name: 'My Badges' });
+    fireEvent.click(screen.getByTitle('Clear'));
+
+    await waitFor(() => expect(screen.getByRole('combobox')).toHaveValue(''));
+    expect(fetch).toHaveBeenCalledWith('/api/users/me/badge', expect.objectContaining({
+      body: JSON.stringify({ badgeId: null }),
+    }));
+  });
+
+  it('keeps the badge as it was, with a toast, when the choice can\'t be saved', async () => {
+    renderPage({
+      me: withBoth,
+      save: new Response(null, { status: 404 }),
+    });
+
+    fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'My Badges' }));
+    fireEvent.click(screen.getByRole('option', { name: /Bonfire Studios/ }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
+    expect(screen.getByRole('combobox')).toHaveValue('Creator');
   });
 });

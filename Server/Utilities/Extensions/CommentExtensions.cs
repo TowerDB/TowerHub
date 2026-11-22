@@ -26,7 +26,7 @@ public static class CommentExtensions
                 answered != null ? answered.Author.AvatarUrl : null,
                 comment.AuthorId,
                 comment.Author.Username,
-                comment.Author.UserRole,
+                comment.Author.DisplayedBadge.ToSummary(),
                 comment.Author.AvatarUrl,
                 comment.Body,
                 comment.PublishedAt,

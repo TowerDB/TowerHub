@@ -77,3 +77,40 @@ select 'Clips', clip."Id", null, clip."SubmitterId", clip."Title", count(*)::int
 from "ClipReports" report
 join "Clips" clip on clip."Id" = report."ClipId"
 group by clip."Id";
+
+-- Badges users earn and choose from to show beside their name. They're cosmetic and give no permissions, which stay on
+-- "Users"."UserRole". The client draws each badge's icon by its Id, so these ids are fixed: add new badges after them.
+create table "Badges" (
+  "Id" integer generated always as identity primary key,
+  "Name" text not null,
+  "Description" text not null -- the tooltip
+);
+
+create table "UserBadges" (
+  "UserId" integer not null references "Users" ("Id") on delete cascade,
+  "BadgeId" integer not null references "Badges" ("Id") on delete cascade,
+  primary key ("UserId", "BadgeId")
+);
+
+-- The badge a user shows, which has to be one they've earned. Taking the badge away clears it.
+alter table "Users" add column "DisplayedBadgeId" integer;
+alter table "Users" add constraint "UsersDisplayedBadgeIdForeignKey"
+  foreign key ("Id", "DisplayedBadgeId") references "UserBadges" ("UserId", "BadgeId") on delete set null ("DisplayedBadgeId");
+
+insert into "Badges" ("Name", "Description") values
+  ('Admin', 'This user is a TowerHub administrator'),
+  ('Creator', 'This user is a TowerHub creator'),
+  ('Bonfire Studios', 'This user is a Bonfire Studios developer');
+
+-- Admins and creators earn their badge, which they show until they pick another.
+insert into "UserBadges" ("UserId", "BadgeId")
+select users."Id", badge."Id"
+from "Users" users
+join "Badges" badge on badge."Name" = users."UserRole"::text
+where users."UserRole" in ('Admin', 'Creator');
+
+update "Users" users
+set "DisplayedBadgeId" = earned."BadgeId"
+from "UserBadges" earned
+join "Badges" badge on badge."Id" = earned."BadgeId"
+where earned."UserId" = users."Id" and badge."Name" = users."UserRole"::text;

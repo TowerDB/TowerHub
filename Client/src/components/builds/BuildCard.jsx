@@ -3,7 +3,7 @@ import { Link as RouterLink } from 'react-router';
 import { getItemIcon, getSetBonusIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../items/IconTile';
-import { RoleBadge } from '../users/RoleBadge';
+import { UserBadge } from '../users/UserBadge';
 
 export function BuildCard({ build, isEager = false }) {
   const theme = useTheme();
@@ -15,7 +15,7 @@ export function BuildCard({ build, isEager = false }) {
         <Typography variant="h5" component="h3" noWrap>{build.name}</Typography>
         <Typography variant="overline" component="p" noWrap>
           {build.author}
-          <RoleBadge role={build.authorRole} />
+          <UserBadge badge={build.authorBadge} />
         </Typography>
       </Box>
       <Box sx={styles.items}>

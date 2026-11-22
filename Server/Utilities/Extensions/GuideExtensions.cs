@@ -21,7 +21,7 @@ public static class GuideExtensions
             guide.Summary,
             // A guide can't be published until its author has a username, and a username is never removed.
             guide.Author.Username!,
-            guide.Author.UserRole,
+            guide.Author.DisplayedBadge.ToSummary(),
             guide.Category,
             guide.PublishedAt,
             guide.UpdatedAt,
@@ -39,7 +39,7 @@ public static class GuideExtensions
             guide.Summary,
             guide.AuthorId,
             guide.Author.Username!,
-            guide.Author.UserRole,
+            guide.Author.DisplayedBadge.ToSummary(),
             guide.Category,
             guide.Template,
             guide.IsPublished,

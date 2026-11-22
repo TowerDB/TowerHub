@@ -271,7 +271,7 @@ export const api = {
   },
 
   // Clip of the Week. Each clip is { id, title, platform, videoId, submitterId, submitter,
-  // submitterRole, likes }. Weeks turn over at midnight UTC at the end of Sunday.
+  // submitterBadge, likes }. Weeks turn over at midnight UTC at the end of Sunday.
   clips: {
     // The most liked clip of the round that closed last week, or null when none got a like.
     featured: (signal) => request('/api/clips/featured', {
@@ -338,6 +338,12 @@ export const api = {
       method: 'PUT',
       body: { username },
       expected: [409],
+    }),
+    // Shows one of the user's earned badges beside their name, or none for a null id. Resolves to
+    // the updated current user.
+    setBadge: (badgeId) => request('/api/users/me/badge', {
+      method: 'PUT',
+      body: { badgeId },
     }),
     // Admins only. Deletes nothing but what's asked for, all at once with the ban.
     ban: (id, { deleteCommentsAndRatings, deleteGuidesAndBuilds }) => request(`/api/users/${encodeURIComponent(id)}/ban`, {

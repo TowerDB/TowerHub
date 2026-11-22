@@ -1,7 +1,7 @@
 import { Alert, Avatar, Box, Skeleton, Typography } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { LoadingRegion } from '../skeletons/LoadingRegion';
-import { RoleBadge } from '../users/RoleBadge';
+import { UserBadge } from '../users/UserBadge';
 import { UsernameForm } from './UsernameForm';
 
 // A user page needs a username, so only the signed-in user can be without one, and they choose it
@@ -25,7 +25,7 @@ export function ProfileHeader({ user, children }) {
             ? (
                 <Typography variant="h1" sx={styles.username}>
                   {user.username}
-                  <RoleBadge role={user.role} sx={styles.badge} />
+                  <UserBadge badge={user.badge} sx={styles.badge} />
                 </Typography>
               )
             : <UsernameForm />
@@ -52,10 +52,11 @@ export function ProfileHeaderSkeleton() {
 function getStyles(theme) {
   return {
     root: {
-      display: 'flex',
+      display: 'grid',
       alignItems: 'center',
       gap: 2,
       width: '100%',
+      gridTemplateColumns: { xs: 'auto minmax(0, 1fr)', md: 'auto minmax(0, 1fr) auto' },
     },
     avatar: {
       flexShrink: 0,
@@ -64,8 +65,6 @@ function getStyles(theme) {
       border: `1px solid ${theme.tokens.colors.borderStrong}`,
     },
     identity: {
-      flex: 1,
-      minWidth: 0,
       display: 'flex',
       flexDirection: 'column',
       gap: 1,
@@ -73,18 +72,21 @@ function getStyles(theme) {
     username: {
       overflowWrap: 'anywhere',
     },
-    // The heading is much larger than the text the badge is sized for elsewhere.
+    // The heading is much larger than the text the badge is sized for elsewhere. The image badges
+    // are larger than the other icons by --badge-image-scale, which is less here than elsewhere.
     badge: {
-      ml: 1,
-      fontSize: '0.85em',
+      'ml': 1.5,
+      'fontSize': '0.7em',
+      '--badge-image-scale': 1.4,
     },
     // Only as wide as its message.
     banned: {
       alignSelf: 'flex-start',
     },
     actions: {
-      flexShrink: 0,
-      ml: 'auto',
+      gridColumn: { xs: '1 / -1', md: 'auto' },
+      justifySelf: 'end',
+      maxWidth: '100%',
     },
     usernameSkeleton: {
       typography: 'h1',

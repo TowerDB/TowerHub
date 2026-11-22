@@ -20,7 +20,7 @@ export function BuildHeader({ build, rating }) {
       </Box>
       <Typography variant="overline" component="p" sx={entrance(theme, 3)}>
         Created by:{' '}
-        <UserLink id={build.authorId} name={build.author} role={build.authorRole} />
+        <UserLink id={build.authorId} name={build.author} badge={build.authorBadge} />
       </Typography>
       <Box sx={[styles.tagRow, entrance(theme, 4)]}>
         {

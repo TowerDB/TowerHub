@@ -1,5 +1,6 @@
 import { Box } from '@mui/material';
 import { PageMeta } from '../../components/layout/PageMeta';
+import { BadgePicker } from '../../components/profile/BadgePicker';
 import { ProfileHeader } from '../../components/profile/ProfileHeader';
 import { UserFeeds } from '../../components/profile/UserFeeds';
 import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
@@ -15,7 +16,9 @@ export function ProfilePage() {
       {
         user && (
           <>
-            <ProfileHeader user={user} />
+            <ProfileHeader user={user}>
+              <BadgePicker />
+            </ProfileHeader>
             {/* Publishing needs a username, so without one there's nothing to show. */}
             {user.username && <UserFeeds username={user.username} isMine />}
           </>

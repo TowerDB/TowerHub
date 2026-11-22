@@ -50,7 +50,7 @@ function ClipTitle({ clip, isLoading }) {
               <UserLink
                 id={clip.submitterId}
                 name={clip.submitter}
-                role={clip.submitterRole}
+                badge={clip.submitterBadge}
               />
             </Typography>
           )

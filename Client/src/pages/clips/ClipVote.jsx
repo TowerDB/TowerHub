@@ -146,7 +146,7 @@ function ClipFooter({ clip, onDequeue }) {
             <UserLink
               id={clip.submitterId}
               name={clip.submitter}
-              role={clip.submitterRole}
+              badge={clip.submitterBadge}
             />
           </Typography>
         </Box>

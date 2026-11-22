@@ -9,7 +9,7 @@ namespace Tower.Server.Models.Responses;
 /// <param name="ReplyToAuthor">The username of the author of the comment this answers. Null with ReplyToAuthorId.</param>
 /// <param name="ReplyToAvatarUrl">Null with ReplyToAuthorId, or when that author is one of TowerHub's own accounts.</param>
 /// <param name="Author">The author's username.</param>
-/// <param name="AuthorRole">Shown beside the author's name.</param>
+/// <param name="AuthorBadge">Shown beside the author's name.</param>
 /// <param name="AvatarUrl">On Discord's image servers, or Steam's until a user from then signs in again. Null for TowerHub's own accounts.</param>
 /// <param name="Body">Plain text.</param>
 /// <param name="UpdatedAt">Null until the comment is edited.</param>
@@ -24,7 +24,7 @@ public record CommentDetails(
     string? ReplyToAvatarUrl,
     int AuthorId,
     string? Author,
-    Role AuthorRole,
+    BadgeSummary? AuthorBadge,
     string? AvatarUrl,
     string Body,
     DateTimeOffset PublishedAt,

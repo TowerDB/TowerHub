@@ -69,7 +69,7 @@ function ClipStandingResult({ standing, rank }) {
           <UserLink
             id={standing.submitterId}
             name={standing.submitter}
-            role={standing.submitterRole}
+            badge={standing.submitterBadge}
           />
         </Typography>
       </Box>

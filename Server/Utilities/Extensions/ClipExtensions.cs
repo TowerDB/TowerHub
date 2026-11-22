@@ -15,7 +15,7 @@ public static class ClipExtensions
             clip.VideoId,
             clip.SubmitterId,
             clip.Submitter.Username!,
-            clip.Submitter.UserRole));
+            clip.Submitter.DisplayedBadge.ToSummary()));
     }
 
     /// <summary>Most liked first, and the earliest submitted first among those tied. Dislikes count for nothing.</summary>

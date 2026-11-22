@@ -1,4 +1,4 @@
-import { RoleBadge } from '../../components/users/RoleBadge';
+import { UserBadge } from '../../components/users/UserBadge';
 import { formatDate } from './date';
 import { getGuideThumbnail } from './guideThumbnails';
 
@@ -10,7 +10,7 @@ export function getGuideCard(guide, isDraft = false) {
     imageUrl: getGuideThumbnail(guide.thumbnail),
     overline: isDraft
       ? `Draft - ${formatDate(guide.updatedAt ?? guide.publishedAt)}`
-      : <>{guide.author}<RoleBadge role={guide.authorRole} />{` - ${formatDate(guide.publishedAt)}`}</>,
+      : <>{guide.author}<UserBadge badge={guide.authorBadge} />{` - ${formatDate(guide.publishedAt)}`}</>,
     title: guide.title,
     summary: guide.summary,
   };

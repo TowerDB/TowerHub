@@ -83,7 +83,7 @@ public class ClipsTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-            Assert.That(submission, Is.EqualTo(new ClipSummary(stored.Id, "Locked In", ClipPlatform.YouTube, "dQw4w9WgXcQ", ravah.Id, "Ravah", Role.Creator)));
+            Assert.That(submission, Is.EqualTo(new ClipSummary(stored.Id, "Locked In", ClipPlatform.YouTube, "dQw4w9WgXcQ", ravah.Id, "Ravah", null)));
             Assert.That(stored.Week, Is.EqualTo(CurrentWeek));
         }
     }

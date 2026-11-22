@@ -46,9 +46,15 @@ export function CurrentUserProvider({ children }) {
     }
   }, [setUser]);
 
+  // Shows the earned badge beside the user's name, or none for a null id. Throws if it can't be
+  // saved.
+  const saveBadge = useCallback(async (badgeId) => {
+    setUser(await api.users.setBadge(badgeId));
+  }, [setUser]);
+
   const value = useMemo(
-    () => ({ user, isLoading, signOut, saveUsername }),
-    [user, isLoading, signOut, saveUsername],
+    () => ({ user, isLoading, signOut, saveUsername, saveBadge }),
+    [user, isLoading, signOut, saveUsername, saveBadge],
   );
 
   return <CurrentUserContext value={value}>{children}</CurrentUserContext>;

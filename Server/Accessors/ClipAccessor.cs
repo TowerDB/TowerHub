@@ -42,7 +42,7 @@ public class ClipAccessor(TowerDbContext db, ClipCache clipCache, TimeProvider t
             return null;
         }
 
-        return new ClipSummary(winner.Id, winner.Title, winner.Platform, winner.VideoId, winner.SubmitterId, winner.Submitter, winner.SubmitterRole);
+        return new ClipSummary(winner.Id, winner.Title, winner.Platform, winner.VideoId, winner.SubmitterId, winner.Submitter, winner.SubmitterBadge);
     }
 
     /// <summary>The top of the round that closed last week, most liked first.</summary>
@@ -66,7 +66,7 @@ public class ClipAccessor(TowerDbContext db, ClipCache clipCache, TimeProvider t
                 clip.VideoId,
                 clip.SubmitterId,
                 clip.Submitter.Username!,
-                clip.Submitter.UserRole,
+                clip.Submitter.DisplayedBadge.ToSummary(),
                 clip.Ratings.Count(rating => rating.IsLiked)))
             .ToListAsync(cancellationToken);
 

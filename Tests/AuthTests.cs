@@ -276,7 +276,7 @@ public class AuthTests
 
         UserProfile? profile = await client.GetFromJsonAsync<UserProfile>($"/api/users/{id}", Json);
 
-        Assert.That(profile, Is.EqualTo(new UserProfile(id, "Ravah", Role.User, FakeDiscord.RavahAvatarUrl, false, false)));
+        Assert.That(profile, Is.EqualTo(new UserProfile(id, "Ravah", null, FakeDiscord.RavahAvatarUrl, false, false)));
     }
 
     [Test]

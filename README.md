@@ -218,6 +218,7 @@ Game data is stored as history, not as a single current state:
 - **Builds:** any user with a username can publish. The same own/admin edit rules apply.
 - Banned users can't write either.
 - **Bans:** an admin bans from the user's page (`POST /api/users/{id}/ban`), optionally deleting their comments and ratings and/or their guides, builds and clips, all in one transaction. Admins and TowerHub's own accounts can't be banned. There's no unban yet; clear `Users.IsBanned` by hand.
+- **Badges:** cosmetic icons with a tooltip, earned and chosen from the profile page to show beside a username. Admin, Creator and Bonfire Studios are badges. They give no permissions, and there's no automatic earning yet: award one with an `insert into "UserBadges"`.
 - TowerHub Official and Arkheron Official are accounts created by `V1__Initial.sql`, with made-up Discord IDs (1 and 2), so no one can sign in to them.
 
 ### Client structure

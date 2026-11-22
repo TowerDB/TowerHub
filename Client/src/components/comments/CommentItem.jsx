@@ -63,7 +63,7 @@ export function CommentItem({
       />
       <Stack sx={styles.content}>
         <Typography variant="overline" component="p" sx={styles.meta}>
-          <UserLink id={comment.authorId} name={comment.author} role={comment.authorRole} />
+          <UserLink id={comment.authorId} name={comment.author} badge={comment.authorBadge} />
           <Box component="span" aria-hidden="true" sx={styles.divider}>|</Box>
           <Box component="span" sx={styles.date}>
             <time dateTime={toIsoDate(comment.publishedAt)}>
