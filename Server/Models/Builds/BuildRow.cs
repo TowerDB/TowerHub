@@ -1,4 +1,5 @@
 using Tower.Server.Enums;
+using Tower.Server.Models.Responses;
 
 namespace Tower.Server.Models.Builds;
 
@@ -10,7 +11,7 @@ public record BuildRow(
     string Slug,
     int AuthorId,
     string Author,
-    Role AuthorRole,
+    BadgeSummary? AuthorBadge,
     string Name,
     string Summary,
     int PatchId,

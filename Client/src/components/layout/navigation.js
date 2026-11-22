@@ -143,6 +143,11 @@ export const navigationLinks = [
         title: 'Community & Resources',
         links: [
           {
+            label: 'Clip of the Week',
+            to: '/clips',
+            icon: null,
+          },
+          {
             label: 'Creator Kit',
             to: 'TBD',
             icon: null,

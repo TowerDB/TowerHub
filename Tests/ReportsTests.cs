@@ -21,8 +21,8 @@ namespace Tower.Server.Tests;
 
 public class ReportsTests
 {
-    /// <summary>A guide, build or comment a test can report, with what the feed should say about it.</summary>
-    private record Reportable(ReportTarget Target, int Id, string? Slug, int? CommentTargetId, string Text);
+    /// <summary>A guide, build, comment or clip a test can report, with what the feed should say about it.</summary>
+    private record Reportable(ReportTarget Target, int Id, string? Slug, int? CommentTargetId, string Text, ClipPlatform? Platform = null, string? VideoId = null);
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -72,6 +72,7 @@ public class ReportsTests
     [TestCase(ReportTarget.NewsComments)]
     [TestCase(ReportTarget.GuideComments)]
     [TestCase(ReportTarget.BuildComments)]
+    [TestCase(ReportTarget.Clips)]
     public async Task Post_ReportsTheTarget_AndTheFeedListsItWithItsAuthor(ReportTarget target)
     {
         User author = await AddUserAsync("Ravah");
@@ -88,7 +89,7 @@ public class ReportsTests
             Assert.That(feed?.Total, Is.EqualTo(1));
             Assert.That(feed?.Items.Select(item => item with { LastReportedAt = default }), Is.EqualTo(new[]
             {
-                new ReportedContent(target, reported.Id, reported.Slug, reported.CommentTargetId, author.Id, "Ravah", null, reported.Text, 1, default),
+                ExpectedContent(reported, author),
             }));
             Assert.That(feed?.Items[0].LastReportedAt, Is.EqualTo(_factory.Clock.GetUtcNow()).Within(TimeSpan.FromMinutes(1)));
         }
@@ -201,6 +202,7 @@ public class ReportsTests
     [TestCase(ReportTarget.Guides)]
     [TestCase(ReportTarget.Builds)]
     [TestCase(ReportTarget.GuideComments)]
+    [TestCase(ReportTarget.Clips)]
     public async Task Post_Returns404_ForTheAuthorsOwnWork(ReportTarget target)
     {
         User author = await AddUserAsync("Ravah");
@@ -217,6 +219,7 @@ public class ReportsTests
     [TestCase(ReportTarget.NewsComments)]
     [TestCase(ReportTarget.GuideComments)]
     [TestCase(ReportTarget.BuildComments)]
+    [TestCase(ReportTarget.Clips)]
     public async Task Post_Returns404_ForAnUnknownTarget(ReportTarget target)
     {
         using HttpClient client = CreateClient(await AddUserAsync("Vaton"));
@@ -224,6 +227,28 @@ public class ReportsTests
         using HttpResponseMessage response = await client.PostAsync(Url(new Reportable(target, 999999, null, null, "")), null);
 
         Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+    }
+
+    [Test]
+    public async Task Post_Returns404_ForAClipSubmittedThisWeek_WhichOnlyItsSubmitterHasSeen()
+    {
+        Reportable clip = await AddTargetAsync(ReportTarget.Clips, await AddUserAsync("Ravah"));
+        using (IServiceScope scope = _factory.Services.CreateScope())
+        {
+            TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+            await db.Clips.Where(candidate => candidate.Id == clip.Id)
+                .ExecuteUpdateAsync(set => set.SetProperty(candidate => candidate.Week, ClipWeek.Current(_factory.Clock.GetUtcNow())));
+        }
+
+        using HttpClient client = CreateClient(await AddUserAsync("Vaton"));
+
+        using HttpResponseMessage response = await client.PostAsync(Url(clip), null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(await CountReportsAsync(), Is.Zero);
+        }
     }
 
     [Test]
@@ -365,12 +390,27 @@ public class ReportsTests
         return user;
     }
 
-    // Saved straight to the database. A comment goes on an article, guide or build of the same author's.
+    // Saved straight to the database. A comment goes on an article, guide or build of the same author's, and a clip is in the
+    // round being voted on.
     private async Task<Reportable> AddTargetAsync(ReportTarget target, User author)
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
-        if (target == ReportTarget.Guides || target == ReportTarget.GuideComments)
+        if (target == ReportTarget.Clips)
+        {
+            Clip clip = new Clip
+            {
+                SubmitterId = author.Id,
+                Title = "Locked In",
+                Platform = ClipPlatform.Twitch,
+                VideoId = Guid.NewGuid().ToString("N"),
+                Week = ClipWeek.Before(ClipWeek.Current(_factory.Clock.GetUtcNow())),
+            };
+            db.Clips.Add(clip);
+            await db.SaveChangesAsync();
+            return new Reportable(target, clip.Id, null, null, clip.Title, clip.Platform, clip.VideoId);
+        }
+        else if (target == ReportTarget.Guides || target == ReportTarget.GuideComments)
         {
             Guide guide = new Guide { Slug = Guid.NewGuid().ToString(), AuthorId = author.Id, Title = "Guide", Summary = "Summary", Body = "Body", PublishedAt = Morning };
             db.Guides.Add(guide);
@@ -426,6 +466,55 @@ public class ReportsTests
         db.Add(comment);
         await db.SaveChangesAsync();
         return new Reportable(target, comment.Id, null, commentTargetId, comment.Body);
+    }
+
+    // What the feed says about a target reported once, with its time left at the default.
+    private static ReportedContent ExpectedContent(Reportable reported, User author)
+    {
+        switch (reported.Target)
+        {
+            case ReportTarget.Guides:
+            case ReportTarget.Builds:
+                return new ReportedPage
+                {
+                    Target = reported.Target,
+                    Id = reported.Id,
+                    AuthorId = author.Id,
+                    Author = author.Username,
+                    AvatarUrl = null,
+                    Text = reported.Text,
+                    ReportCount = 1,
+                    LastReportedAt = default,
+                    Slug = reported.Slug!,
+                };
+            case ReportTarget.Clips:
+                return new ReportedClip
+                {
+                    Target = reported.Target,
+                    Id = reported.Id,
+                    AuthorId = author.Id,
+                    Author = author.Username,
+                    AvatarUrl = null,
+                    Text = reported.Text,
+                    ReportCount = 1,
+                    LastReportedAt = default,
+                    Platform = reported.Platform!.Value,
+                    VideoId = reported.VideoId!,
+                };
+            default:
+                return new ReportedComment
+                {
+                    Target = reported.Target,
+                    Id = reported.Id,
+                    AuthorId = author.Id,
+                    Author = author.Username,
+                    AvatarUrl = null,
+                    Text = reported.Text,
+                    ReportCount = 1,
+                    LastReportedAt = default,
+                    CommentTargetId = reported.CommentTargetId!.Value,
+                };
+        }
     }
 
     // Signed in as the user, with the cookie the app would set for them, or signed out.

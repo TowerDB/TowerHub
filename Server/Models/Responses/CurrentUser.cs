@@ -9,8 +9,10 @@ namespace Tower.Server.Models.Responses;
 /// ratings and reports need no more than not being banned, so they check <see cref="IsBanned"/> itself.
 /// </summary>
 /// <param name="Username">Null until the user chooses one.</param>
+/// <param name="Badge">The badge they show beside their name, if any.</param>
+/// <param name="Badges">Every badge they have earned, in the order of their ids, to choose the one to show from.</param>
 /// <param name="AvatarUrl">On Discord's image servers, or Steam's until a user from then signs in again. Null for TowerHub's own accounts.</param>
-public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role, bool IsBanned)
+public record CurrentUser(int Id, string? Username, string? AvatarUrl, Role Role, BadgeSummary? Badge, List<BadgeSummary> Badges, bool IsBanned)
 {
     /// <summary>
     /// An admin who isn't banned: they post TowerHub's own news (as TowerHub Official, so no username is needed), review

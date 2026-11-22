@@ -4,7 +4,7 @@ namespace Tower.Server.Models.Responses;
 
 /// <summary>A whole guide.</summary>
 /// <param name="Author">The author's username.</param>
-/// <param name="AuthorRole">Shown beside the author's name.</param>
+/// <param name="AuthorBadge">Shown beside the author's name.</param>
 /// <param name="IsPublished">False for a draft, which only its author gets.</param>
 /// <param name="PublishedAt">When a draft was started, until it's published.</param>
 /// <param name="UpdatedAt">Null until the guide is edited.</param>
@@ -20,7 +20,7 @@ public record GuideDetails(
     string Summary,
     int AuthorId,
     string Author,
-    Role AuthorRole,
+    BadgeSummary? AuthorBadge,
     GuideCategory Category,
     string Template,
     bool IsPublished,

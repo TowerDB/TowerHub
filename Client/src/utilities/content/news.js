@@ -1,6 +1,6 @@
 import fallbackImage from '../../assets/artwork/fallback.webp';
 import towerNews from '../../assets/TowerNews.webp';
-import { formatDate } from './date';
+import { formatDate, formatShortDate } from './date';
 import { sortOptions } from './sort';
 
 // The account the API publishes TowerHub's own articles under.
@@ -23,12 +23,14 @@ export function getCoverImage(article) {
 // News has no ratings, so it has no top.
 export const newsSorts = sortOptions.filter((option) => option.value !== 'top');
 
-// A ThumbnailCard's props for the article.
-export function getNewsCard(article) {
+// A ThumbnailCard's props for the article. The compact card is too narrow for the year.
+export function getNewsCard(article, kind) {
+  const date = kind === 'compact' ? formatShortDate(article.publishedAt) : formatDate(article.publishedAt);
+
   return {
     to: `/news/${article.slug}`,
     imageUrl: article.imageUrl || (article.author === towerHubOfficial ? towerNews : undefined),
-    overline: `${categories[article.category]} - ${formatDate(article.publishedAt)}`,
+    overline: `${categories[article.category]} - ${date}`,
     title: article.title,
     summary: article.summary,
   };

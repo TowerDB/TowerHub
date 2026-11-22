@@ -31,10 +31,12 @@ builder.Services.AddDbContext<TowerDbContext>((services, options) => options.Use
         .MapEnum<Role>("Role", nameTranslator: keepNames)
         .MapEnum<NewsCategory>("NewsCategory", nameTranslator: keepNames)
         .MapEnum<GuideCategory>("GuideCategory", nameTranslator: keepNames)
-        .MapEnum<Tag>("Tag", nameTranslator: keepNames)));
+        .MapEnum<Tag>("Tag", nameTranslator: keepNames)
+        .MapEnum<ClipPlatform>("ClipPlatform", nameTranslator: keepNames)));
 
 builder.Services.AddScoped<HistoryAccessor>();
 builder.Services.AddScoped<BuildAccessor>();
+builder.Services.AddScoped<ClipAccessor>();
 builder.Services.AddScoped<CommentAccessor>();
 builder.Services.AddScoped<EternalAccessor>();
 builder.Services.AddScoped<GuideAccessor>();
@@ -52,6 +54,7 @@ builder.Services.AddSingleton<GameDataCache>();
 builder.Services.AddSingleton<NewsCache>();
 builder.Services.AddSingleton<BuildCache>();
 builder.Services.AddSingleton<GuideCache>();
+builder.Services.AddSingleton<ClipCache>();
 builder.Services.AddSingleton<SitemapCache>();
 builder.Services.AddSingleton<ClientPageRenderer>();
 builder.Services.AddScoped<ClientPageResolver>();
@@ -106,11 +109,12 @@ if (!app.Environment.IsDevelopment())
 // frame-ancestors (with X-Frame-Options for old browsers) stops another site framing this one to trick a signed-in
 // admin into clicking Ban or Dismiss. Scripts come only from this site; styles allow inline because MUI injects them.
 // Images allow any https address, since users link images in Markdown, and data: for the small files Vite inlines.
-// Media allows blob: because the eternal page plays videos from object URLs. Frames allow only YouTube's player.
+// Media allows blob: because the eternal page plays videos from object URLs. Frames allow only the players of the platforms
+// ClipLinks reads: YouTube's, Twitch's clip player and Medal's.
 // Google Analytics loads from the one inline script in index.html, allowed by its hash (recompute it when that script
 // changes), and sends its hits.
 const string contentSecurityPolicy = "default-src 'self'; script-src 'self' 'sha256-xaE5s6d8bNOR6VUjkCD1+TK2Oab44Ri2RVcPBgzInKg=' https://www.googletagmanager.com; style-src 'self' 'unsafe-inline'; "
-    + "img-src 'self' data: https:; font-src 'self' data:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; "
+    + "img-src 'self' data: https:; font-src 'self' data:; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com https://clips.twitch.tv https://medal.tv; "
     + "connect-src 'self' https://www.googletagmanager.com https://*.google.com https://*.g.doubleclick.net https://*.google-analytics.com https://*.analytics.google.com; object-src 'none'; "
     + "base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 app.Use(async (context, next) =>

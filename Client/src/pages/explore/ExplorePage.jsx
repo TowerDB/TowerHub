@@ -2,6 +2,7 @@ import { Box } from '@mui/material';
 import conceptArt1 from '../../assets/artwork/concept-art-1.webp';
 import conceptArt3 from '../../assets/artwork/concept-art-3.webp';
 import gameplay2 from '../../assets/artwork/gameplay-2.webp';
+import gameplay3 from '../../assets/artwork/gameplay-3.webp';
 import mapFloor1 from '../../assets/map/Map_Floor1.webp';
 import remnants from '../../assets/monsters/Remnants.webp';
 import { ThumbnailCard } from '../../components/cards/ThumbnailCard';
@@ -28,6 +29,16 @@ export function ExplorePage() {
             isEager
           />
         </Box>
+        <Box component="li" sx={styles.card(3)}>
+          <ThumbnailCard
+            to="/explore/monsters"
+            imageUrl={remnants}
+            backdropUrl={conceptArt1}
+            title="Monsters"
+            summary="Meet the monsters that roam the tower."
+            isEager
+          />
+        </Box>
         <Box component="li" sx={styles.card(1)}>
           <ThumbnailCard
             to="/explore/maps"
@@ -46,13 +57,12 @@ export function ExplorePage() {
             isEager
           />
         </Box>
-        <Box component="li" sx={styles.card(3)}>
+        <Box component="li" sx={styles.card(4)}>
           <ThumbnailCard
-            to="/explore/monsters"
-            imageUrl={remnants}
-            backdropUrl={conceptArt1}
-            title="Monsters"
-            summary="Meet the monsters that roam the tower."
+            to="/clips"
+            imageUrl={gameplay3}
+            title="Clip of the Week"
+            summary="Vote on the community's best clips, and submit your own."
             isEager
           />
         </Box>
@@ -63,7 +73,7 @@ export function ExplorePage() {
 
 function getStyles(theme) {
   return {
-    // Stacked on phones, two across on tablets and all four in a row on wider screens.
+    // Stacked on phones, two across on tablets and four to a row on wider screens.
     grid: {
       display: 'grid',
       gridTemplateColumns: {

@@ -1,13 +1,15 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-// Asks before something that can't be undone. While isLoading, both buttons are disabled. Children,
-// such as options for the action, go under the message.
+// Asks before something that can't be undone, in red unless `confirmColor` says otherwise. While
+// isLoading, both buttons are disabled. Children, such as options for the action, go under the
+// message.
 export function ConfirmDialog({
   open,
   title,
   message,
   confirmLabel = 'Delete',
+  confirmColor = 'error',
   isLoading = false,
   onConfirm,
   onCancel,
@@ -28,7 +30,7 @@ export function ConfirmDialog({
         <Button
           onClick={onConfirm}
           variant="contained"
-          color="error"
+          color={confirmColor}
           loading={isLoading}
           sx={styles.button}
         >

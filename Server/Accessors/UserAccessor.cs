@@ -12,7 +12,7 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache buildCache)
+public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache buildCache, ClipCache clipCache)
 {
     private static readonly HashSet<string> ReservedUsernames =
     [
@@ -30,7 +30,14 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     {
         return await db.Users.AsNoTracking()
             .Where(user => user.Id == id)
-            .Select(user => new CurrentUser(user.Id, user.Username, user.AvatarUrl, user.UserRole, user.IsBanned))
+            .Select(user => new CurrentUser(
+                user.Id,
+                user.Username,
+                user.AvatarUrl,
+                user.UserRole,
+                user.DisplayedBadge.ToSummary(),
+                user.Badges.OrderBy(earned => earned.BadgeId).Select(earned => earned.Badge.ToSummary()).ToList(),
+                user.IsBanned))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -42,7 +49,7 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     {
         UserProfile? profile = await db.Users.AsNoTracking()
             .Where(user => user.Id == id && user.Username != null)
-            .Select(user => new UserProfile(user.Id, user.Username!, user.UserRole, user.AvatarUrl, user.IsBanned, false))
+            .Select(user => new UserProfile(user.Id, user.Username!, user.DisplayedBadge.ToSummary(), user.AvatarUrl, user.IsBanned, false))
             .SingleOrDefaultAsync(cancellationToken);
         if (profile is null || profile.IsBanned || viewer is null || !viewer.IsAdmin())
         {
@@ -54,6 +61,21 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
             .Where(IsBannable)
             .AnyAsync(cancellationToken);
         return profile with { CanBan = canBan };
+    }
+
+    /// <summary>
+    /// Shows the badge beside the user's name, or none when the id is null. Callers check the user has earned it, which the
+    /// database also enforces.
+    /// </summary>
+    public async Task SetBadgeAsync(int id, int? badgeId, CancellationToken cancellationToken)
+    {
+        await db.Users.Where(user => user.Id == id)
+            .ExecuteUpdateAsync(set => set.SetProperty(user => user.DisplayedBadgeId, badgeId), cancellationToken);
+
+        // Guides, builds and clips show their author's badge, so a change shows at once.
+        guideCache.Invalidate();
+        buildCache.Invalidate();
+        clipCache.Invalidate();
     }
 
     /// <summary>
@@ -78,15 +100,23 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
             await db.BuildComments.Where(comment => comment.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
             await db.GuideRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
             await db.BuildRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.ClipRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
         }
 
         if (request.DeleteGuidesAndBuilds)
         {
             await db.Guides.Where(guide => guide.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
             await db.Builds.Where(build => build.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.Clips.Where(clip => clip.SubmitterId == id).ExecuteDeleteAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
+        if (request.DeleteCommentsAndRatings || request.DeleteGuidesAndBuilds)
+        {
+            // Their clips, or their likes on a clip, count in the standings.
+            clipCache.Invalidate();
+        }
+
         if (request.DeleteGuidesAndBuilds)
         {
             // Bans are rare, so dropping every cached guide and build beats finding which were theirs.

@@ -13,38 +13,53 @@ export const commentReportTargets = {
   builds: 'BuildComments',
 };
 
+const commentDeletion = 'Delete this comment? Its replies go with it. This can\'t be undone.';
+
 // How the admins' feed shows each kind of report, by the API's ReportTarget. Guides and builds
-// link to their page. `remove` deletes the guide, build or comment itself.
+// link to their page, and a clip plays in the feed. `remove` deletes the guide, build, comment or
+// clip itself, and `deletion` asks first.
 export const reportKinds = {
   Guides: {
     label: 'Guide',
     noun: 'guide',
     getPath: (item) => `/guides/${item.slug}`,
     remove: (item) => api.guides.remove(item.slug),
+    deletion: (item) => `Delete "${item.text}"? Its comments go with it. This can't be undone.`,
   },
   Builds: {
     label: 'Build',
     noun: 'build',
     getPath: (item) => `/builds/${item.slug}`,
     remove: (item) => api.builds.remove(item.id),
+    deletion: (item) => `Delete "${item.text}"? Its comments go with it. This can't be undone.`,
   },
   NewsComments: {
     label: 'Comment on news',
     noun: 'comment',
     getPath: null,
     remove: (item) => api.comments.remove('news', item.commentTargetId, item.id),
+    deletion: () => commentDeletion,
   },
   GuideComments: {
     label: 'Comment on a guide',
     noun: 'comment',
     getPath: null,
     remove: (item) => api.comments.remove('guides', item.commentTargetId, item.id),
+    deletion: () => commentDeletion,
   },
   BuildComments: {
     label: 'Comment on a build',
     noun: 'comment',
     getPath: null,
     remove: (item) => api.comments.remove('builds', item.commentTargetId, item.id),
+    deletion: () => commentDeletion,
+  },
+  Clips: {
+    label: 'Clip',
+    noun: 'clip',
+    getPath: null,
+    remove: (item) => api.clips.remove(item.id),
+    deletion: (item) => `Delete "${item.text}"? Its votes go with it. This can't be undone.`,
   },
 };
 

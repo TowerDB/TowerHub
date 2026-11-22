@@ -3,8 +3,7 @@ import { api } from '../../utilities/api/api';
 import { consumableSlots, gearSlots } from '../../utilities/game/builds';
 import { useApi } from '../../utilities/hooks/useApi';
 import { useTheme } from '../../utilities/hooks/useTheme';
-import { BuildCard } from '../builds/BuildCard';
-import { BuildCardSkeleton } from '../skeletons/BuildCardSkeleton';
+import { BuildCard, BuildCardSkeleton } from '../builds/BuildCard';
 
 const slots = [...gearSlots, ...consumableSlots];
 

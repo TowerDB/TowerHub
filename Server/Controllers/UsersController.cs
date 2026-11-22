@@ -86,4 +86,19 @@ public class UsersController(DiscordClient discord, UserAccessor userAccessor) :
 
         return updated;
     }
+
+    /// <summary>Shows one of the signed-in user's earned badges beside their name, or none. 404 for a badge they haven't earned.</summary>
+    [HttpPut("me/badge")]
+    public async Task<ActionResult<CurrentUser>> SetBadgeAsync(SetBadgeRequest request, CancellationToken cancellationToken)
+    {
+        CurrentUser user = SignedInUser;
+        BadgeSummary? badge = user.Badges.SingleOrDefault(earned => earned.Id == request.BadgeId);
+        if (user.IsBanned || (request.BadgeId is not null && badge is null))
+        {
+            return NotFound();
+        }
+
+        await Users.SetBadgeAsync(user.Id, request.BadgeId, cancellationToken);
+        return user with { Badge = badge };
+    }
 }

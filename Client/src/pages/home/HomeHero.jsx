@@ -1,5 +1,5 @@
 import { Box, Container, Link, Typography } from '@mui/material';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import bannerSmall from '../../assets/artwork/concept-art-5.webp';
 import banner from '../../assets/artwork/hero.webp';
 import { useTheme } from '../../utilities/hooks/useTheme';
@@ -12,11 +12,10 @@ const botInviteUrl = 'https://discord.com/oauth2/authorize?client_id=15521449847
 export function HomeHero() {
   const theme = useTheme();
   const styles = getStyles(theme);
-  const headingId = useId();
   const [isBannerLoaded, setIsBannerLoaded] = useState(false);
 
   return (
-    <Box component="section" aria-labelledby={headingId} sx={styles.root}>
+    <Box component="section" aria-labelledby="hero-heading" sx={styles.root}>
       <Box
         component="img"
         src={banner}
@@ -32,7 +31,7 @@ export function HomeHero() {
           <Typography variant="overline" component="p" sx={styles.overline}>
             TowerHub · Arkheron community database
           </Typography>
-          <Typography variant="display" component="h1" id={headingId} sx={styles.headline}>
+          <Typography variant="display" component="h1" id="hero-heading" sx={styles.headline}>
             <Box component="span" sx={styles.line}>What you build</Box>
             {' '}
             <Box component="span" sx={styles.line}>

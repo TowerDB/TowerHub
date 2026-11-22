@@ -7,7 +7,8 @@ import { useCurrentUser } from '../../utilities/hooks/useCurrentUser';
 import { useToast } from '../../utilities/hooks/useToast';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog';
 
-export function ReportButton({ target, id, noun, isCompact = false, sx }) {
+// `onReported` runs once the report is sent, after the dialog has started closing.
+export function ReportButton({ target, id, noun, isCompact = false, onReported, sx }) {
   const styles = getStyles();
   const { user } = useCurrentUser();
   const showToast = useToast();
@@ -17,12 +18,14 @@ export function ReportButton({ target, id, noun, isCompact = false, sx }) {
   const isReported = isSent || hasReported(user, target, id);
 
   async function confirmReport() {
+    let isReported = false;
     setIsSending(true);
     try {
       await api.reports.create(target, id);
       markReported(user, target, id);
       setIsSent(true);
       showToast(`Thanks. An admin will look at this ${noun}.`, 'success');
+      isReported = true;
     }
     catch {
       // The failure is already shown, and the button stays for another try.
@@ -30,6 +33,9 @@ export function ReportButton({ target, id, noun, isCompact = false, sx }) {
 
     setIsSending(false);
     setIsConfirming(false);
+    if (isReported) {
+      onReported?.();
+    }
   }
 
   return (

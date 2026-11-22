@@ -130,7 +130,7 @@ function GuideArticle({ guide, children }) {
         }
       </Typography>
       <Typography variant="overline" component="p" sx={styles.byline}>
-        <UserLink id={guide.authorId} name={guide.author} role={guide.authorRole} />
+        <UserLink id={guide.authorId} name={guide.author} badge={guide.authorBadge} />
         <Box component="span" aria-hidden="true"> - </Box>
         {guide.readingMinutes} min read
       </Typography>

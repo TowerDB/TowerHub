@@ -24,6 +24,7 @@ describe('Footer', () => {
     ['Guides', '/guides'],
     ['Builds', '/builds'],
     ['News', '/news'],
+    ['Clip of the Week', '/clips'],
     ['Privacy Policy', '/privacy'],
   ])('links to %s at %s', (name, href) => {
     renderFooter();

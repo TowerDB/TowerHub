@@ -1,6 +1,7 @@
 import { Avatar, Box, Button, Link, Pagination, Stack, Typography } from '@mui/material';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
+import { ClipPlayer } from '../../components/clips/ClipPlayer';
 import { ConfirmDialog } from '../../components/dialogs/ConfirmDialog';
 import { StackSkeleton } from '../../components/skeletons/StackSkeleton';
 import { UserLink } from '../../components/users/UserLink';
@@ -164,6 +165,14 @@ function ReportedItem({ item, order, onDismiss, onDelete }) {
           ? <Link component={RouterLink} to={path} sx={styles.title}>{item.text}</Link>
           : <Typography sx={styles.text}>{item.text}</Typography>
       }
+      {
+        item.videoId && (
+          <ClipPlayer
+            clip={{ id: item.id, title: item.text, platform: item.platform, videoId: item.videoId }}
+            sx={styles.player}
+          />
+        )
+      }
       <Box sx={styles.actions}>
         <Button
           variant="outlined"
@@ -186,11 +195,7 @@ function ReportedItem({ item, order, onDismiss, onDelete }) {
       <ConfirmDialog
         open={isConfirmingDelete}
         title={`Delete ${kind.noun}`}
-        message={
-          path
-            ? `Delete "${item.text}"? Its comments go with it. This can't be undone.`
-            : 'Delete this comment? Its replies go with it. This can\'t be undone.'
-        }
+        message={kind.deletion(item)}
         isLoading={isDeleting}
         onConfirm={confirmDelete}
         onCancel={() => setIsConfirmingDelete(false)}
@@ -253,6 +258,12 @@ function getItemStyles(theme, order) {
       whiteSpace: 'pre-line',
       overflowWrap: 'anywhere',
       lineHeight: 1.6,
+    },
+    // A reported clip plays here, so admins can judge it without leaving the feed.
+    player: {
+      overflow: 'hidden',
+      border: `1px solid ${theme.palette.divider}`,
+      borderRadius: 1,
     },
     actions: {
       display: 'flex',

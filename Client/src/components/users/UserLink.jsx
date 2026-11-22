@@ -1,12 +1,12 @@
 import { Link } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
-import { RoleBadge } from './RoleBadge';
+import { UserBadge } from './UserBadge';
 
-export function UserLink({ id, name, role }) {
+export function UserLink({ id, name, badge }) {
   return (
     <>
       <Link component={RouterLink} to={`/users/${id}`} color="inherit">{name}</Link>
-      <RoleBadge role={role} />
+      <UserBadge badge={badge} />
     </>
   );
 }

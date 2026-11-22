@@ -22,6 +22,8 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<Stat> Stats => Set<Stat>();
     public DbSet<AbilityStat> AbilityStats => Set<AbilityStat>();
     public DbSet<User> Users => Set<User>();
+    public DbSet<Badge> Badges => Set<Badge>();
+    public DbSet<UserBadge> UserBadges => Set<UserBadge>();
     public DbSet<Guide> Guides => Set<Guide>();
     public DbSet<Build> Builds => Set<Build>();
     public DbSet<BuildTag> BuildTags => Set<BuildTag>();
@@ -36,6 +38,9 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<NewsCommentReport> NewsCommentReports => Set<NewsCommentReport>();
     public DbSet<GuideCommentReport> GuideCommentReports => Set<GuideCommentReport>();
     public DbSet<BuildCommentReport> BuildCommentReports => Set<BuildCommentReport>();
+    public DbSet<Clip> Clips => Set<Clip>();
+    public DbSet<ClipRating> ClipRatings => Set<ClipRating>();
+    public DbSet<ClipReport> ClipReports => Set<ClipReport>();
     public DbSet<LatestEternalVersion> LatestEternalVersions => Set<LatestEternalVersion>();
     public DbSet<LatestItemVersion> LatestItemVersions => Set<LatestItemVersion>();
     public DbSet<LatestAbilityVersion> LatestAbilityVersions => Set<LatestAbilityVersion>();
@@ -52,6 +57,8 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
         modelBuilder.Entity<AbilityAttack>().HasKey(attack => new { attack.AbilityLevelId, attack.Sequence, attack.Hit });
         modelBuilder.Entity<AbilityStat>().HasKey(stat => new { stat.AbilityLevelId, stat.StatId });
         modelBuilder.Entity<BuildTag>().HasKey(tag => new { tag.BuildId, tag.Tag });
+        modelBuilder.Entity<UserBadge>().HasKey(earned => new { earned.UserId, earned.BadgeId });
+        modelBuilder.Entity<User>().HasOne(user => user.DisplayedBadge).WithMany().HasForeignKey(user => user.DisplayedBadgeId);
         modelBuilder.Entity<GuideRating>().HasKey(rating => new { rating.GuideId, rating.UserId });
         modelBuilder.Entity<BuildRating>().HasKey(rating => new { rating.BuildId, rating.UserId });
         modelBuilder.Entity<GuideReport>().HasKey(report => new { report.GuideId, report.ReporterId });
@@ -59,6 +66,8 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
         modelBuilder.Entity<NewsCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
         modelBuilder.Entity<GuideCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
         modelBuilder.Entity<BuildCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
+        modelBuilder.Entity<ClipRating>().HasKey(rating => new { rating.ClipId, rating.UserId });
+        modelBuilder.Entity<ClipReport>().HasKey(report => new { report.ClipId, report.ReporterId });
         // The view names each target as text, not a Postgres enum.
         modelBuilder.Entity<ReportTally>(tally =>
         {

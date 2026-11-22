@@ -13,4 +13,8 @@ public class User
     public string? AvatarUrl { get; set; }
     public Role UserRole { get; set; }
     public bool IsBanned { get; set; }
+    public List<UserBadge> Badges { get; set; } = [];
+    /// <summary>The badge shown beside their name, which is one of their <see cref="Badges"/>. Null for none.</summary>
+    public int? DisplayedBadgeId { get; set; }
+    public Badge? DisplayedBadge { get; set; }
 }

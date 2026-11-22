@@ -5,6 +5,22 @@ export function formatDate(value) {
   return date ? date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '';
 }
 
+// Like formatDate, without the year, for recent items where it's understood.
+// formatShortDate('2026-09-21T14:00:00Z') -> 'Sep 21' (en-US)
+export function formatShortDate(value) {
+  const date = parse(value);
+  return date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
+}
+
+// The local day and time, for a moment that falls on a different day across time zones.
+// formatDateTime('2026-11-23T00:00:00Z') -> 'Sun, Nov 22, 7:00 PM' (en-US, New York)
+export function formatDateTime(value) {
+  const date = parse(value);
+  return date
+    ? date.toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    : '';
+}
+
 // Like formatDate, but all numbers, for where a short date fits better.
 // formatNumericDate('2026-10-24T14:00:00Z') -> '10/24/2026' (en-US)
 export function formatNumericDate(value) {

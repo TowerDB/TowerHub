@@ -5,7 +5,7 @@ import { ThemeProvider } from '../../components/providers/ThemeProvider';
 import { ExplorePage } from './ExplorePage';
 
 describe('ExplorePage', () => {
-  it('links to items, maps, terminology and monsters', () => {
+  it('links to items, maps, terminology, monsters and Clip of the Week', () => {
     render(
       <ThemeProvider>
         <MemoryRouter><ExplorePage /></MemoryRouter>
@@ -16,5 +16,6 @@ describe('ExplorePage', () => {
     expect(screen.getByRole('link', { name: /^Maps/ })).toHaveAttribute('href', '/explore/maps');
     expect(screen.getByRole('link', { name: /^Terminology/ })).toHaveAttribute('href', '/explore/terminology');
     expect(screen.getByRole('link', { name: /^Monsters/ })).toHaveAttribute('href', '/explore/monsters');
+    expect(screen.getByRole('link', { name: /^Clip of the Week/ })).toHaveAttribute('href', '/clips');
   });
 });
