@@ -13,7 +13,7 @@ namespace Tower.Server.Controllers;
 [SignedIn]
 public class ReportsController(ReportAccessor reports, DiscordClient discord, UserAccessor userAccessor) : TowerController(userAccessor)
 {
-    /// <summary>Admins only. A page of the guides, builds and comments users have reported, most reported first. Page counts from 1.</summary>
+    /// <summary>Admins only. A page of the guides, builds, comments and clips users have reported, most reported first. Page counts from 1.</summary>
     [HttpGet]
     public async Task<ActionResult<PagedResults<ReportedContent>>> GetPageAsync(int? page, CancellationToken cancellationToken)
     {
@@ -26,7 +26,7 @@ public class ReportsController(ReportAccessor reports, DiscordClient discord, Us
         return await reports.GetPageAsync(page > 0 ? page.Value : 1, cancellationToken);
     }
 
-    /// <summary>Reports a guide, build or comment to the admins. A user's report counts once, however often they send it.</summary>
+    /// <summary>Reports a guide, build, comment or clip to the admins. A user's report counts once, however often they send it.</summary>
     [HttpPost("{target}/{targetId:int}")]
     public async Task<IActionResult> ReportAsync(ReportTarget target, int targetId, CancellationToken cancellationToken)
     {
@@ -48,7 +48,7 @@ public class ReportsController(ReportAccessor reports, DiscordClient discord, Us
         return NoContent();
     }
 
-    /// <summary>Admins only. Deletes every report of the guide, build or comment, which itself stays.</summary>
+    /// <summary>Admins only. Deletes every report of the guide, build, comment or clip, which itself stays.</summary>
     [HttpDelete("{target}/{targetId:int}")]
     public async Task<IActionResult> DismissAsync(ReportTarget target, int targetId, CancellationToken cancellationToken)
     {
@@ -69,6 +69,7 @@ public class ReportsController(ReportAccessor reports, DiscordClient discord, Us
         {
             ReportTarget.Guides => "a guide",
             ReportTarget.Builds => "a build",
+            ReportTarget.Clips => "a clip",
             _ => "a comment",
         };
         return $"{noun} (#{targetId})";

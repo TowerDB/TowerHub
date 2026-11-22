@@ -23,13 +23,15 @@ export function Feed({
   getKey,
   getCard,
   kind = 'thumbnail',
+  // Stacks the cards one to a row at every width, for a narrow column, instead of the grid.
+  isVertical = false,
 }) {
   const theme = useTheme();
   const [revealRef, isRevealed] = useInView();
   const styles = getStyles(theme, isRevealed);
-  const { Card, Skeleton } = cardKinds[kind];
   // Read on the first render, so a desktop doesn't load the mobile count and then the full one.
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
+  const { Card, Skeleton } = cardKinds[kind];
   const size = isDesktop ? count : mobileCount;
   const headingId = useId();
   const [sort, setSort] = useState(initialSort);
@@ -55,18 +57,18 @@ export function Feed({
                 label={loadingLabel}
                 count={size}
                 Skeleton={Skeleton}
-                sx={styles.grid(size)}
+                sx={isVertical ? styles.list : styles.grid(size)}
               />
             )
           : items?.length === 0
             ? <Typography sx={styles.empty}>Nothing here yet.</Typography>
             : items
               ? (
-                  <Box component="ul" sx={styles.grid(size)}>
+                  <Box component="ul" sx={isVertical ? styles.list : styles.grid(size)}>
                     {
                       items.map((item, index) => (
                         <Box component="li" key={getKey(item)} sx={styles.reveal(index + 1)}>
-                          <Card {...getCard(item)} isEager />
+                          <Card {...getCard(item, kind)} isEager />
                         </Box>
                       ))
                     }
@@ -145,6 +147,15 @@ function getStyles(theme, isRevealed) {
       'p': 0,
       'listStyle': 'none',
     }),
+    // One card to a row at every width, for narrow columns.
+    list: {
+      display: 'flex',
+      flexDirection: 'column',
+      gap: 1,
+      m: 0,
+      p: 0,
+      listStyle: 'none',
+    },
     viewAll: {
       alignSelf: 'flex-end',
       px: 2,

@@ -71,6 +71,8 @@ public class BanTests
         int guide = await AddGuideAsync(other);
         await AddCommentAsync(CommentTarget.Guides, guide, target);
         await AddRatingAsync(RatingTarget.Guides, guide, target);
+        await AddClipAsync(target);
+        await AddClipRatingAsync(await AddClipAsync(other), target);
         using HttpClient admin = CreateClient(await AddUserAsync("Kasa", Role.Admin));
 
         using HttpResponseMessage response = await admin.PostAsJsonAsync(BanUrl(target), new BanRequest(false, false));
@@ -83,8 +85,10 @@ public class BanTests
             Assert.That(await db.Users.Where(user => user.Id == target.Id).Select(user => user.IsBanned).SingleAsync(), Is.True);
             Assert.That(await db.Guides.CountAsync(row => row.AuthorId == target.Id), Is.EqualTo(1));
             Assert.That(await db.Builds.CountAsync(row => row.AuthorId == target.Id), Is.EqualTo(1));
+            Assert.That(await db.Clips.CountAsync(row => row.SubmitterId == target.Id), Is.EqualTo(1));
             Assert.That(await db.GuideComments.CountAsync(), Is.EqualTo(1));
             Assert.That(await db.GuideRatings.CountAsync(), Is.EqualTo(1));
+            Assert.That(await db.ClipRatings.CountAsync(), Is.EqualTo(1));
         }
     }
 
@@ -103,8 +107,13 @@ public class BanTests
         await AddCommentAsync(CommentTarget.Builds, build, target);
         await AddRatingAsync(RatingTarget.Guides, guide, target);
         await AddRatingAsync(RatingTarget.Builds, build, target);
-        await AddRatingAsync(RatingTarget.Builds, build, await AddUserAsync("Mira"));
+        User mira = await AddUserAsync("Mira");
+        await AddRatingAsync(RatingTarget.Builds, build, mira);
+        int clip = await AddClipAsync(other);
+        await AddClipRatingAsync(clip, target);
+        await AddClipRatingAsync(clip, mira);
         await AddGuideAsync(target);
+        await AddClipAsync(target);
         using HttpClient admin = CreateClient(await AddUserAsync("Kasa", Role.Admin));
 
         using HttpResponseMessage response = await admin.PostAsJsonAsync(BanUrl(target), new BanRequest(true, false));
@@ -119,18 +128,22 @@ public class BanTests
             Assert.That(await db.BuildComments.CountAsync(), Is.Zero);
             Assert.That(await db.GuideRatings.CountAsync(), Is.Zero);
             Assert.That(await db.BuildRatings.CountAsync(), Is.EqualTo(1));
+            Assert.That(await db.ClipRatings.Select(rating => rating.UserId).ToListAsync(), Is.EqualTo(new[] { mira.Id }));
             Assert.That(await db.Guides.CountAsync(row => row.AuthorId == target.Id), Is.EqualTo(1));
+            Assert.That(await db.Clips.CountAsync(row => row.SubmitterId == target.Id), Is.EqualTo(1));
         }
     }
 
     [Test]
-    public async Task Ban_DeletesTheirGuidesAndBuilds_EvenOnceRead_AndKeepsTheirCommentsElsewhere_WhenAsked()
+    public async Task Ban_DeletesTheirGuidesBuildsAndClips_EvenOnceRead_AndKeepsTheirCommentsElsewhere_WhenAsked()
     {
         User target = await AddUserAsync("Ravah");
         User other = await AddUserAsync("Vaton");
         int guide = await AddGuideAsync(target);
         int build = await AddBuildAsync(target);
+        await AddClipAsync(target);
         int othersGuide = await AddGuideAsync(other);
+        int othersClip = await AddClipAsync(other);
         await AddCommentAsync(CommentTarget.Guides, othersGuide, target);
         using HttpClient admin = CreateClient(await AddUserAsync("Kasa", Role.Admin));
         using IServiceScope scope = _factory.Services.CreateScope();
@@ -151,6 +164,7 @@ public class BanTests
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             Assert.That((guideAfter.StatusCode, buildAfter.StatusCode), Is.EqualTo((HttpStatusCode.NotFound, HttpStatusCode.NotFound)));
             Assert.That(await db.Guides.Select(row => row.Id).ToListAsync(), Is.EqualTo(new[] { othersGuide }));
+            Assert.That(await db.Clips.Select(row => row.Id).ToListAsync(), Is.EqualTo(new[] { othersClip }));
             Assert.That(await db.GuideComments.CountAsync(), Is.EqualTo(1));
         }
     }
@@ -395,6 +409,31 @@ public class BanTests
         rating.Value = 4;
         rating.RatedAt = Morning;
         db.Add(rating);
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<int> AddClipAsync(User submitter)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        Clip clip = new Clip
+        {
+            SubmitterId = submitter.Id,
+            Title = "Locked In",
+            Platform = ClipPlatform.Twitch,
+            VideoId = Guid.NewGuid().ToString("N"),
+            Week = ClipWeek.Before(ClipWeek.Current(_factory.Clock.GetUtcNow())),
+        };
+        db.Clips.Add(clip);
+        await db.SaveChangesAsync();
+        return clip.Id;
+    }
+
+    private async Task AddClipRatingAsync(int clipId, User user)
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        db.ClipRatings.Add(new ClipRating { ClipId = clipId, UserId = user.Id, IsLiked = true, RatedAt = Morning });
         await db.SaveChangesAsync();
     }
 

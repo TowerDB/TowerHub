@@ -217,7 +217,7 @@ Game data is stored as history, not as a single current state:
 - **Guides:** creators and admins write them. An author edits and deletes their own; an admin can edit or delete anyone's.
 - **Builds:** any user with a username can publish. The same own/admin edit rules apply.
 - Banned users can't write either.
-- **Bans:** an admin bans from the user's page (`POST /api/users/{id}/ban`), optionally deleting their comments and ratings and/or their guides and builds, all in one transaction. Admins and TowerHub's own accounts can't be banned. There's no unban yet; clear `Users.IsBanned` by hand.
+- **Bans:** an admin bans from the user's page (`POST /api/users/{id}/ban`), optionally deleting their comments and ratings and/or their guides, builds and clips, all in one transaction. Admins and TowerHub's own accounts can't be banned. There's no unban yet; clear `Users.IsBanned` by hand.
 - TowerHub Official and Arkheron Official are accounts created by `V1__Initial.sql`, with made-up Discord IDs (1 and 2), so no one can sign in to them.
 
 ### Client structure
@@ -350,11 +350,13 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `Cache__News__Capacity`        | No      | Recently read news articles held in memory. Defaults to `10`                            |
 | `Cache__BuildPages__Capacity`  | No      | First pages of the Trending and Top build lists held in memory. Defaults to `30`        |
 | `Cache__GuidePages__Capacity`  | No      | First pages of the Trending and Top guide lists held in memory. Defaults to `30`        |
+| `Cache__ClipStandings__Capacity` | No    | Weeks of clip standings held in memory. Defaults to `2`                                 |
 | `Cache__Builds__LifetimeHours` | No      | Hours a cached build lives. Defaults to `8`                                             |
 | `Cache__Guides__LifetimeHours` | No      | Hours a cached guide lives. Defaults to `8`                                             |
 | `Cache__News__LifetimeHours`   | No      | Hours a cached news article lives. Defaults to `24`                                     |
 | `Cache__BuildPages__LifetimeHours` | No  | Hours a cached build list page lives. Defaults to `0.5`                                 |
 | `Cache__GuidePages__LifetimeHours` | No  | Hours a cached guide list page lives. Defaults to `0.5`                                 |
+| `Cache__ClipStandings__LifetimeHours` | No | Hours cached clip standings live. Defaults to `168`                                  |
 | `RateLimit__Reads__BotKey`     | No      | Secret. The Discord bot sends it as `X-Bot-Key` and its reads aren't counted against the limits above. Without it nobody is exempt |
 | `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there, along with every ban and report. Without it nothing is posted |
 | `Discord__ClientId`            | Railway | The Discord application's client ID. Required with the secret: the API fails every request without them |

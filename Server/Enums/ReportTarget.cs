@@ -8,4 +8,5 @@ public enum ReportTarget
     NewsComments,
     GuideComments,
     BuildComments,
+    Clips,
 }

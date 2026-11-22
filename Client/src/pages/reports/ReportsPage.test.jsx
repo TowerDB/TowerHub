@@ -133,6 +133,42 @@ describe('ReportsPage', () => {
     expect(fetch).toHaveBeenCalledWith('/api/comments/guides/7/3', expect.objectContaining({ method: 'DELETE' }));
   });
 
+  it('plays a reported clip in the feed, and deletes it through the clips API after confirming', async () => {
+    const reportedClip = {
+      target: 'Clips',
+      id: 11,
+      slug: null,
+      commentTargetId: null,
+      authorId: 4,
+      author: 'Ravah',
+      avatarUrl: null,
+      text: 'Locked In',
+      reportCount: 2,
+      lastReportedAt: '2026-11-18T09:00:00Z',
+      platform: 'YouTube',
+      videoId: 'dQw4w9WgXcQ',
+    };
+    renderPage({
+      api: {
+        'GET /api/reports?page=1': [
+          ok({ items: [reportedClip], total: 1 }),
+          ok({ items: [], total: 0 }),
+        ],
+        'DELETE /api/clips/11': status(204),
+      },
+    });
+
+    const [clip] = await screen.findAllByRole('listitem');
+    expect(within(clip).getByTitle('Locked In')).toHaveAttribute('src', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
+    fireEvent.click(within(clip).getByRole('button', { name: 'Delete clip' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Delete "Locked In"? Its votes go with it. This can\'t be undone.')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+
+    expect(await screen.findByText('Nothing has been reported.')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledWith('/api/clips/11', expect.objectContaining({ method: 'DELETE' }));
+  });
+
   it('shows anyone but an admin the not-found page, and asks the API for nothing', async () => {
     renderPage({ me: { ...admin, role: 'User' } });
 

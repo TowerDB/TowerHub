@@ -87,6 +87,7 @@ public class TowerApiFactory : WebApplicationFactory<Program>
         Services.GetRequiredService<NewsCache>().Invalidate();
         Services.GetRequiredService<BuildCache>().Invalidate();
         Services.GetRequiredService<GuideCache>().Invalidate();
+        Services.GetRequiredService<ClipCache>().Invalidate();
         Services.GetRequiredService<SitemapCache>().Invalidate();
     }
 }

@@ -270,8 +270,42 @@ export const api = {
     }),
   },
 
-  // `target` is the API's ReportTarget: Guides, Builds, NewsComments, GuideComments or
-  // BuildComments, and `id` the guide's, build's or comment's Id.
+  // Clip of the Week. Each clip is { id, title, platform, videoId, submitterId, submitter,
+  // submitterRole, likes }. Weeks turn over at midnight UTC at the end of Sunday.
+  clips: {
+    // The most liked clip of the round that closed last week, or null when none got a like.
+    featured: (signal) => request('/api/clips/featured', {
+      signal,
+    }),
+    // This week's round, of the clips submitted last week, as { endsAt, clipCount, queue }: how
+    // many clips it has, and those the signed-in user has yet to rate or report, shuffled.
+    queue: (signal) => request('/api/clips/queue', {
+      signal,
+    }),
+    // The top 10 of the round that closed last week, most liked first, the same for everyone.
+    previousStandings: (signal) => request('/api/clips/previous/standings', {
+      signal,
+    }),
+    // Replaces the user's clip for this week. Refuses with a 409 when the video is another clip.
+    submit: ({ title, link }) => request('/api/clips/submission', {
+      method: 'PUT',
+      body: { title, link },
+    }),
+    // A rating is final. Refuses with a 409 when the user has rated the clip already, which the
+    // queue skips past.
+    rate: (id, isLiked) => request(`/api/clips/${id}/rating`, {
+      method: 'POST',
+      body: { isLiked },
+      expected: [409],
+    }),
+    // Admins only. Takes its ratings and reports with it.
+    remove: (id) => request(`/api/clips/${id}`, {
+      method: 'DELETE',
+    }),
+  },
+
+  // `target` is the API's ReportTarget: Guides, Builds, NewsComments, GuideComments,
+  // BuildComments or Clips, and `id` the guide's, build's, comment's or clip's Id.
   reports: {
     // Admins only. A page of what users have reported, most reported first, as { items, total }.
     list: (page, signal) => request(`/api/reports?page=${page}`, {

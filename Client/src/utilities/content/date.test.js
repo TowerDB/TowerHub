@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDay, formatNumericDate, toIsoDate } from './date';
+import { formatDate, formatDateTime, formatDay, formatNumericDate, formatShortDate, toIsoDate } from './date';
 
 describe('formatDate', () => {
   it('shows the reader\'s local date', () => {
@@ -13,6 +13,40 @@ describe('formatDate', () => {
   it('shows nothing for a missing or invalid date', () => {
     expect(formatDate(null)).toBe('');
     expect(formatDate('not a date')).toBe('');
+  });
+});
+
+describe('formatShortDate', () => {
+  it('shows the local month and day, without the year', () => {
+    const local = new Date(2026, 9, 24, 12);
+
+    expect(formatShortDate(local.toISOString())).toBe(
+      local.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+    );
+  });
+
+  it('shows nothing for a missing or invalid date', () => {
+    expect(formatShortDate(null)).toBe('');
+    expect(formatShortDate('not a date')).toBe('');
+  });
+});
+
+describe('formatDateTime', () => {
+  it('shows the local day and time', () => {
+    const local = new Date(2026, 10, 22, 19, 0);
+
+    expect(formatDateTime(local.toISOString())).toBe(local.toLocaleString(undefined, {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }));
+  });
+
+  it('shows nothing for a missing or invalid date', () => {
+    expect(formatDateTime(null)).toBe('');
+    expect(formatDateTime('not a date')).toBe('');
   });
 });
 

@@ -25,6 +25,16 @@ const guide = {
   readingMinutes: 4,
 };
 
+const clip = {
+  id: 9,
+  title: 'Locked In',
+  platform: 'Twitch',
+  videoId: 'PolishedComfortableCaribouPanicBasket-LucY_E_1zpr_Mqcj',
+  submitterId: 4,
+  submitter: 'Ravah',
+  submitterRole: 'User',
+};
+
 const build = {
   id: 1,
   name: 'Shadow Hunter',
@@ -45,15 +55,21 @@ function stubScreen(isDesktop) {
   }));
 }
 
-function renderPage({ isDesktop = true } = {}) {
+// The featured clip is null when no clip of last week's round got a like, which the API answers
+// with no content.
+function renderPage({ isDesktop = true, featured = clip } = {}) {
   stubScreen(isDesktop);
-  vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve(Response.json(
-    url.startsWith('/api/news')
-      ? { items: [article], total: 1 }
-      : url.startsWith('/api/guides')
-        ? { items: [guide], total: 1 }
-        : { items: [build], total: 1 },
-  ))));
+  vi.stubGlobal('fetch', vi.fn((url) => Promise.resolve(
+    url === '/api/clips/featured'
+      ? (featured ? Response.json(featured) : new Response(null, { status: 204 }))
+      : Response.json(
+          url.startsWith('/api/news')
+            ? { items: [article], total: 1 }
+            : url.startsWith('/api/guides')
+              ? { items: [guide], total: 1 }
+              : { items: [build], total: 1 },
+        ),
+  )));
   render(
     <ThemeProvider>
       <ToastProvider>
@@ -77,35 +93,63 @@ describe('HomePage', () => {
     expect(within(hero).getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
-  it('shows the news, then the builds, then the guides under the hero', () => {
+  it('shows the clip and the news, then the builds, then the guides under the hero', () => {
     renderPage();
 
     expect(screen.getAllByRole('region')[0]).toHaveAccessibleName('What you build Is what defines you');
     expect(screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent))
-      .toEqual(['Latest News', 'Latest Builds', 'Latest Guides']);
+      .toEqual(['Featured clip', 'Latest News', 'Latest Builds', 'Latest Guides']);
   });
 
   it.each([
-    ['Latest News', 'news', 'Patch 0.23'],
-    ['Latest Builds', 'builds', 'Shadow Hunter'],
-    ['Latest Guides', 'guides', 'Ravah 101'],
-  ])('shows the four latest in %s, from the %s', async (title, resource, first) => {
+    ['Latest News', 'news', 'Patch 0.23', 5],
+    ['Latest Builds', 'builds', 'Shadow Hunter', 4],
+    ['Latest Guides', 'guides', 'Ravah 101', 4],
+  ])('shows the latest in %s, from the %s', async (title, resource, first, size) => {
     renderPage();
 
     const feed = screen.getByRole('region', { name: title });
     expect(await within(feed).findByRole('heading', { name: first })).toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledWith(`/api/${resource}?sort=latest&pageSize=4`, expect.anything());
-    expect(within(feed).getByRole('link', { name: 'View all' })).toHaveAttribute('href', `/${resource}`);
+    expect(fetch).toHaveBeenCalledWith(`/api/${resource}?sort=latest&pageSize=${size}`, expect.anything());
+    if (resource === 'news') {
+      expect(within(feed).queryByRole('link', { name: 'View all' })).not.toBeInTheDocument();
+    }
+    else {
+      expect(within(feed).getByRole('link', { name: 'View all' })).toHaveAttribute('href', `/${resource}`);
+    }
   });
 
-  it('asks for only three in each feed on a phone, which shows no more', () => {
+  it('asks for five news on desktop and phone alike, and five builds and guides on a phone', () => {
     renderPage({ isDesktop: false });
 
     expect(fetch.mock.calls.map(([url]) => url).sort()).toEqual([
       '/api/builds?sort=latest&pageSize=5',
+      '/api/clips/featured',
       '/api/guides?sort=latest&pageSize=5',
       '/api/news?sort=latest&pageSize=5',
     ]);
+  });
+
+  it('plays last week\'s winning clip, muted, under its submitter\'s name', async () => {
+    renderPage();
+
+    const section = screen.getByRole('region', { name: 'Featured clip' });
+    const player = await within(section).findByTitle('Locked In');
+    const url = new URL(player.src);
+    expect(within(section).getByRole('link', { name: 'Ravah' })).toHaveAttribute('href', '/users/4');
+    expect(within(section).getByText(/"Locked In" - Submitted by/)).toHaveTextContent('"Locked In" - Submitted by Ravah');
+    expect(url.searchParams.get('clip')).toBe(clip.videoId);
+    expect(url.searchParams.get('muted')).toBe('true');
+  });
+
+  it('leaves the player empty, with no submitter, until a clip has won', async () => {
+    renderPage({ featured: null });
+
+    const section = screen.getByRole('region', { name: 'Featured clip' });
+    await vi.waitFor(() => expect(within(section).queryByRole('progressbar')).not.toBeInTheDocument());
+    expect(within(section).queryByText(/Submitted by/)).not.toBeInTheDocument();
+    expect(within(section).queryByRole('link')).not.toBeInTheDocument();
+    expect(section.querySelector('iframe')).toBeNull();
   });
 
   it('links to install the Discord bot with its slash commands scope', () => {
@@ -117,10 +161,10 @@ describe('HomePage', () => {
     expect(href.searchParams.get('permissions')).toBe('274877926400');
   });
 
-  it('offers no top sort for the news, which has no ratings', () => {
+  it('offers no sort for the news column', () => {
     renderPage();
 
-    const sorts = within(screen.getByRole('region', { name: 'Latest News' })).getByRole('group', { name: 'Sort' });
-    expect(within(sorts).getAllByRole('button').map((button) => button.textContent)).toEqual(['Latest', 'Trending']);
+    const news = screen.getByRole('region', { name: 'Latest News' });
+    expect(within(news).queryByRole('group', { name: 'Sort' })).not.toBeInTheDocument();
   });
 });

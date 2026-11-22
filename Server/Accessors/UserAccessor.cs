@@ -12,7 +12,7 @@ using Tower.Server.Utilities.Extensions;
 
 namespace Tower.Server.Accessors;
 
-public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache buildCache)
+public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache buildCache, ClipCache clipCache)
 {
     private static readonly HashSet<string> ReservedUsernames =
     [
@@ -78,15 +78,23 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
             await db.BuildComments.Where(comment => comment.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
             await db.GuideRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
             await db.BuildRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.ClipRatings.Where(rating => rating.UserId == id).ExecuteDeleteAsync(cancellationToken);
         }
 
         if (request.DeleteGuidesAndBuilds)
         {
             await db.Guides.Where(guide => guide.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
             await db.Builds.Where(build => build.AuthorId == id).ExecuteDeleteAsync(cancellationToken);
+            await db.Clips.Where(clip => clip.SubmitterId == id).ExecuteDeleteAsync(cancellationToken);
         }
 
         await transaction.CommitAsync(cancellationToken);
+        if (request.DeleteCommentsAndRatings || request.DeleteGuidesAndBuilds)
+        {
+            // Their clips, or their likes on a clip, count in the standings.
+            clipCache.Invalidate();
+        }
+
         if (request.DeleteGuidesAndBuilds)
         {
             // Bans are rare, so dropping every cached guide and build beats finding which were theirs.

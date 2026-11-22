@@ -36,6 +36,9 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
     public DbSet<NewsCommentReport> NewsCommentReports => Set<NewsCommentReport>();
     public DbSet<GuideCommentReport> GuideCommentReports => Set<GuideCommentReport>();
     public DbSet<BuildCommentReport> BuildCommentReports => Set<BuildCommentReport>();
+    public DbSet<Clip> Clips => Set<Clip>();
+    public DbSet<ClipRating> ClipRatings => Set<ClipRating>();
+    public DbSet<ClipReport> ClipReports => Set<ClipReport>();
     public DbSet<LatestEternalVersion> LatestEternalVersions => Set<LatestEternalVersion>();
     public DbSet<LatestItemVersion> LatestItemVersions => Set<LatestItemVersion>();
     public DbSet<LatestAbilityVersion> LatestAbilityVersions => Set<LatestAbilityVersion>();
@@ -59,6 +62,8 @@ public class TowerDbContext(DbContextOptions<TowerDbContext> options) : DbContex
         modelBuilder.Entity<NewsCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
         modelBuilder.Entity<GuideCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
         modelBuilder.Entity<BuildCommentReport>().HasKey(report => new { report.CommentId, report.ReporterId });
+        modelBuilder.Entity<ClipRating>().HasKey(rating => new { rating.ClipId, rating.UserId });
+        modelBuilder.Entity<ClipReport>().HasKey(report => new { report.ClipId, report.ReporterId });
         // The view names each target as text, not a Postgres enum.
         modelBuilder.Entity<ReportTally>(tally =>
         {

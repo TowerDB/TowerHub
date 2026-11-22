@@ -20,6 +20,7 @@ const sections = [
       { label: 'Guides', to: '/guides' },
       { label: 'Builds', to: '/builds' },
       { label: 'News', to: '/news' },
+      { label: 'Clip of the Week', to: '/clips' },
     ],
   },
   {

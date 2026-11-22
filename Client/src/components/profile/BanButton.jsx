@@ -67,7 +67,7 @@ export function BanButton({ user, onBanned }) {
             )}
           />
           <FormControlLabel
-            label="Delete their guides and builds"
+            label="Delete their guides, builds and clips"
             control={(
               <Checkbox
                 name="deleteGuidesAndBuilds"

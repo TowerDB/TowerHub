@@ -91,7 +91,7 @@ describe('UserPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ban user' }));
     const dialog = await screen.findByRole('dialog', { name: 'Ban Ravah' });
     const commentsAndRatings = within(dialog).getByRole('checkbox', { name: 'Delete their comments and ratings' });
-    const guidesAndBuilds = within(dialog).getByRole('checkbox', { name: 'Delete their guides and builds' });
+    const guidesAndBuilds = within(dialog).getByRole('checkbox', { name: 'Delete their guides, builds and clips' });
     expect(commentsAndRatings).not.toBeChecked();
     expect(guidesAndBuilds).not.toBeChecked();
     fireEvent.click(guidesAndBuilds);
