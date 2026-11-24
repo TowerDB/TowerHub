@@ -52,7 +52,7 @@ export function HomePage() {
           mobileCount={mobileFeedSize}
           list={api.guides.list}
           getKey={(guide) => guide.id}
-          getCard={getGuideCard}
+          getCard={(guide) => getGuideCard(guide)}
         />
       </Box>
     </Box>
