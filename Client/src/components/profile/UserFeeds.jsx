@@ -19,7 +19,7 @@ export function UserFeeds({ username, isMine = false }) {
         loadingLabel="Loading guides"
         list={(query, signal) => api.guides.list({ ...query, author: username }, signal)}
         getKey={(guide) => guide.id}
-        getCard={getGuideCard}
+        getCard={(guide) => getGuideCard(guide)}
       />
       <Feed
         title={isMine ? 'My Builds' : `Builds by ${username}`}
