@@ -1,3 +1,4 @@
+import ClipWinnerIcon from '@mui/icons-material/TheatersOutlined';
 import CreatorIcon from '@mui/icons-material/VerifiedOutlined';
 import { Box } from '@mui/material';
 import bonfireImage from '../../assets/bonfire.webp';
@@ -10,6 +11,7 @@ const badgeIcons = {
   1: { Icon: TowerHubIcon },
   2: { Icon: CreatorIcon, color: 'primary' },
   3: { Icon: BonfireIcon },
+  4: { Icon: ClipWinnerIcon, color: 'warning' },
 };
 
 // Props the Tooltip hands its child go on to the icon.
@@ -62,11 +64,11 @@ function getImageStyles() {
     // images look small at their size. The width follows the image, so there's no empty space
     // beside it. The offset keeps its centre where the other icons' is.
     image: {
-      height: 'calc(var(--badge-image-scale, 1.6) * 1em)',
+      height: 'calc(var(--badge-image-scale, 1.45) * 1em)',
       width: 'auto',
       py: '0.08em',
       boxSizing: 'border-box',
-      verticalAlign: 'calc(0.35em - var(--badge-image-scale, 1.6) * 0.5em)',
+      verticalAlign: 'calc(0.35em - var(--badge-image-scale, 1.45) * 0.5em)',
     },
   };
 }

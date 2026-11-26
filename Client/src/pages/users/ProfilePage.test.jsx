@@ -8,8 +8,8 @@ import { formatDate } from '../../utilities/content/date';
 import { ProfilePage } from './ProfilePage';
 
 const ravah = { id: 1, username: 'Ravah', avatarUrl: 'https://cdn.discordapp.com/avatars/80351110224678912/ravah.png', role: 'User', badge: null, badges: [] };
-const creatorBadge = { id: 2, name: 'Creator', description: 'This user is a TowerHub creator' };
-const bonfireBadge = { id: 3, name: 'Bonfire Studios', description: 'This user is a Bonfire Studios developer' };
+const creatorBadge = { id: 2, name: 'TowerHub Creator', description: 'This user is a creator' };
+const bonfireBadge = { id: 3, name: 'Bonfire Studios', description: 'This user is a developer' };
 const withBoth = { ...ravah, badge: creatorBadge, badges: [creatorBadge, bonfireBadge] };
 const withCreator = { ...ravah, badge: creatorBadge, badges: [creatorBadge] };
 const newUser = { ...ravah, username: null };
@@ -191,11 +191,11 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByRole('combobox', { name: 'My Badges' })).toBeInTheDocument();
     const input = screen.getByRole('combobox', { name: 'My Badges' });
-    expect(input).toHaveValue('Creator');
+    expect(input).toHaveValue('TowerHub Creator');
     fireEvent.mouseDown(input);
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'CreatorThis user is a TowerHub creator',
-      'Bonfire StudiosThis user is a Bonfire Studios developer',
+      'TowerHub CreatorThis user is a creator',
+      'Bonfire StudiosThis user is a developer',
     ]);
   });
 
@@ -240,6 +240,6 @@ describe('ProfilePage', () => {
     fireEvent.click(screen.getByRole('option', { name: /Bonfire Studios/ }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong');
-    expect(screen.getByRole('combobox')).toHaveValue('Creator');
+    expect(screen.getByRole('combobox')).toHaveValue('TowerHub Creator');
   });
 });

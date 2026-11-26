@@ -1,5 +1,6 @@
 import { Box, Chip, Link, Skeleton, Tooltip, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
+import { getTagLabel } from '../../utilities/game/builds';
 import { getItemIcon, getSetBonusIcon } from '../../utilities/game/gameArt';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { IconTile } from '../items/IconTile';
@@ -27,7 +28,7 @@ export function BuildCard({ build, isEager = false }) {
       </Box>
       <Box sx={styles.footer}>
         <Box sx={styles.chips}>
-          {build.tags.map((tag) => <Chip key={tag} variant="label" label={tag} size="small" />)}
+          {build.tags.map((tag) => <Chip key={tag} variant="label" label={getTagLabel(tag)} size="small" />)}
         </Box>
         <Box sx={styles.bonuses}>
           {

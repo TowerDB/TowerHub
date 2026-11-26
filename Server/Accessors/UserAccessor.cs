@@ -14,6 +14,10 @@ namespace Tower.Server.Accessors;
 
 public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache buildCache, ClipCache clipCache)
 {
+    // Their rows in "Badges".
+    private const int AdminBadgeId = 1;
+    private const int CreatorBadgeId = 2;
+
     private static readonly HashSet<string> ReservedUsernames =
     [
         "admin", "administrator", "moderator", "mod", "staff", "support", "official", "system",
@@ -39,6 +43,46 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
                 user.Badges.OrderBy(earned => earned.BadgeId).Select(earned => earned.Badge.ToSummary()).ToList(),
                 user.IsBanned))
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Brings the user's role badges in line with their role, which is only ever changed in the database, and returns them as
+    /// they are after. Writes nothing when they already match. An admin gets the Admin badge, and keeps a Creator badge they
+    /// have. A new badge is shown if no other is.
+    /// </summary>
+    public async Task<CurrentUser> SyncRoleBadgesAsync(CurrentUser user, CancellationToken cancellationToken)
+    {
+        int? roleBadgeId = user.Role switch
+        {
+            Role.Admin => AdminBadgeId,
+            Role.Creator => CreatorBadgeId,
+            _ => null,
+        };
+        List<int> lostIds = user.Badges
+            .Select(badge => badge.Id)
+            .Where(id => (id == AdminBadgeId && user.Role != Role.Admin) || (id == CreatorBadgeId && user.Role == Role.User))
+            .ToList();
+        int? gainedId = user.Badges.Any(badge => badge.Id == roleBadgeId) ? null : roleBadgeId;
+        if (lostIds.Count == 0 && gainedId is null)
+        {
+            return user;
+        }
+
+        if (lostIds.Count > 0)
+        {
+            // The database stops showing a badge that's taken away.
+            await db.UserBadges.Where(earned => earned.UserId == user.Id && lostIds.Contains(earned.BadgeId))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        if (gainedId is not null)
+        {
+            await AddBadgeAsync(user.Id, gainedId.Value, cancellationToken);
+            await db.Users.Where(row => row.Id == user.Id && row.DisplayedBadgeId == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(row => row.DisplayedBadgeId, gainedId), cancellationToken);
+        }
+
+        return await GetCurrentAsync(user.Id, cancellationToken) ?? user;
     }
 
     /// <summary>
@@ -71,11 +115,6 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     {
         await db.Users.Where(user => user.Id == id)
             .ExecuteUpdateAsync(set => set.SetProperty(user => user.DisplayedBadgeId, badgeId), cancellationToken);
-
-        // Guides, builds and clips show their author's badge, so a change shows at once.
-        guideCache.Invalidate();
-        buildCache.Invalidate();
-        clipCache.Invalidate();
     }
 
     /// <summary>
@@ -205,6 +244,20 @@ public class UserAccessor(TowerDbContext db, GuideCache guideCache, BuildCache b
     {
         string lowered = username.ToLowerInvariant();
         return await db.Users.AnyAsync(user => user.Username!.ToLower() == lowered, cancellationToken);
+    }
+
+    private async Task AddBadgeAsync(int userId, int badgeId, CancellationToken cancellationToken)
+    {
+        db.UserBadges.Add(new UserBadge { UserId = userId, BadgeId = badgeId });
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // Another request added it first.
+            db.ChangeTracker.Clear();
+        }
     }
 
     private static async Task<List<string>> GetUsernamesAsync(IQueryable<User> users, string? search, int take, CancellationToken cancellationToken)

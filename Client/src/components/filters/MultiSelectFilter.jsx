@@ -1,7 +1,7 @@
 import { Autocomplete, TextField } from '@mui/material';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
-export function MultiSelectFilter({ label, options, value, onChange }) {
+export function MultiSelectFilter({ label, options, getOptionLabel, value, onChange }) {
   const theme = useTheme();
   const styles = getStyles(theme);
 
@@ -11,6 +11,7 @@ export function MultiSelectFilter({ label, options, value, onChange }) {
       disableCloseOnSelect
       sx={styles.root}
       options={options}
+      getOptionLabel={getOptionLabel}
       value={value}
       onChange={(event, selected) => onChange(selected)}
       renderInput={

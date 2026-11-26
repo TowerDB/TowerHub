@@ -9,4 +9,7 @@ public enum Tag
     Nuker,
     Utility,
     Durable,
+    Meta,
+    OffMeta,
+    BeginnerFriendly,
 }

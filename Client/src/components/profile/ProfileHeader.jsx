@@ -77,7 +77,7 @@ function getStyles(theme) {
     badge: {
       'ml': 1.5,
       'fontSize': '0.7em',
-      '--badge-image-scale': 1.4,
+      '--badge-image-scale': 1.27,
     },
     // Only as wide as its message.
     banned: {
