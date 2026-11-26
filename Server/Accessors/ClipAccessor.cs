@@ -17,6 +17,9 @@ public class ClipAccessor(TowerDbContext db, ClipCache clipCache, TimeProvider t
     /// <summary>How many clips of the round that closed the standings list.</summary>
     public const int StandingsSize = 10;
 
+    // Its row in "Badges".
+    private const int WinnerBadgeId = 4;
+
     /// <summary>The week taking submissions.</summary>
     public DateOnly GetCurrentWeek()
     {
@@ -69,6 +72,13 @@ public class ClipAccessor(TowerDbContext db, ClipCache clipCache, TimeProvider t
                 clip.Submitter.DisplayedBadge.ToSummary(),
                 clip.Ratings.Count(rating => rating.IsLiked)))
             .ToListAsync(cancellationToken);
+
+        // With no background job, the first read of a closed round's standings is what awards its winner.
+        ClipStanding? winner = standings.FirstOrDefault();
+        if (winner is not null && winner.Likes > 0)
+        {
+            await AwardWinnerBadgeAsync(winner.SubmitterId, cancellationToken);
+        }
 
         clipCache.SetPreviousStandings(closedWeek, standings);
         return standings;
@@ -161,6 +171,27 @@ public class ClipAccessor(TowerDbContext db, ClipCache clipCache, TimeProvider t
     {
         await db.Clips.Where(clip => clip.Id == id).ExecuteDeleteAsync(cancellationToken);
         clipCache.Invalidate();
+    }
+
+    // A winner keeps the badge for good, so one who has it already is left as they are.
+    private async Task AwardWinnerBadgeAsync(int userId, CancellationToken cancellationToken)
+    {
+        bool hasBadge = await db.UserBadges.AnyAsync(earned => earned.UserId == userId && earned.BadgeId == WinnerBadgeId, cancellationToken);
+        if (hasBadge)
+        {
+            return;
+        }
+
+        db.UserBadges.Add(new UserBadge { UserId = userId, BadgeId = WinnerBadgeId });
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // Another request awarded it first.
+            db.ChangeTracker.Clear();
+        }
     }
 
     private async Task<int?> SaveSubmissionAsync(int userId, string title, ClipVideo video, CancellationToken cancellationToken)

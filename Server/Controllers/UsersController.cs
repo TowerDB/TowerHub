@@ -16,11 +16,11 @@ public class UsersController(DiscordClient discord, UserAccessor userAccessor) :
 {
     /// <summary>The signed-in user, or 401 when no one is.</summary>
     [HttpGet("me")]
-    public ActionResult<CurrentUser> GetCurrent()
+    public async Task<ActionResult<CurrentUser>> GetCurrentAsync(CancellationToken cancellationToken)
     {
         // The auth cookie slides with use, so the hint does too.
         SignedInHint.Set(Response);
-        return SignedInUser;
+        return await Users.SyncRoleBadgesAsync(SignedInUser, cancellationToken);
     }
 
     /// <summary>Anyone's page, or 404 for a user with no username, who has nothing to show under one.</summary>

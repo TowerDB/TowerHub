@@ -4,7 +4,7 @@ import { MultiSelectFilter } from '../../components/filters/MultiSelectFilter';
 import { SelectFilter } from '../../components/filters/SelectFilter';
 import { FilterGrid } from '../../components/grids/FilterGrid';
 import { api } from '../../utilities/api/api';
-import { buildTags } from '../../utilities/game/builds';
+import { buildTags, getTagLabel } from '../../utilities/game/builds';
 import { getEternalOptions } from '../../utilities/game/eternals';
 import { getItemOptions } from '../../utilities/game/items';
 import { useAppContext } from '../../utilities/hooks/useAppContext';
@@ -52,7 +52,7 @@ export function BuildsPage() {
         <SelectFilter label="Eternal" options={getEternalOptions(eternals)} {...filters.bind('eternal')} />
         <SelectFilter label="Item" options={getItemOptions(items)} {...filters.bind('item')} />
         <AutocompleteFilter label="Author" search={api.builds.authors} {...filters.bind('author')} />
-        <MultiSelectFilter label="Tags" options={buildTags} {...filters.bind('tags')} />
+        <MultiSelectFilter label="Tags" options={buildTags} getOptionLabel={getTagLabel} {...filters.bind('tags')} />
       </FilterGrid>
     </SectionHubPage>
   );

@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using Tower.Server.Enums;
 using Tower.Server.Models.Entities;
 using Tower.Server.Models.Responses;
 using Tower.Server.Utilities;
@@ -22,6 +23,7 @@ public class BadgesTests
     private const int AdminBadge = 1;
     private const int CreatorBadge = 2;
     private const int BonfireBadge = 3;
+    private const int ClipWinnerBadge = 4;
     private const string BadgeUrl = "/api/users/me/badge";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -53,7 +55,7 @@ public class BadgesTests
     }
 
     [Test]
-    public async Task TheMigrationsAddTheAdminCreatorAndBonfireBadges()
+    public async Task TheMigrationsAddTheBadges_UnderTheIdsTheyAreDrawnBy()
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
@@ -62,15 +64,15 @@ public class BadgesTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(badges.Select(badge => (badge.Id, badge.Name)), Is.EqualTo(new[] { (AdminBadge, "Admin"), (CreatorBadge, "Creator"), (BonfireBadge, "Bonfire Studios") }));
-            Assert.That(badges.Single(badge => badge.Id == BonfireBadge).Description, Is.EqualTo("This user is a Bonfire Studios developer"));
+            Assert.That(badges.Select(badge => (badge.Id, badge.Name)), Is.EqualTo(new[] { (AdminBadge, "TowerHub Admin"), (CreatorBadge, "TowerHub Creator"), (BonfireBadge, "Bonfire Studios"), (ClipWinnerBadge, "Main Character") }));
+            Assert.That(badges.Single(badge => badge.Id == BonfireBadge).Description, Is.EqualTo("This user is a developer"));
         }
     }
 
     [Test]
     public async Task GetCurrent_ListsTheBadgesTheUserHasEarned_InTheOrderOfTheirIds()
     {
-        User user = await AddUserAsync("Ravah");
+        User user = await AddUserAsync("Ravah", role: Role.Creator);
         await EarnAsync(user, CreatorBadge, isDisplayed: true);
         await EarnAsync(user, BonfireBadge);
         await AddUserAsync("Vaton");
@@ -101,7 +103,7 @@ public class BadgesTests
         using HttpResponseMessage response = await client.PutAsJsonAsync(BadgeUrl, new { badgeId = BonfireBadge });
         CurrentUser? current = await response.Content.ReadFromJsonAsync<CurrentUser>(Json);
         UserProfile? profile = await client.GetFromJsonAsync<UserProfile>($"/api/users/{user.Id}", Json);
-        BadgeSummary expected = new(BonfireBadge, "Bonfire Studios", "This user is a Bonfire Studios developer");
+        BadgeSummary expected = new(BonfireBadge, "Bonfire Studios", "This user is a developer");
 
         using (Assert.EnterMultipleScope())
         {
@@ -137,14 +139,91 @@ public class BadgesTests
         string guide = await AddGuideAsync(user);
         using HttpClient client = CreateClient(user);
 
-        GuideDetails? before = await client.GetFromJsonAsync<GuideDetails>($"/api/guides/{guide}", Json);
-        await client.PutAsJsonAsync(BadgeUrl, new { badgeId = (int?)null });
-        GuideDetails? after = await client.GetFromJsonAsync<GuideDetails>($"/api/guides/{guide}", Json);
+        GuideDetails? published = await client.GetFromJsonAsync<GuideDetails>($"/api/guides/{guide}", Json);
+
+        Assert.That(published?.AuthorBadge?.Id, Is.EqualTo(CreatorBadge));
+    }
+
+    [TestCase(Role.Creator, CreatorBadge)]
+    [TestCase(Role.Admin, AdminBadge)]
+    public async Task GetCurrent_AddsAndShowsTheBadgeForTheirRole(Role role, int badgeId)
+    {
+        using HttpClient client = CreateClient(await AddUserAsync("Ravah", role: role));
+
+        CurrentUser? first = await client.GetFromJsonAsync<CurrentUser>("/api/users/me", Json);
+        CurrentUser? second = await client.GetFromJsonAsync<CurrentUser>("/api/users/me", Json);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(before?.AuthorBadge?.Id, Is.EqualTo(CreatorBadge));
-            Assert.That(after?.AuthorBadge, Is.Null);
+            Assert.That(first?.Badge?.Id, Is.EqualTo(badgeId));
+            Assert.That(first?.Badges.Select(badge => badge.Id), Is.EqualTo(new[] { badgeId }));
+            Assert.That(second?.Badges.Select(badge => badge.Id), Is.EqualTo(new[] { badgeId }));
+        }
+    }
+
+    [Test]
+    public async Task GetCurrent_KeepsShowingTheChosenBadge_WhenAddingARoleBadge()
+    {
+        User user = await AddUserAsync("Ravah", role: Role.Creator);
+        await EarnAsync(user, BonfireBadge, isDisplayed: true);
+        using HttpClient client = CreateClient(user);
+
+        CurrentUser? current = await client.GetFromJsonAsync<CurrentUser>("/api/users/me", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(current?.Badge?.Id, Is.EqualTo(BonfireBadge));
+            Assert.That(current?.Badges.Select(badge => badge.Id), Is.EqualTo(new[] { CreatorBadge, BonfireBadge }));
+        }
+    }
+
+    [Test]
+    public async Task GetCurrent_RemovesRoleBadges_FromAUserWithoutTheRole()
+    {
+        User user = await AddUserAsync("Ravah");
+        await EarnAsync(user, AdminBadge, isDisplayed: true);
+        await EarnAsync(user, CreatorBadge);
+        await EarnAsync(user, BonfireBadge);
+        using HttpClient client = CreateClient(user);
+
+        CurrentUser? current = await client.GetFromJsonAsync<CurrentUser>("/api/users/me", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(current?.Badge, Is.Null);
+            Assert.That(current?.Badges.Select(badge => badge.Id), Is.EqualTo(new[] { BonfireBadge }));
+        }
+    }
+
+    [Test]
+    public async Task GetCurrent_SwapsTheShownAdminBadge_ForAnAdminMadeACreator()
+    {
+        User user = await AddUserAsync("Ravah", role: Role.Creator);
+        await EarnAsync(user, AdminBadge, isDisplayed: true);
+        using HttpClient client = CreateClient(user);
+
+        CurrentUser? current = await client.GetFromJsonAsync<CurrentUser>("/api/users/me", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(current?.Badge?.Id, Is.EqualTo(CreatorBadge));
+            Assert.That(current?.Badges.Select(badge => badge.Id), Is.EqualTo(new[] { CreatorBadge }));
+        }
+    }
+
+    [Test]
+    public async Task GetCurrent_LetsAnAdminKeepACreatorBadge()
+    {
+        User user = await AddUserAsync("Ravah", role: Role.Admin);
+        await EarnAsync(user, CreatorBadge, isDisplayed: true);
+        using HttpClient client = CreateClient(user);
+
+        CurrentUser? current = await client.GetFromJsonAsync<CurrentUser>("/api/users/me", Json);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(current?.Badge?.Id, Is.EqualTo(CreatorBadge));
+            Assert.That(current?.Badges.Select(badge => badge.Id), Is.EqualTo(new[] { AdminBadge, CreatorBadge }));
         }
     }
 
@@ -152,7 +231,7 @@ public class BadgesTests
     [TestCase(999)]
     public async Task SetBadge_Returns404_ForABadgeTheUserHasNotEarned(int badgeId)
     {
-        User user = await AddUserAsync("Ravah");
+        User user = await AddUserAsync("Ravah", role: Role.Creator);
         await EarnAsync(user, CreatorBadge, isDisplayed: true);
         using HttpClient client = CreateClient(user);
 
@@ -215,7 +294,7 @@ public class BadgesTests
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.DisplayedBadgeId, badgeId)), Throws.TypeOf<PostgresException>());
     }
 
-    private async Task<User> AddUserAsync(string? username, bool isBanned = false)
+    private async Task<User> AddUserAsync(string? username, bool isBanned = false, Role role = Role.User)
     {
         using IServiceScope scope = _factory.Services.CreateScope();
         TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
@@ -224,6 +303,7 @@ public class BadgesTests
             DiscordId = 76561198000000000 + await db.Users.CountAsync() + 1,
             Username = username,
             IsBanned = isBanned,
+            UserRole = role,
         };
         db.Users.Add(user);
         await db.SaveChangesAsync();

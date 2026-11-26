@@ -12,6 +12,7 @@ describe('UserBadge', () => {
     [1, 'img[src*="logo"]'],
     [2, '[data-testid="VerifiedOutlinedIcon"]'],
     [3, 'img[src*="bonfire"]'],
+    [4, '[data-testid="TheatersOutlinedIcon"]'],
   ])('draws the icon for badge %i', (id, icon) => {
     const { container } = renderBadge({ id, name: 'Badge', description: 'A badge' });
 
@@ -19,12 +20,14 @@ describe('UserBadge', () => {
     expect(container.querySelector(icon)).toBeInTheDocument();
   });
 
-  it('shows the description as a tooltip', async () => {
-    renderBadge({ id: 3, name: 'Bonfire Studios', description: 'This user is a Bonfire Studios developer' });
+  it('shows the name and description as a tooltip', async () => {
+    renderBadge({ id: 3, name: 'Bonfire Studios', description: 'This user is a developer' });
 
     fireEvent.mouseOver(document.querySelector('img'));
 
-    expect(await screen.findByRole('tooltip')).toHaveTextContent('This user is a Bonfire Studios developer');
+    const tooltip = await screen.findByRole('tooltip');
+    expect(tooltip).toHaveTextContent('Bonfire Studios');
+    expect(tooltip).toHaveTextContent('This user is a developer');
   });
 
   it.each([3, 2])('applies the styles a caller passes to badge %i, which sx arrays inside arrays lose', (id) => {

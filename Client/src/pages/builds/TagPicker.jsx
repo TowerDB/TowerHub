@@ -1,5 +1,5 @@
 import { Box, Chip, Typography } from '@mui/material';
-import { buildTags, maxTags } from '../../utilities/game/builds';
+import { buildTags, getTagLabel, maxTags } from '../../utilities/game/builds';
 import { useTheme } from '../../utilities/hooks/useTheme';
 
 export function TagPicker({ value, onChange }) {
@@ -24,7 +24,7 @@ export function TagPicker({ value, onChange }) {
             <Chip
               key={tag}
               variant="label"
-              label={tag}
+              label={getTagLabel(tag)}
               aria-pressed={value.includes(tag)}
               disabled={isFull && !value.includes(tag)}
               onClick={() => toggle(tag)}

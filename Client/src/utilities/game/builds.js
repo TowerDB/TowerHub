@@ -6,7 +6,16 @@ export const maxSummaryLength = 3000;
 export const maxTags = 3;
 
 // In the order the server's Tag enum declares them, which is the order a build lists them in.
-export const buildTags = ['Frontline', 'Sustain', 'Mobile', 'Nuker', 'Utility', 'Durable'];
+export const buildTags = [
+  'Frontline', 'Sustain', 'Mobile', 'Nuker', 'Utility', 'Durable', 'Meta', 'OffMeta', 'BeginnerFriendly',
+];
+
+// The tags whose names aren't how they read.
+const tagLabels = { OffMeta: 'Off-Meta', BeginnerFriendly: 'Beginner Friendly' };
+
+export function getTagLabel(tag) {
+  return tagLabels[tag] ?? tag;
+}
 
 const gearPlaceholder = 'Search by name or eternal';
 

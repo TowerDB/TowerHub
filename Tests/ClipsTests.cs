@@ -510,6 +510,67 @@ public class ClipsTests
         }
     }
 
+    [Test]
+    public async Task Featured_AwardsTheWinnerBadge_ToLastWeeksWinnerAlone()
+    {
+        User voter = await AddUserAsync("Vaton");
+        User winner = await AddUserAsync("Ravah");
+        await AddRatingAsync(await AddClipAsync(winner, weeksAgo: 2), voter, isLiked: true);
+        await AddClipAsync(await AddUserAsync("Kasa"), weeksAgo: 2);
+        await AddRatingAsync(await AddClipAsync(await AddUserAsync("Nyx"), weeksAgo: 1), voter, isLiked: true);
+        using HttpClient client = CreateClient();
+
+        using HttpResponseMessage response = await client.GetAsync(FeaturedUrl);
+
+        Assert.That(await ReadWinnersAsync(), Is.EqualTo(new[] { winner.Id }));
+    }
+
+    [Test]
+    public async Task Featured_LeavesAWinnerWhoHasTheBadgeWithOne()
+    {
+        User voter = await AddUserAsync("Vaton");
+        User winner = await AddUserAsync("Ravah");
+        await AddRatingAsync(await AddClipAsync(winner, weeksAgo: 2), voter, isLiked: true);
+        await AddRatingAsync(await AddClipAsync(winner, weeksAgo: 1), voter, isLiked: true);
+        using HttpClient client = CreateClient();
+        using HttpResponseMessage first = await client.GetAsync(FeaturedUrl);
+
+        _factory.Clock.Advance(TimeSpan.FromDays(7));
+        try
+        {
+            using HttpResponseMessage second = await client.GetAsync(FeaturedUrl);
+
+            using (Assert.EnterMultipleScope())
+            {
+                Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                Assert.That(await ReadWinnersAsync(), Is.EqualTo(new[] { winner.Id }));
+            }
+        }
+        finally
+        {
+            _factory.Clock.Advance(TimeSpan.FromDays(-7));
+        }
+    }
+
+    [Test]
+    public async Task Featured_AwardsNoBadge_WhenNoClipInTheRoundGotALike()
+    {
+        int clip = await AddClipAsync(await AddUserAsync("Ravah"), weeksAgo: 2);
+        await AddRatingAsync(clip, await AddUserAsync("Vaton"), isLiked: false);
+        using HttpClient client = CreateClient();
+
+        using HttpResponseMessage response = await client.GetAsync(FeaturedUrl);
+
+        Assert.That(await ReadWinnersAsync(), Is.Empty);
+    }
+
+    private async Task<List<int>> ReadWinnersAsync()
+    {
+        using IServiceScope scope = _factory.Services.CreateScope();
+        TowerDbContext db = scope.ServiceProvider.GetRequiredService<TowerDbContext>();
+        return await db.UserBadges.AsNoTracking().Where(earned => earned.BadgeId == 4).Select(earned => earned.UserId).ToListAsync();
+    }
+
     private static async Task<string?> DetailOfAsync(HttpResponseMessage response)
     {
         JsonElement problem = await response.Content.ReadFromJsonAsync<JsonElement>();

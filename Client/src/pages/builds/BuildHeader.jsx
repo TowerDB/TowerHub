@@ -3,6 +3,7 @@ import { RatingAverage } from '../../components/ratings/RatingAverage';
 import { ShareButton } from '../../components/buttons/ShareButton';
 import { UserLink } from '../../components/users/UserLink';
 import { formatDate, toIsoDate } from '../../utilities/content/date';
+import { getTagLabel } from '../../utilities/game/builds';
 import { useTheme } from '../../utilities/hooks/useTheme';
 import { entrance } from '../../utilities/theme/motion';
 
@@ -26,7 +27,7 @@ export function BuildHeader({ build, rating }) {
         {
           build.tags.length > 0 && (
             <Box sx={styles.chips}>
-              {build.tags.map((tag) => <Chip key={tag} variant="label" label={tag} size="small" />)}
+              {build.tags.map((tag) => <Chip key={tag} variant="label" label={getTagLabel(tag)} size="small" />)}
             </Box>
           )
         }
