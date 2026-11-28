@@ -130,6 +130,8 @@ app.Use(async (context, next) =>
 app.UseAuthentication();
 // Before authorization, so signed-out writes that get a 401 still count.
 app.UseRateLimiter();
+// After the rate limiter, so refused requests still count.
+app.UseApiAccessRestriction();
 app.UseAuthorization();
 
 // Vite names each file it builds into /assets after a hash of its contents, so changed art gets a new
