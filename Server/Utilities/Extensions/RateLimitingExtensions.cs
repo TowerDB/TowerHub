@@ -1,9 +1,8 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
-using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Tower.Server.Utilities.Auth;
 
 namespace Tower.Server.Utilities.Extensions;
 
@@ -14,7 +13,6 @@ public static class RateLimitingExtensions
     private const int DefaultReadsPerMinute = 300;
     private const int DefaultSearchesPerMinute = 120;
     private const int SegmentsPerMinute = 6;
-    private const string BotKeyHeader = "X-Bot-Key";
     // No wait time and no Retry-After, so no one learns how long a block lasts.
     private const string TooFast = "You're doing that too fast. Please try again later.";
 
@@ -31,16 +29,15 @@ public static class RateLimitingExtensions
         int readsPerMinute = configuration.GetValue("RateLimit:Reads:PerMinute", DefaultReadsPerMinute);
         int searchesPerMinute = configuration.GetValue("RateLimit:Reads:SearchesPerMinute", DefaultSearchesPerMinute);
 
-        byte[] botKeyHash = SHA256.HashData(Encoding.UTF8.GetBytes(configuration["RateLimit:Reads:BotKey"] ?? string.Empty));
-        bool hasBotKey = !string.IsNullOrEmpty(configuration["RateLimit:Reads:BotKey"]);
+        BotKey botKey = new(configuration);
 
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
                 PartitionedRateLimiter.Create<HttpContext, string>(context => PartitionWrite(context, burst, refillSeconds)),
-                PartitionedRateLimiter.Create<HttpContext, string>(context => PartitionRead(context, "reads", readsPerMinute, (request) => IsApiRead(request) && !IsFromBot(request, botKeyHash, hasBotKey))),
-                PartitionedRateLimiter.Create<HttpContext, string>(context => PartitionRead(context, "searches", searchesPerMinute, (request) => IsSearch(request) && !IsFromBot(request, botKeyHash, hasBotKey))));
+                PartitionedRateLimiter.Create<HttpContext, string>(context => PartitionRead(context, "reads", readsPerMinute, (request) => IsApiRead(request) && !botKey.IsSentBy(request.Request))),
+                PartitionedRateLimiter.Create<HttpContext, string>(context => PartitionRead(context, "searches", searchesPerMinute, (request) => IsSearch(request) && !botKey.IsSentBy(request.Request))));
             options.OnRejected = async (context, cancellationToken) =>
             {
                 ProblemDetails problem = new() { Status = StatusCodes.Status429TooManyRequests, Detail = TooFast };
@@ -85,18 +82,6 @@ public static class RateLimitingExtensions
             SegmentsPerWindow = SegmentsPerMinute,
             QueueLimit = 0,
         });
-    }
-
-    private static bool IsFromBot(HttpContext context, byte[] botKeyHash, bool hasBotKey)
-    {
-        string? sent = context.Request.Headers[BotKeyHeader];
-        if (!hasBotKey || string.IsNullOrEmpty(sent))
-        {
-            return false;
-        }
-
-        // Hashed so the comparison takes the same time whatever the length or the first wrong character.
-        return CryptographicOperations.FixedTimeEquals(SHA256.HashData(Encoding.UTF8.GetBytes(sent)), botKeyHash);
     }
 
     private static bool IsRead(HttpContext context)

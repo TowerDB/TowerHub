@@ -358,7 +358,8 @@ The API reads its settings through .NET's configuration system, not a `.env` fil
 | `Cache__BuildPages__LifetimeHours` | No  | Hours a cached build list page lives. Defaults to `0.5`                                 |
 | `Cache__GuidePages__LifetimeHours` | No  | Hours a cached guide list page lives. Defaults to `0.5`                                 |
 | `Cache__ClipStandings__LifetimeHours` | No | Hours cached clip standings live. Defaults to `168`                                  |
-| `RateLimit__Reads__BotKey`     | No      | Secret. The Discord bot sends it as `X-Bot-Key` and its reads aren't counted against the limits above. Without it nobody is exempt |
+| `RateLimit__Reads__BotKey`     | For the bot | Secret. The Discord bot sends it as `X-Bot-Key`, which lets its reads through the access restriction and leaves them out of the limits above. Without it the bot is refused while access is restricted, and nobody is exempt from the limits |
+| `Api__RestrictAccess`          | No      | Refuses API requests not made by this site's own pages or carrying the bot's key. Defaults to `true` (`false` in Development). Set to `false` to switch it off |
 | `Discord__CacheWebhook`        | No      | Secret. A Discord webhook URL; when a new Arkheron build is imported, its changes are posted there, along with every ban and report. Without it nothing is posted |
 | `Discord__ClientId`            | Railway | The Discord application's client ID. Required with the secret: the API fails every request without them |
 | `Discord__ClientSecret`        | Railway | Secret. The Discord application's client secret. The application must list `https://towerhub.io/api/auth/discord/callback` under OAuth2 → Redirects |
